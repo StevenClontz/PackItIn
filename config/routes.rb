@@ -21,7 +21,8 @@ Rails.application.routes.draw do
       patch :unarchive
     end
   end
-  resources :ledger_transactions, only: %i[new create]
+  # Destroying a transaction voids it (see LedgerEntry#void).
+  resources :ledger_transactions
   resources :events do
     resource :rsvp, only: :update
     resource :payment, only: :create, controller: "event_payments"

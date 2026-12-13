@@ -1,0 +1,111 @@
+require "test_helper"
+
+class LedgerEntryTest < ActiveSupport::TestCase
+  def record(from:, to:, dollars:, **details)
+    transaction = LedgerTransaction.new(from: ledger_ref(from), to: ledger_ref(to), amount: dollars.to_s, admin: families(:admin), **details)
+    assert transaction.save, transaction.errors.full_messages.to_sentence
+    transaction.entry
+  end
+
+  test "is found by either of its lines and names both accounts" do
+    entry = record(from: :outside, to: funds(:general), dollars: 40, memo: "Popcorn", payee: "Council", check_number: "1001",
+                   tender_type: "Check", reconciled: "1")
+
+    [ entry.credit.id, entry.debit.id ].each do |id|
+      found = LedgerEntry.find(id)
+      assert_equal entry.id, found.id
+      assert_equal :outside, found.from_owner
+      assert_equal funds(:general), found.to_owner
+      assert_equal Money.new(40_00), found.money
+      assert_equal [ "Popcorn", "Council", "1001", "Check" ], [ found.memo, found.payee, found.check_number, found.tender_type ]
+      assert found.reconciled?
+      assert_equal families(:admin), found.recorded_by
+    end
+  end
+
+  test "editing details and date changes both lines but not the balances" do
+    entry = record(from: :outside, to: families(:one), dollars: 25)
+
+    assert entry.update(date: "2026-01-15", amount: "25.00", memo: "Dues", payee: "Sam", check_number: "", tender_type: "Cash", reconciled: "1")
+
+    reloaded = LedgerEntry.find(entry.id)
+    assert_equal Date.new(2026, 1, 15), reloaded.recorded_at.to_date
+    assert_equal Date.new(2026, 1, 15), reloaded.debit.created_at.to_date
+    assert_equal [ "Dues", "Sam", "Cash" ], [ reloaded.memo, reloaded.payee, reloaded.tender_type ]
+    assert_nil reloaded.check_number
+    assert_equal reloaded.credit.metadata, reloaded.debit.metadata
+    assert_equal families(:admin).id, reloaded.metadata["admin_id"], "other metadata is kept"
+    assert_equal Money.new(25_00), families(:one).balance
+  end
+
+  test "changing the amount voids the original and records the new amount" do
+    entry = record(from: :outside, to: funds(:general), dollars: 30, memo: "Donation")
+
+    assert entry.update(date: entry.date.to_s, amount: "35", memo: "Donation (corrected)")
+
+    assert LedgerEntry.find(entry.id).voided?
+    replacement = entry.replacement
+    assert_equal Money.new(35_00), replacement.money
+    assert_equal "Donation (corrected)", replacement.memo
+    assert_equal funds(:general), replacement.to_owner
+    assert_equal Money.new(35_00), funds(:general).balance
+  end
+
+  test "voiding records a reversing transfer and can't be repeated" do
+    entry = record(from: families(:one), to: funds(:general), dollars: 12, memo: "T-shirt")
+    assert_equal Money.new(-12_00), families(:one).balance
+
+    assert entry.void(admin: families(:admin))
+    assert_equal Money.new(0), families(:one).balance
+    assert_equal Money.new(0), funds(:general).balance
+
+    voided = LedgerEntry.find(entry.id)
+    assert voided.voided?
+    reversal = LedgerEntry.find(voided.voided_by_id)
+    assert_equal entry.id, reversal.voids_id
+    assert_equal "Void: T-shirt", reversal.memo
+    assert_equal funds(:general), reversal.from_owner
+
+    assert_not voided.void(admin: families(:admin))
+    assert_includes voided.errors.full_messages, "This transaction is already voided"
+    assert_not reversal.void(admin: families(:admin))
+    assert_not voided.update(date: voided.date.to_s, amount: voided.amount, memo: "changed")
+  end
+
+  test "voids reverse deposits as withdrawals" do
+    entry = record(from: :outside, to: funds(:general), dollars: 10)
+    entry.void(admin: families(:admin))
+
+    assert_equal :withdrawal, LedgerEntry.find(LedgerEntry.find(entry.id).voided_by_id).code
+    assert_equal Money.new(0), Ledger.total_held
+  end
+
+  test "a transaction touching an archived fund can't be voided or change amount" do
+    entry = record(from: :outside, to: funds(:campout), dollars: 5)
+    record(from: funds(:campout), to: :outside, dollars: 5)
+    funds(:campout).archive
+
+    assert_not entry.void(admin: families(:admin))
+    assert_includes entry.errors.full_messages, "Campout Fund is archived: unarchive the fund first"
+    assert_not entry.update(date: entry.date.to_s, amount: "6")
+    assert entry.update(date: entry.date.to_s, amount: "5", memo: "details are still editable")
+  end
+
+  test "rejects a bad amount or date" do
+    entry = record(from: :outside, to: funds(:general), dollars: 5)
+
+    assert_not entry.update(date: "not a date", amount: "0")
+    assert_includes entry.errors[:date], "must be a date"
+    assert_includes entry.errors[:amount], "must be greater than zero"
+  end
+
+  test "credit_lines lists one line per transaction, optionally for one account" do
+    record(from: :outside, to: funds(:general), dollars: 5)
+    record(from: funds(:general), to: families(:one), dollars: 2)
+    record(from: :outside, to: families(:two), dollars: 1)
+
+    assert_equal 3, LedgerEntry.credit_lines.count
+    assert_equal 2, LedgerEntry.credit_lines(account: funds(:general).ledger_account).count
+    assert_equal 1, LedgerEntry.credit_lines(account: LedgerEntry.account_for(ledger_ref(families(:two)))).count
+  end
+end

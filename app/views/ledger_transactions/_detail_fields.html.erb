@@ -1,0 +1,36 @@
+<%# The optional details shared by the new and edit transaction forms. %>
+<% input_class = "block w-full rounded-md border border-gray-300 px-3 py-2" %>
+
+<div class="mb-4">
+  <%= f.label :memo, class: "mb-1 block font-medium" %>
+  <p class="mb-1 text-sm text-gray-500">Optional. Shown on statements.</p>
+  <%= f.text_field :memo, maxlength: 200, class: input_class %>
+</div>
+
+<div class="mb-4 grid grid-cols-2 gap-3">
+  <div>
+    <%= f.label :payee, class: "mb-1 block font-medium" %>
+    <%= f.text_field :payee, class: input_class %>
+  </div>
+  <div>
+    <%= f.label :check_number, "Check number", class: "mb-1 block font-medium" %>
+    <%= f.text_field :check_number, class: input_class %>
+  </div>
+</div>
+
+<div class="mb-4">
+  <%= f.label :tender_type, "Tender type", class: "mb-1 block font-medium" %>
+  <%= f.text_field :tender_type, list: "tender_types", class: input_class %>
+  <datalist id="tender_types">
+    <% LedgerEntry::TENDER_TYPES.each do |type| %>
+      <option value="<%= type %>"></option>
+    <% end %>
+  </datalist>
+</div>
+
+<div class="mb-4">
+  <label class="flex items-center gap-2 font-medium">
+    <%= f.check_box :reconciled, { checked: ActiveModel::Type::Boolean.new.cast(f.object.reconciled) } %>
+    Reconciled
+  </label>
+</div>

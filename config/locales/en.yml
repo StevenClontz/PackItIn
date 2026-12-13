@@ -32,6 +32,9 @@ en:
   people:
     unregistered: "Unregistered"
     inactive: "Inactive"
+    genders:
+      male: "Male"
+      female: "Female"
     leadership_roles:
       cubmaster: "Cubmaster"
       assistant_cubmaster: "Assistant Cubmaster"

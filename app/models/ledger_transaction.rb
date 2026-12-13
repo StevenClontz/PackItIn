@@ -5,10 +5,13 @@ class LedgerTransaction
 
   OUTSIDE = "outside".freeze
 
-  attr_accessor :from, :to, :amount, :memo, :admin
+  attr_accessor :from, :to, :amount, :memo, :admin, :date, :payee, :check_number, :tender_type, :reconciled
+
+  # The transaction it recorded (see #save).
+  attr_reader :entry
 
   validates :memo, length: { maximum: 200 }
-  validate :accounts_are_valid, :accounts_differ, :amount_is_valid
+  validate :accounts_are_valid, :accounts_differ, :amount_is_valid, :date_is_valid
 
   # [[label, value], ...] for the From and To selects.
   def self.account_options
@@ -31,8 +34,11 @@ class LedgerTransaction
   def save
     return false unless valid?
 
-    DoubleEntry.transfer(money, from: account_for(from_record), to: account_for(to_record), code: code,
-                                metadata: { memo: memo.presence, admin_id: admin&.id }.compact)
+    from_account = account_for(from_record)
+    to_account = account_for(to_record)
+    DoubleEntry.lock_accounts(from_account, to_account) do
+      @entry = LedgerEntry.record(money, from: from_account, to: to_account, code: code, metadata: metadata, at: recorded_at)
+    end
     true
   rescue DoubleEntry::DoubleEntryError => error
     errors.add(:base, "The transaction couldn't be recorded (#{error.class.name.demodulize})")
@@ -72,6 +78,30 @@ class LedgerTransaction
     when /\Afund:(\d+)\z/ then Fund.find_by(id: $1)
     when /\Aevent:(\d+)\z/ then Event.find_by(id: $1)
     end
+  end
+
+  def metadata
+    {
+      "memo" => memo.to_s.strip.presence, "payee" => payee.to_s.strip.presence, "check_number" => check_number.to_s.strip.presence,
+      "tender_type" => tender_type.to_s.strip.presence, "admin_id" => admin&.id,
+      "reconciled" => (true if ActiveModel::Type::Boolean.new.cast(reconciled))
+    }
+  end
+
+  # A past date backdates the transaction to the start of that day; today (or blank) means now.
+  def recorded_at
+    day = parsed_date
+    day.beginning_of_day.in_time_zone if day && day != Time.zone.today
+  end
+
+  def parsed_date
+    date.is_a?(Date) ? date : Date.iso8601(date.to_s) if date.present?
+  rescue Date::Error
+    nil
+  end
+
+  def date_is_valid
+    errors.add(:date, "must be a date") if date.present? && parsed_date.nil?
   end
 
   def account_for(record)

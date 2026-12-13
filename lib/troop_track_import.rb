@@ -24,6 +24,11 @@ class TroopTrackImport
     "fourth grade" => "webelos", "fifth grade" => "aol"
   }.freeze
 
+  # Roster grade name → Person#grade (0 is Kindergarten).
+  GRADE_NUMBERS = GRADES.keys.each_with_index.to_h.freeze
+
+  GENDERS = { "M" => "male", "F" => "female" }.freeze
+
   # TroopTrack access levels that only adults get.
   ADULT_ACCESS = [ "Household", "Unit", "Patrol/Den" ].freeze
 
@@ -112,6 +117,7 @@ class TroopTrackImport
   # Members with several positions have one row per position: they are grouped by name.
   def parse_roster
     lines = File.read(path(:roster)).lines
+    @roster_date = lines.filter_map { |line| line[%r{\ADate Report Generated: (\d+/\d+/\d+)}, 1] }.first&.then { |text| parse_date(text) }
     start = lines.index { |line| line.start_with?("..memberid") } || raise(ArgumentError, "roster.csv has no ..memberid header")
     rows = CSV.parse(lines[start..].join.delete_prefix(".."), headers: true).map(&:to_h).select { |row| row["memberid"].present? }
     rows.group_by { |row| key(row["firstname"], row["lastname"]) }
@@ -259,9 +265,11 @@ class TroopTrackImport
     end
 
     planned.each do |plan|
-      person = Person.find_or_initialize_by(family: plan[:family], first_name: plan[:first_name], last_name: plan[:last_name])
+      person = find_person(plan)
       @counts[person.new_record? ? :people_created : :people_updated] += 1
-      person.den = plan[:den]
+      person.assign_attributes(first_name: plan[:first_name], last_name: plan[:last_name], den: plan[:den])
+      person.nickname = plan[:nickname] if plan[:nickname] || person.nickname&.casecmp?(plan[:first_name])
+      person.assign_attributes(plan[:roster])
       person.active = true # everyone in the TroopTrack export is a current record
       %i[email phone_number scouting_america_id].each { |attr| person[attr] = plan[attr] if plan[attr].present? }
       person.save!
@@ -270,6 +278,56 @@ class TroopTrackImport
 
     unmatched = @roster.keys - @roster_for.values
     unmatched.each { |name| @warnings[:roster_not_in_households] << @roster[name].first.values_at("firstname", "lastname").join(" ") }
+
+    import_parent_contacts
+  end
+
+  # Youth roster rows carry a parent's email and phone (never a name). They go to the household adult who
+  # already has them, or whose first name is in the email (bradley.bryars@ → Bradley). Otherwise a
+  # placeholder adult, "Parent of <youth>", holds them until an admin renames them.
+  def import_parent_contacts
+    @people.each do |name, youth|
+      row = roster_rows_for(name).find { |r| r["positionname"] == "Youth Member" } or next
+      email = row["pgprimaryemail"].to_s.squish.downcase.presence
+      phone = normalize_phone(row["pgprimaryphone"], "#{youth.full_name}'s parent")
+      next if email.nil? && phone.nil?
+
+      members = youth.family.people.reload.to_a
+      adults = members.select(&:adult?)
+      parent = adults.find { |adult| (email && adult.email&.casecmp?(email)) || (phone && adult.phone_number == phone) }
+      # Someone off the roster with no TroopTrack access was imported as Other Youth; being named as a parent makes them an adult.
+      candidates = adults + members.select { |member| member.other_youth? && member.scouting_america_id.blank? }
+      parent ||= parent_named_in(email, candidates)&.tap do |adult|
+        note = adult.other_youth? ? ", changed from Other Youth to Adult" : ""
+        adult.den = :adult
+        @warnings[:assumed_youth].delete(adult.full_name)
+        @warnings[:parent_contact_matched] << "#{email} → #{adult.full_name} (#{youth.family.name})#{note}"
+      end
+
+      if parent.nil?
+        if email && (elsewhere = Person.where.not(family: youth.family).find_by("lower(email) = ?", email))
+          @warnings[:duplicate_email] << "#{youth.full_name}'s parent: #{email} is already #{elsewhere.full_name}'s (#{elsewhere.family.name})"
+          next
+        end
+
+        parent = youth.family.people.build(first_name: "Parent of #{youth.preferred_first_name}", last_name: youth.last_name, den: :adult, active: true)
+        @warnings[:placeholder_parent] << "#{parent.full_name} (#{youth.family.name}): #{[ email, phone ].compact.join(", ")}"
+        @counts[:people_created] += 1
+      end
+
+      parent.email ||= email if email && !Person.where.not(id: parent.id).exists?([ "lower(email) = ?", email ])
+      parent.phone_number ||= phone if phone && !Person.where.not(id: parent.id).exists?(phone_number: phone)
+      parent.save!
+    end
+  end
+
+  # The one household adult whose first name (3+ letters) is in the email's local part, if exactly one.
+  def parent_named_in(email, adults)
+    local = email.to_s.split("@").first.to_s.downcase
+    return nil if local.empty?
+
+    named = adults.select { |adult| [ adult.first_name, adult.preferred_first_name ].uniq.any? { |n| n.length >= 3 && local.include?(n.downcase) } }
+    named.first if named.one?
   end
 
   def plan_person(full_name, family)
@@ -283,8 +341,54 @@ class TroopTrackImport
     email = account&.dig("Email").presence || adult_roster_row&.dig("primaryemail").presence if den == "adult"
     phone = normalize_phone(adult_roster_row&.dig("primaryphone"), full_name) if den == "adult"
 
-    { full_name: full_name.squish, family: family, first_name: first_name, last_name: last_name, account: account, den: den,
-      email: email&.squish, phone_number: phone, scouting_america_id: roster_rows.first&.dig("memberid") }
+    # A roster member goes by their legal first name, with the household's name for them as a nickname (Tori = Victoria).
+    household_first_name = first_name
+    roster_first_name = roster_rows.first&.dig("firstname").to_s.squish.presence
+    first_name = roster_first_name if roster_first_name
+    nickname = household_first_name unless household_first_name.casecmp?(first_name)
+
+    { full_name: full_name.squish, family: family, first_name: first_name, nickname: nickname, household_first_name: household_first_name,
+      last_name: last_name, account: account, den: den, email: email&.squish, phone_number: phone,
+      scouting_america_id: roster_rows.first&.dig("memberid"), roster: roster_attributes(roster_rows) }
+  end
+
+  # Scouting America's own records for a roster member. The roster is their source, so these overwrite.
+  def roster_attributes(rows)
+    row = rows.first
+    return {} unless row
+
+    youth_row = rows.find { |r| r["positionname"] == "Youth Member" }
+    {
+      prefix: row["prefix"].to_s.squish.presence,
+      middle_name: row["middlename"].to_s.squish.presence,
+      suffix: row["suffix"].to_s.squish.presence,
+      gender: GENDERS[row["gender"].to_s.strip.upcase],
+      age: row["age"].to_s[/\A\d+\z/]&.to_i,
+      grade: youth_row && GRADE_NUMBERS[youth_row["gradename"].to_s.downcase],
+      syt_status: row["yptstatus"].to_s.squish.presence,
+      syt_completed_on: parse_date(row["stryptcompletiondate"]),
+      syt_expires_on: parse_date(row["stryptexpirationdate"]),
+      registration_status: row["registrationstatus"].to_s.squish.presence,
+      registration_expires_on: parse_date(row["expirydtstr"]),
+      scouting_america_synced_on: @roster_date
+    }
+  end
+
+  # Roster dates are m/d/Y, e.g. "08/16/2027".
+  def parse_date(text)
+    Date.strptime(text.to_s.strip, "%m/%d/%Y") if text.to_s.strip.match?(%r{\A\d{1,2}/\d{1,2}/\d{4}\z})
+  end
+
+  # An earlier import (or an admin) may know this person by their Scouting America ID or by either first name.
+  def find_person(plan)
+    if plan[:scouting_america_id] && (person = plan[:family].people.find_by(scouting_america_id: plan[:scouting_america_id]))
+      return person
+    end
+
+    names = [ plan[:first_name], plan[:household_first_name] ].uniq
+    plan[:family].people.where(last_name: plan[:last_name]).where(first_name: names).or(
+      plan[:family].people.where(last_name: plan[:last_name], nickname: names)
+    ).first || plan[:family].people.build
   end
 
   # Youth members' dens follow their grade. People not on the roster are adults if TroopTrack gave them
@@ -536,6 +640,8 @@ class TroopTrackImport
     archived_fund: "Funds archived because they end at $0.00 (read-only; unarchive from the fund's page)",
     inactive_family: "Inactive families: no active scout in a den or unit leader (tucked away in the app)",
     merged_household: "Households listed more than once in households.csv (merged into one family)",
+    placeholder_parent: "Placeholder parents created from youth roster contacts (rename them)",
+    parent_contact_matched: "Youth roster parent contacts given to a household adult named in the email (check these)",
     unnamed_member: "Household members without a first and last name (not imported)",
     duplicate_email: "Emails not imported because another person already has them",
     duplicate_phone: "Phone numbers not imported because another person already has them",
@@ -551,9 +657,9 @@ class TroopTrackImport
   }.freeze
 
   NOT_IMPORTED = [
-    "Roster: middle name, prefix/suffix, gender, age, grade, rank, YPT status and dates, registration status and expiry, parent contact on youth rows",
+    "roster.csv: rank, program, Scout Life subscription, membership/renewal flags, and the report header (district, council, organization)",
     "user_accounts.csv: TroopTrack username, login count, last activity, access level (other than Unit → admin)",
-    "ledger.csv: payee, check number, tender type, Stripe charge, categories and reconciled are kept in line metadata only. The (inactive) mark on Scout Accounts isn't stored: a family is inactive when it has no active scout in a den or unit leader"
+    "ledger.csv: the Memo column (empty in the export) and Balance (only used to check the import)"
   ].freeze
 
   def print_report

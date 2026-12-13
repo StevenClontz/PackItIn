@@ -4,6 +4,10 @@ class Person < ApplicationRecord
   has_many :leaderships, dependent: :destroy
 
   enum :den, { adult: 0, lion: 1, tiger: 2, wolf: 3, bear: 4, webelos: 5, aol: 6, other_youth: 7 }, validate: true
+  enum :gender, { male: 0, female: 1 }, validate: { allow_nil: true }
+
+  # School grade: 0 is Kindergarten.
+  GRADES = (0..12).freeze
 
   before_validation :normalize_contact_info
 
@@ -22,6 +26,8 @@ class Person < ApplicationRecord
   scope :notifiable, -> { active.where(den: :adult, email_opt_out: false).where.not(email: nil) }
 
   validates :first_name, :last_name, :den, presence: true
+  validates :age, numericality: { only_integer: true, in: 0..120 }, allow_nil: true
+  validates :grade, inclusion: { in: GRADES, message: "must be Kindergarten through 12th grade" }, allow_nil: true
   validate :leaders_stay_adults
   validates :email, uniqueness: { case_sensitive: false },
                      format: { with: URI::MailTo::EMAIL_REGEXP, message: "must be a valid email address" }, allow_blank: true
@@ -33,6 +39,21 @@ class Person < ApplicationRecord
     dens.keys.map { |den| [ I18n.t("people.dens.#{den}"), den ] }
   end
 
+  # [[label, value], ...] for the gender <select>.
+  def self.gender_options
+    genders.keys.map { |gender| [ I18n.t("people.genders.#{gender}"), gender ] }
+  end
+
+  # [[label, value], ...] for the grade <select>.
+  def self.grade_options
+    GRADES.map { |grade| [ grade_label(grade), grade ] }
+  end
+
+  # "Kindergarten", "1st grade", ... "12th grade".
+  def self.grade_label(grade)
+    grade.zero? ? "Kindergarten" : "#{grade.ordinalize} grade"
+  end
+
   # The actual Cub Scout dens, excluding the "adult" and "other_youth" catch-alls.
   def self.regular_dens
     dens.keys - %w[adult other_youth]
@@ -42,8 +63,26 @@ class Person < ApplicationRecord
     value.to_s.gsub(/\D/, "")
   end
 
+  # The name used everywhere in the app: a nickname ("Tori") wins over the legal first name ("Victoria").
   def full_name
-    "#{first_name} #{last_name}"
+    "#{preferred_first_name} #{last_name}"
+  end
+
+  def preferred_first_name
+    nickname.presence || first_name
+  end
+
+  # Every part of the legal name, e.g. "Dr Steven Craig Clontz Junior".
+  def formal_name
+    [ prefix, first_name, middle_name, last_name, suffix ].compact_blank.join(" ")
+  end
+
+  def grade_label
+    self.class.grade_label(grade) if grade
+  end
+
+  def gender_label
+    I18n.t("people.genders.#{gender}") if gender
   end
 
   def den_scout?

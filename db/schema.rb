@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_225221) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_232314) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -144,6 +144,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_225221) do
     t.string "scouting_america_id"
     t.datetime "updated_at", null: false
     t.boolean "active", default: true, null: false
+    t.string "prefix"
+    t.string "middle_name"
+    t.string "suffix"
+    t.string "nickname"
+    t.integer "gender"
+    t.integer "age"
+    t.integer "grade"
+    t.string "syt_status"
+    t.date "syt_completed_on"
+    t.date "syt_expires_on"
+    t.string "registration_status"
+    t.date "registration_expires_on"
+    t.date "scouting_america_synced_on"
     t.index ["email"], name: "index_people_on_email", unique: true
     t.index ["family_id"], name: "index_people_on_family_id"
     t.index ["phone_number"], name: "index_people_on_phone_number", unique: true

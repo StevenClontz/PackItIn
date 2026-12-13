@@ -138,7 +138,7 @@ class SeedsTest < ActiveSupport::TestCase
       assert_output(/TroopTrack import complete/) { run_dev_seeds }
     end
 
-    assert_equal [ "Example (Lee)", "Gone", "Testerson" ], Family.order(:name).pluck(:name)
+    assert_equal [ "Example (Lee)", "Gone", "Rivera", "Testerson" ], Family.order(:name).pluck(:name)
     assert_not Family.exists?(username: "examplefamily"), "no sample families"
     assert_equal [ "Pack | 2025-26 | Den Supplies", "Pack | 2026-27 | Popcorn" ], Fund.order(:name).pluck(:name)
     assert_equal 0, Event.count

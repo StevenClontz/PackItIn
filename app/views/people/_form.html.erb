@@ -1,46 +1,125 @@
 <% input_class = "block w-full rounded-md border border-gray-300 px-3 py-2" %>
+<% fieldset_class = "mb-6 rounded-md border border-gray-200 p-4" %>
+<% legend_class = "px-1 font-semibold" %>
 <% url = person.persisted? ? person_path(person) : family_people_path(family) %>
 
 <%= form_with(model: person, url: url) do |f| %>
   <%= render "devise/shared/error_messages", resource: person %>
 
-  <div class="mb-4">
-    <%= f.label :first_name, class: "mb-1 block font-medium" %>
-    <%= f.text_field :first_name, autofocus: true, class: input_class %>
-  </div>
+  <fieldset class="<%= fieldset_class %>">
+    <legend class="<%= legend_class %>">Name</legend>
 
-  <div class="mb-4">
-    <%= f.label :last_name, class: "mb-1 block font-medium" %>
-    <%= f.text_field :last_name, class: input_class %>
-  </div>
+    <div class="mb-4 grid grid-cols-2 gap-3">
+      <div>
+        <%= f.label :prefix, class: "mb-1 block font-medium" %>
+        <%= f.text_field :prefix, placeholder: "Dr", class: input_class %>
+      </div>
+      <div>
+        <%= f.label :suffix, class: "mb-1 block font-medium" %>
+        <%= f.text_field :suffix, placeholder: "Jr.", class: input_class %>
+      </div>
+    </div>
 
-  <div class="mb-4">
-    <%= f.label :den, class: "mb-1 block font-medium" %>
-    <%= f.select :den, Person.den_options, { prompt: "Select a den" }, class: input_class %>
-  </div>
+    <div class="mb-4">
+      <%= f.label :first_name, class: "mb-1 block font-medium" %>
+      <%= f.text_field :first_name, autofocus: true, class: input_class %>
+    </div>
 
-  <div class="mb-4">
-    <%= f.label :email, class: "mb-1 block font-medium" %>
-    <%= f.email_field :email, autocomplete: "email", class: input_class %>
-  </div>
+    <div class="mb-4">
+      <%= f.label :middle_name, class: "mb-1 block font-medium" %>
+      <%= f.text_field :middle_name, class: input_class %>
+    </div>
 
-  <div class="mb-4">
-    <%= f.label :phone_number, "Phone number", class: "mb-1 block font-medium" %>
-    <%= f.telephone_field :phone_number, autocomplete: "tel", class: input_class %>
-  </div>
+    <div class="mb-4">
+      <%= f.label :last_name, class: "mb-1 block font-medium" %>
+      <%= f.text_field :last_name, class: input_class %>
+    </div>
 
-  <div class="mb-4">
-    <%= f.label :scouting_america_id, "Scouting America ID", class: "mb-1 block font-medium" %>
-    <%= f.text_field :scouting_america_id, class: input_class %>
-  </div>
+    <div>
+      <%= f.label :nickname, class: "mb-1 block font-medium" %>
+      <p class="mb-1 text-sm text-gray-500">Optional. Shown instead of the first name throughout the pack's pages.</p>
+      <%= f.text_field :nickname, class: input_class %>
+    </div>
+  </fieldset>
 
-  <div class="mb-4">
-    <label class="flex items-center gap-2 font-medium">
-      <%= f.check_box :active %>
-      Active
-    </label>
-    <p class="mt-1 text-sm text-gray-500">Inactive people (former members, siblings) are tucked away on most pages and get no pack email.</p>
-  </div>
+  <fieldset class="<%= fieldset_class %>">
+    <legend class="<%= legend_class %>">Details</legend>
+
+    <div class="mb-4">
+      <%= f.label :den, class: "mb-1 block font-medium" %>
+      <%= f.select :den, Person.den_options, { prompt: "Select a den" }, class: input_class %>
+    </div>
+
+    <div class="mb-4 grid grid-cols-3 gap-3">
+      <div>
+        <%= f.label :gender, class: "mb-1 block font-medium" %>
+        <%= f.select :gender, Person.gender_options, { include_blank: "—" }, class: input_class %>
+      </div>
+      <div>
+        <%= f.label :age, class: "mb-1 block font-medium" %>
+        <%= f.number_field :age, min: 0, max: 120, class: input_class %>
+      </div>
+      <div>
+        <%= f.label :grade, class: "mb-1 block font-medium" %>
+        <%= f.select :grade, Person.grade_options, { include_blank: "—" }, class: input_class %>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <%= f.label :email, class: "mb-1 block font-medium" %>
+      <%= f.email_field :email, autocomplete: "email", class: input_class %>
+    </div>
+
+    <div class="mb-4">
+      <%= f.label :phone_number, "Phone number", class: "mb-1 block font-medium" %>
+      <%= f.telephone_field :phone_number, autocomplete: "tel", class: input_class %>
+    </div>
+
+    <div>
+      <label class="flex items-center gap-2 font-medium">
+        <%= f.check_box :active %>
+        Active
+      </label>
+      <p class="mt-1 text-sm text-gray-500">Inactive people (former members, siblings) are tucked away on most pages and get no pack email.</p>
+    </div>
+  </fieldset>
+
+  <fieldset id="scouting_america_fields" class="<%= fieldset_class %>">
+    <legend class="<%= legend_class %>">Scouting America records</legend>
+    <%= render "people/scouting_america_note", person: person %>
+
+    <div class="mb-4">
+      <%= f.label :scouting_america_id, "Scouting America ID", class: "mb-1 block font-medium" %>
+      <%= f.text_field :scouting_america_id, class: input_class %>
+    </div>
+
+    <div class="mb-4 grid grid-cols-2 gap-3">
+      <div>
+        <%= f.label :registration_status, class: "mb-1 block font-medium" %>
+        <%= f.text_field :registration_status, placeholder: "Re-Registered", class: input_class %>
+      </div>
+      <div>
+        <%= f.label :registration_expires_on, "Registration expires", class: "mb-1 block font-medium" %>
+        <%= f.date_field :registration_expires_on, class: input_class %>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <%= f.label :syt_status, "Safeguarding Youth Training status", class: "mb-1 block font-medium" %>
+      <%= f.text_field :syt_status, placeholder: "Current", class: input_class %>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <%= f.label :syt_completed_on, "SYT completed", class: "mb-1 block font-medium" %>
+        <%= f.date_field :syt_completed_on, class: input_class %>
+      </div>
+      <div>
+        <%= f.label :syt_expires_on, "SYT expires", class: "mb-1 block font-medium" %>
+        <%= f.date_field :syt_expires_on, class: input_class %>
+      </div>
+    </div>
+  </fieldset>
 
   <%= f.submit class: "rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500 cursor-pointer" %>
 <% end %>

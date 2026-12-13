@@ -154,4 +154,30 @@ class PersonTest < ActiveSupport::TestCase
     assert people(:smith_lion).den_scout?
     assert_not Person.new(den: :other_youth).den_scout?
   end
+
+  test "the nickname is the displayed first name; the formal name has every part" do
+    person = Person.new(prefix: "Dr", first_name: "Victoria", middle_name: "Mullen", last_name: "Midkiff", suffix: "PhD", nickname: "Tori")
+    assert_equal "Tori Midkiff", person.full_name
+    assert_equal "Tori", person.preferred_first_name
+    assert_equal "Dr Victoria Mullen Midkiff PhD", person.formal_name
+
+    person.nickname = ""
+    assert_equal "Victoria Midkiff", person.full_name
+  end
+
+  test "age, grade and gender are validated" do
+    person = people(:smith_lion)
+    person.assign_attributes(age: -1, grade: 13)
+    assert_not person.valid?
+    assert person.errors[:age].any?
+    assert_includes person.errors[:grade], "must be Kindergarten through 12th grade"
+
+    person.assign_attributes(age: 6, grade: 1, gender: "female")
+    assert person.valid?
+    assert_equal "1st grade", person.grade_label
+    assert_equal "Female", person.gender_label
+    person.gender = "other"
+    assert_not person.valid?
+    assert person.errors[:gender].any?
+  end
 end

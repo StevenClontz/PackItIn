@@ -1,0 +1,277 @@
+# One recorded transaction: a double_entry transfer's two lines, the credit (money leaving the From
+# account, a negative amount) and its partner debit (money arriving in the To account).
+#
+# Lines carry running balances, so a past amount or account is never rewritten. Details (date, memo,
+# payee, check number, ...) live in both lines' metadata and are edited in place. Voiding records a
+# reversing transfer; changing the amount voids the original and records the new amount.
+class LedgerEntry
+  include ActiveModel::Model
+
+  DETAILS = %w[memo payee check_number tender_type categories stripe_charge reconciled].freeze
+  TENDER_TYPES = [ "Cash", "Check", "Credit Card", "Stripe", "TroopTrack Deposit" ].freeze
+
+  # The code of the transfer that undoes one with this code (see config/initializers/double_entry.rb).
+  REVERSE_CODES = { deposit: :withdrawal, withdrawal: :deposit, transfer: :transfer, payment: :transfer }.freeze
+
+  attr_reader :credit, :debit, :replacement
+  attr_accessor :date, :amount, *DETAILS
+
+  validates :memo, length: { maximum: 200 }
+  validate :date_is_valid, :amount_is_valid, :editable
+
+  # By either line's id.
+  def self.find(id)
+    line = DoubleEntry::Line.find(id)
+    partner = DoubleEntry::Line.find(line.partner_id)
+    line.amount.negative? ? new(line, partner) : new(partner, line)
+  end
+
+  # One line per transaction (the credit), optionally only those touching an account ("fund:12", "outside").
+  def self.credit_lines(account: nil)
+    lines = DoubleEntry::Line.where("amount < 0")
+    return lines if account.nil?
+
+    identifier = account.identifier.to_s
+    lines.where(account: identifier, scope: account.scope_identity)
+         .or(lines.where(partner_account: identifier, partner_scope: account.scope_identity))
+  end
+
+  # Entries for a page of credit lines, loading partners and account owners in a few queries.
+  def self.load(credits)
+    credits = credits.to_a
+    debits = DoubleEntry::Line.where(id: credits.map(&:partner_id)).index_by(&:id)
+    entries = credits.map { |credit| new(credit, debits.fetch(credit.partner_id)) }
+    owners = OwnerCache.new(entries.flat_map { |entry| [ entry.credit, entry.debit ] })
+    entries.each { |entry| entry.owners = owners }
+  end
+
+  # A ledger account for an account reference as LedgerTransaction uses them: "outside", "family:1", "fund:2", "event:3".
+  def self.account_for(reference)
+    case reference.to_s
+    when LedgerTransaction::OUTSIDE then Ledger.external
+    when /\A(family|fund|event):(\d+)\z/ then Regexp.last_match(1).classify.constantize.find_by(id: Regexp.last_match(2))&.ledger_account
+    end
+  end
+
+  def initialize(credit, debit)
+    @credit = credit
+    @debit = debit
+    @date = credit.created_at.to_date
+    @amount = format("%.2f", credit.amount.abs.to_d)
+    DETAILS.each { |field| public_send(:"#{field}=", metadata[field]) }
+  end
+
+  attr_writer :owners
+
+  def id
+    credit.id
+  end
+
+  def to_param
+    id.to_s
+  end
+
+  def persisted?
+    true
+  end
+
+  def self.model_name
+    ActiveModel::Name.new(self, nil, "LedgerEntry")
+  end
+
+  def recorded_at
+    credit.created_at
+  end
+
+  def money
+    credit.amount.abs
+  end
+
+  def code
+    credit.code
+  end
+
+  def metadata
+    credit.metadata || {}
+  end
+
+  # A Family, Fund or Event, or :outside.
+  def from_owner
+    owners.owner(credit)
+  end
+
+  def to_owner
+    owners.owner(debit)
+  end
+
+  def recorded_by
+    Family.find_by(id: metadata["admin_id"]) if metadata["admin_id"]
+  end
+
+  def reconciled?
+    ActiveModel::Type::Boolean.new.cast(reconciled) || false
+  end
+
+  def voided?
+    metadata["voided_at"].present?
+  end
+
+  def voided_at
+    Time.zone.parse(metadata["voided_at"]) if voided?
+  end
+
+  # The reversing entry that voided this one.
+  def voided_by_id
+    metadata["voided_by_id"]
+  end
+
+  # The entry this one reverses, when it is a void.
+  def voids_id
+    metadata["voids_id"]
+  end
+
+  def reversal?
+    voids_id.present?
+  end
+
+  def read_only?
+    voided? || reversal?
+  end
+
+  # Details and date change in place; a new amount voids this entry and records a replacement (see #replacement).
+  def update(attributes)
+    attributes = attributes.to_h.stringify_keys
+    assign_attributes(attributes.slice("date", "amount", *DETAILS))
+    return false unless valid?
+
+    if new_money == money
+      write_details
+    else
+      lock do
+        void_in_lock(admin: nil, note: "Amount changed to #{new_money.format}")
+        @replacement = self.class.record(new_money, from: credit.account, to: debit.account, code: code,
+                                                    metadata: details_metadata.merge("admin_id" => metadata["admin_id"]), at: new_time)
+      end
+    end
+    true
+  end
+
+  # Records a reversing transfer and marks this entry voided. Returns false (with errors) if it can't be.
+  def void(admin:)
+    errors.clear
+    errors.add(:base, "This transaction is already voided") if voided?
+    errors.add(:base, "This transaction is a void and can't be voided") if reversal?
+    archived = [ from_owner, to_owner ].grep(Fund).select(&:archived?)
+    archived.each { |fund| errors.add(:base, "#{fund.name} is archived: unarchive the fund first") }
+    return false if errors.any?
+
+    lock { void_in_lock(admin: admin) }
+    true
+  end
+
+  # Records a transfer and returns its LedgerEntry, dated `at` when given. Call it with both accounts locked.
+  def self.record(money, from:, to:, code:, metadata:, at: nil)
+    DoubleEntry.transfer(money, from: from, to: to, code: code, metadata: metadata.compact)
+    credit, debit = DoubleEntry::Line.order(id: :desc).limit(2).sort_by(&:amount)
+    if at
+      DoubleEntry::Line.where(id: [ credit.id, debit.id ]).update_all(created_at: at, updated_at: at)
+      credit.reload
+      debit.reload
+    end
+    new(credit, debit)
+  end
+
+  private
+
+  def owners
+    @owners ||= OwnerCache.new([ credit, debit ])
+  end
+
+  def lock(&)
+    DoubleEntry.lock_accounts(credit.account, debit.account, &)
+  end
+
+  def void_in_lock(admin:, note: nil)
+    reversal = self.class.record(money, from: debit.account, to: credit.account, code: REVERSE_CODES.fetch(code),
+                                        metadata: { "memo" => [ "Void", note, metadata["memo"] ].compact.join(": "),
+                                                    "voids_id" => id, "admin_id" => admin&.id })
+    write_metadata(metadata.merge("voided_at" => Time.current.iso8601, "voided_by_id" => reversal.id))
+    reversal
+  end
+
+  def write_details
+    write_metadata(metadata.except(*DETAILS).merge(details_metadata))
+    return if new_time.nil?
+
+    DoubleEntry::Line.where(id: [ credit.id, debit.id ]).update_all(created_at: new_time, updated_at: new_time)
+    credit.reload
+    debit.reload
+  end
+
+  def write_metadata(new_metadata)
+    DoubleEntry::Line.where(id: [ credit.id, debit.id ]).update_all(metadata: new_metadata)
+    credit.metadata = debit.metadata = new_metadata
+  end
+
+  def details_metadata
+    DETAILS.index_with { |field| public_send(field).presence }
+           .merge("reconciled" => reconciled? || nil, "memo" => memo.to_s.strip.presence)
+           .compact
+  end
+
+  def new_money
+    Ledger.parse_dollars(amount)
+  end
+
+  # The new date at the start of the day, or nil when the date is unchanged (keeping the time of day).
+  def new_time
+    parsed = parsed_date
+    parsed.beginning_of_day.in_time_zone if parsed && parsed != credit.created_at.to_date
+  end
+
+  def parsed_date
+    date.is_a?(Date) ? date : Date.iso8601(date.to_s)
+  rescue Date::Error
+    nil
+  end
+
+  def date_is_valid
+    errors.add(:date, "must be a date") if parsed_date.nil?
+  end
+
+  def amount_is_valid
+    if new_money.nil?
+      errors.add(:amount, "must be a dollar amount such as 25 or 25.50")
+    elsif new_money.zero?
+      errors.add(:amount, "must be greater than zero")
+    end
+  end
+
+  def editable
+    errors.add(:base, "A voided transaction can't be changed") if voided?
+    errors.add(:base, "A void can't be changed") if reversal?
+    return unless new_money && new_money != money
+
+    [ from_owner, to_owner ].grep(Fund).select(&:archived?).each do |fund|
+      errors.add(:amount, "can't change while #{fund.name} is archived")
+    end
+  end
+
+  # Resolves lines' accounts to their Family, Fund or Event (or :outside) in one query per kind.
+  class OwnerCache
+    MODELS = { "family" => "Family", "fund" => "Fund", "event" => "Event" }.freeze
+
+    def initialize(lines)
+      ids = lines.group_by { |line| line[:account] }.transform_values { |group| group.map { |line| line.scope.to_i }.uniq }
+      @records = ids.slice(*MODELS.keys).to_h do |kind, kind_ids|
+        [ kind, MODELS.fetch(kind).constantize.where(id: kind_ids).index_by(&:id) ]
+      end
+    end
+
+    def owner(line)
+      return :outside unless MODELS.key?(line[:account])
+
+      @records.dig(line[:account], line.scope.to_i)
+    end
+  end
+end

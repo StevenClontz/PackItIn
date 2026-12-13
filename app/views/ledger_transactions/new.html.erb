@@ -27,13 +27,15 @@
     </div>
 
     <div class="mb-4">
-      <%= f.label :memo, class: "mb-1 block font-medium" %>
-      <p class="mb-1 text-sm text-gray-500">Optional. Shown on statements.</p>
-      <%= f.text_field :memo, maxlength: 200, class: input_class %>
+      <%= f.label :date, class: "mb-1 block font-medium" %>
+      <p class="mb-1 text-sm text-gray-500">Today records it now; an earlier date backdates it.</p>
+      <%= f.date_field :date, class: input_class %>
     </div>
+
+    <%= render "ledger_transactions/detail_fields", f: f %>
 
     <%= f.submit "Record transaction", class: "rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500 cursor-pointer" %>
   <% end %>
 
-  <p class="mt-6 text-sm"><%= link_to "Back to funds", funds_path, class: "text-blue-600 hover:underline" %></p>
+  <p class="mt-6 text-sm"><%= link_to "All transactions", ledger_transactions_path, class: "text-blue-600 hover:underline" %> · <%= link_to "Back to funds", funds_path, class: "text-blue-600 hover:underline" %></p>
 </div>

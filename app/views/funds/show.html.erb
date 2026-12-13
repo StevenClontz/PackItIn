@@ -2,7 +2,7 @@
   <h2 class="mb-1 text-2xl font-bold"><%= @fund.name %></h2>
   <% if @fund.archived? %>
     <p id="archived_fund" class="mb-4 rounded-md bg-gray-100 px-4 py-2 text-sm text-gray-700">
-      Archived <%= l(@fund.archived_at.to_date, format: :long) %>. This fund is read-only: it can't be edited, deleted or used in a transaction.
+      Archived <%= @fund.archived_at.strftime("%B %-d, %Y") %>. This fund is read-only: it can't be edited, deleted or used in a transaction.
     </p>
   <% end %>
   <% if @fund.description.present? %>

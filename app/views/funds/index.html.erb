@@ -2,6 +2,9 @@
   <div class="mb-6 flex items-center justify-between">
     <h2 class="text-2xl font-bold">Funds</h2>
     <span class="flex items-center gap-4">
+      <% if can? :manage, LedgerTransaction %>
+        <%= link_to "All transactions", ledger_transactions_path, class: "text-blue-600 hover:underline" %>
+      <% end %>
       <% if can? :create, LedgerTransaction %>
         <%= link_to "New transaction", new_ledger_transaction_path, class: "text-blue-600 hover:underline" %>
       <% end %>

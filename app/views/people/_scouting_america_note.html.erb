@@ -1,0 +1,5 @@
+<p class="scouting-america-note mb-3 text-sm text-gray-500">
+  From the Scouting America roster<% if person.scouting_america_synced_on %> (as of <%= roster_day(person.scouting_america_synced_on) %>)<% end %>.
+  Keep this information updated at
+  <%= link_to "my.scouting.org", "https://my.scouting.org", target: "_blank", rel: "noopener", class: "text-blue-600 hover:underline" %>.
+</p>
