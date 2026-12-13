@@ -12,7 +12,22 @@ FileUtils.chdir APP_ROOT do
   # This script is idempotent, so that you can run it at any time and get an expectable outcome.
   # Add necessary setup steps to this file.
 
-  puts "== Installing dependencies =="
+  puts "== Installing system packages =="
+  if system("command -v apt-get > /dev/null")
+    packages = %w[ sqlite3 libsqlite3-dev libvips libyaml-dev ]
+    install = "apt-get install -y --no-install-recommends #{packages.join(" ")}"
+    # Dry run (no sudo needed) also resolves virtual packages like libvips
+    unless `#{install} --simulate 2>/dev/null`.include?("0 newly installed")
+      system! "sudo apt-get update"
+      system! "sudo #{install}"
+    else
+      puts "All system packages already installed"
+    end
+  else
+    puts "apt-get not found; skipping (install sqlite3, libvips, and libyaml manually)"
+  end
+
+  puts "\n== Installing dependencies =="
   system("bundle check") || system!("bundle install")
 
   # puts "\n== Copying sample files =="

@@ -5,8 +5,6 @@
 # docker build -t pack_it_in .
 # docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name pack_it_in pack_it_in
 
-# For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
-
 # Make sure RUBY_VERSION matches the Ruby version in .ruby-version
 ARG RUBY_VERSION=3.4.9
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base

@@ -10,7 +10,7 @@ Rails app for managing a Cub Scout pack
 
 ## Development (GitHub Codespaces)
 
-The repo includes a dev container (`.devcontainer/`). Open it in a Codespace and dependencies install and the database is prepared automatically (`bin/setup --skip-server`). Then:
+Open a Codespace (the default image is fine), then run `bin/setup`. It installs the system packages and gems, prepares the database, and starts the server. Pass `--skip-server` to skip starting it. After that:
 
 ```sh
 bin/dev          # Rails server + Tailwind watcher on port 3000
