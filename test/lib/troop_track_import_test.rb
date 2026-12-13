@@ -71,6 +71,21 @@ class TroopTrackImportTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 7, 31), transfer.created_at.to_date
   end
 
+  test "archives funds that end at $0" do
+    result = import
+
+    den_supplies = Fund.find_by!(name: "Pack | 2025-26 | Den Supplies")
+    assert den_supplies.archived?
+    assert_equal 2, den_supplies.ledger_lines.count, "its history is kept"
+    assert_not Fund.find_by!(name: "Pack | 2026-27 | Popcorn").archived?, "it still holds $75"
+    assert_equal [ "Pack | 2025-26 | Den Supplies" ], result.warnings[:archived_fund]
+  end
+
+  test "a dry run lists the funds it would archive" do
+    result = import(dry_run: true)
+    assert_equal [ "Pack | 2025-26 | Den Supplies (would be archived)" ], result.warnings[:archived_fund]
+  end
+
   test "running it again changes nothing" do
     import
     counts = -> { [ Family.count, Person.count, Leadership.count, Fund.count, DoubleEntry::Line.count ] }

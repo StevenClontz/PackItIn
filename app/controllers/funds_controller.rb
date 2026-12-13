@@ -3,7 +3,7 @@ class FundsController < ApplicationController
   load_and_authorize_resource
 
   def index
-    @funds = @funds.order(:name)
+    @funds, @archived_funds = @funds.order(:name).partition { |fund| !fund.archived? }
     @total_held = Ledger.total_held
     # Scout Accounts and Event Accounts are admin-only, pending a future transparency dashboard.
     active_ids = Family.active.ids.to_set
@@ -35,6 +35,22 @@ class FundsController < ApplicationController
       redirect_to @fund, notice: "Fund updated."
     else
       render :edit, status: :unprocessable_content
+    end
+  end
+
+  def archive
+    if @fund.archive
+      redirect_to @fund, notice: "#{@fund.name} archived. It's read-only until it's unarchived.", status: :see_other
+    else
+      redirect_to @fund, alert: @fund.errors.full_messages.to_sentence, status: :see_other
+    end
+  end
+
+  def unarchive
+    if @fund.unarchive
+      redirect_to @fund, notice: "#{@fund.name} unarchived.", status: :see_other
+    else
+      redirect_to @fund, alert: @fund.errors.full_messages.to_sentence, status: :see_other
     end
   end
 

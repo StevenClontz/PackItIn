@@ -207,4 +207,66 @@ class FundsTest < ActionDispatch::IntegrationTest
     assert_match "No funds yet.", response.body
     assert_match "No events yet.", response.body
   end
+
+  test "admin archives a $0 fund, which becomes read-only and tucked away" do
+    sign_in_as "adminfamily"
+    fund = funds(:general)
+
+    get fund_path(fund)
+    assert_select "form[action=?] button", archive_fund_path(fund), text: "Archive"
+
+    patch archive_fund_path(fund)
+    assert_redirected_to fund_path(fund)
+    assert fund.reload.archived?
+
+    follow_redirect!
+    assert_select "#archived_fund"
+    assert_select "a", { text: "Edit", count: 0 }
+    assert_select "form[action=?]", fund_path(fund), count: 0 # no Delete
+    assert_select "form[action=?] button", unarchive_fund_path(fund), text: "Unarchive"
+
+    get funds_path
+    assert_select "details.inactive summary", "Archived funds (1)"
+    assert_select "details.inactive a", "General"
+
+    get new_ledger_transaction_path
+    assert_select "option[value=?]", ledger_ref(fund), count: 0
+
+    get edit_fund_path(fund)
+    assert_redirected_to root_path
+    patch fund_path(fund), params: { fund: { name: "Renamed" } }
+    assert_equal "General", fund.reload.name
+  end
+
+  test "a fund with money in it offers no Archive button and can't be archived" do
+    sign_in_as "adminfamily"
+    fund = funds(:general)
+    transact from: :outside, to: fund, dollars: 25
+
+    get fund_path(fund)
+    assert_select "form[action=?]", archive_fund_path(fund), count: 0
+    assert_match "can be archived once its balance is $0.00", response.body
+
+    patch archive_fund_path(fund)
+    assert_denied
+    assert_not fund.reload.archived?
+  end
+
+  test "admin unarchives a fund" do
+    sign_in_as "adminfamily"
+    fund = funds(:general)
+    fund.archive
+
+    patch unarchive_fund_path(fund)
+    assert_redirected_to fund_path(fund)
+    assert_not fund.reload.archived?
+  end
+
+  test "non-admin families can't archive or unarchive funds" do
+    sign_in_as "examplefamily"
+
+    patch archive_fund_path(funds(:general))
+    assert_denied
+    assert_not funds(:general).reload.archived?
+  end
 end

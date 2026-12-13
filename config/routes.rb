@@ -15,7 +15,12 @@ Rails.application.routes.draw do
     end
     resource :account, only: :show
   end
-  resources :funds
+  resources :funds do
+    member do
+      patch :archive
+      patch :unarchive
+    end
+  end
   resources :ledger_transactions, only: %i[new create]
   resources :events do
     resource :rsvp, only: :update

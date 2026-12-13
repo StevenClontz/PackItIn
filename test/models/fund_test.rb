@@ -51,4 +51,54 @@ class FundTest < ActiveSupport::TestCase
   test "an unsaved fund has a zero balance" do
     assert_equal Money.new(0), Fund.new(name: "Popcorn").balance
   end
+
+  test "a fund with a $0 balance can be archived and unarchived" do
+    fund = funds(:general)
+    transact from: :outside, to: fund, dollars: 10
+    transact from: fund, to: :outside, dollars: 10
+
+    assert fund.archive
+    assert fund.archived?
+    assert_includes Fund.archived, fund
+    assert_not_includes Fund.active, fund
+
+    assert fund.unarchive
+    assert_not fund.reload.archived?
+  end
+
+  test "a fund with money in it can't be archived" do
+    fund = funds(:general)
+    transact from: :outside, to: fund, dollars: 10
+
+    assert_not fund.archive
+    assert_includes fund.errors.full_messages, "General can only be archived with a $0.00 balance"
+    assert_not fund.reload.archived?
+  end
+
+  test "an archived fund is read-only" do
+    fund = funds(:general)
+    fund.archive
+
+    assert_not fund.update(name: "Renamed")
+    assert_includes fund.errors.full_messages, "General is archived and can't be changed"
+
+    assert_no_difference "Fund.count" do
+      assert_not fund.reload.destroy
+    end
+    assert_includes fund.errors.full_messages, "General is archived and can't be deleted"
+  end
+
+  test "an archived fund can't be used in a transaction" do
+    fund = funds(:general)
+    fund.archive
+
+    deposit = LedgerTransaction.new(from: "outside", to: ledger_ref(fund), amount: "5")
+    assert_not deposit.save
+    assert_includes deposit.errors[:to], "is an archived fund"
+
+    withdrawal = LedgerTransaction.new(from: ledger_ref(fund), to: "outside", amount: "5")
+    assert_not withdrawal.valid?
+    assert_includes withdrawal.errors[:from], "is an archived fund"
+    assert_equal Money.new(0), fund.balance
+  end
 end

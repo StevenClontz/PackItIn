@@ -14,7 +14,7 @@ class LedgerTransaction
   def self.account_options
     [ [ "Outside the pack (money in or out)", OUTSIDE ] ] +
       family_options +
-      Fund.order(:name).map { |fund| [ "Fund: #{fund.name}", "fund:#{fund.id}" ] } +
+      Fund.active.order(:name).map { |fund| [ "Fund: #{fund.name}", "fund:#{fund.id}" ] } +
       Event.order(:starts_at).map { |event| [ "Event Account: #{event.title}", "event:#{event.id}" ] }
   end
 
@@ -81,6 +81,9 @@ class LedgerTransaction
   def accounts_are_valid
     errors.add(:from, "must be an account") if from_record.nil?
     errors.add(:to, "must be an account") if to_record.nil?
+    # Archived funds are read-only.
+    errors.add(:from, "is an archived fund") if from_record.is_a?(Fund) && from_record.archived?
+    errors.add(:to, "is an archived fund") if to_record.is_a?(Fund) && to_record.archived?
   end
 
   def accounts_differ

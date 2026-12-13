@@ -474,6 +474,7 @@ class TroopTrackImport
       totals[entry.to] += entry.cents
     end
     compare_balances { |name| totals[name] }
+    zero_balance_funds.each { |name| @warnings[:archived_fund] << "#{name} (would be archived)" }
   end
 
   def import_ledger
@@ -495,7 +496,24 @@ class TroopTrackImport
       end
 
       compare_balances { |name| @ledger_accounts.fetch(name).reload.balance.cents }
+      archive_zero_balance_funds
     end
+  end
+
+  # Pack accounts that end at $0 (e.g. last year's, closed out to Reserve Funds) are archived: read-only,
+  # history kept. Only after a successful replay, since an archived fund can't take part in a transfer.
+  def archive_zero_balance_funds
+    zero_balance_funds.each do |name|
+      fund = @ledger_accounts.fetch(name)
+      next if fund.archived?
+
+      fund.archive || raise("Couldn't archive #{name}: #{fund.errors.full_messages.to_sentence}")
+      @warnings[:archived_fund] << name
+    end
+  end
+
+  def zero_balance_funds
+    @expected_balances.select { |name, cents| cents.zero? && name.start_with?("Pack | ") }.keys.sort
   end
 
   # Raises (rolling back the ledger) if any account would not match TroopTrack.
@@ -515,6 +533,7 @@ class TroopTrackImport
     placeholder_address: "Families given the placeholder address (fix in their profile)",
     account_only_family: "Scout Accounts with no household",
     account_by_description: "Scout Accounts given to a household by the names in their descriptions (check these)",
+    archived_fund: "Funds archived because they end at $0.00 (read-only; unarchive from the fund's page)",
     inactive_family: "Inactive families: no active scout in a den or unit leader (tucked away in the app)",
     merged_household: "Households listed more than once in households.csv (merged into one family)",
     unnamed_member: "Household members without a first and last name (not imported)",
