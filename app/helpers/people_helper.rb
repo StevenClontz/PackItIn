@@ -10,7 +10,8 @@ module PeopleHelper
 
   def den_badge_text(person)
     text = person.family_dens.empty? ? person.den_label : "#{person.den_label} (#{person.family_dens.map { |den| I18n.t("people.dens.#{den}") }.join('/')})"
-    return text if person.scouting_america_id.present?
-    "#{text} · #{I18n.t('people.unregistered')}"
+    text = "#{text} · #{I18n.t('people.unregistered')}" if person.scouting_america_id.blank?
+    text = "#{text} · #{I18n.t('people.inactive')}" unless person.active?
+    text
   end
 end

@@ -136,4 +136,22 @@ class PersonTest < ActiveSupport::TestCase
       people(:smith_dad).destroy!
     end
   end
+
+  test "people are active by default, and inactive people get no pack email" do
+    dad = people(:smith_dad)
+    assert dad.active?
+    assert_includes Person.notifiable, dad
+
+    dad.update!(active: false)
+    assert_not dad.notifiable?
+    assert_not_includes Person.notifiable, dad
+    assert_includes Person.inactive, dad
+  end
+
+  test "den_scouts are youth in the regular dens" do
+    assert_includes Person.den_scouts, people(:smith_lion)
+    assert_not_includes Person.den_scouts, people(:smith_dad)
+    assert people(:smith_lion).den_scout?
+    assert_not Person.new(den: :other_youth).den_scout?
+  end
 end

@@ -56,6 +56,6 @@ class PeopleController < ApplicationController
 
   # The family is fixed by the URL and can't be reassigned.
   def person_params
-    params.expect(person: %i[first_name last_name den email phone_number scouting_america_id])
+    params.expect(person: %i[first_name last_name den email phone_number scouting_america_id active])
   end
 end

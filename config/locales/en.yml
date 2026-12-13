@@ -31,6 +31,7 @@ en:
   hello: "Hello world"
   people:
     unregistered: "Unregistered"
+    inactive: "Inactive"
     leadership_roles:
       cubmaster: "Cubmaster"
       assistant_cubmaster: "Assistant Cubmaster"

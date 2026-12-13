@@ -6,7 +6,9 @@ class FundsController < ApplicationController
     @funds = @funds.order(:name)
     @total_held = Ledger.total_held
     # Scout Accounts and Event Accounts are admin-only, pending a future transparency dashboard.
-    @families = Family.accessible_by(current_ability, :view_account).order(:name)
+    active_ids = Family.active.ids.to_set
+    @families, @inactive_families = Family.accessible_by(current_ability, :view_account).order(:name)
+                                          .partition { |family| active_ids.include?(family.id) }
     @events = Event.accessible_by(current_ability, :view_account).order(starts_at: :desc)
   end
 

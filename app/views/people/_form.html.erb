@@ -34,5 +34,13 @@
     <%= f.text_field :scouting_america_id, class: input_class %>
   </div>
 
+  <div class="mb-4">
+    <label class="flex items-center gap-2 font-medium">
+      <%= f.check_box :active %>
+      Active
+    </label>
+    <p class="mt-1 text-sm text-gray-500">Inactive people (former members, siblings) are tucked away on most pages and get no pack email.</p>
+  </div>
+
   <%= f.submit class: "rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500 cursor-pointer" %>
 <% end %>

@@ -38,16 +38,17 @@
   <% end %>
 
   <h3 class="mb-2 mt-8 text-lg font-semibold">Scout Accounts</h3>
-  <% if @families.empty? %>
+  <% if @families.empty? && @inactive_families.empty? %>
     <p class="text-gray-700">No Scout Accounts to show.</p>
-  <% else %>
+  <% elsif @families.any? %>
     <ul class="divide-y divide-gray-200 rounded-md border border-gray-200">
-      <% @families.each do |family| %>
-        <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <%= link_to family.name, family_account_path(family), class: "font-medium text-blue-600 hover:underline" %>
-          <strong class="text-sm"><%= money(family.balance) %></strong>
-        </li>
-      <% end %>
+      <%= render partial: "funds/scout_account", collection: @families, as: :family %>
+    </ul>
+  <% end %>
+
+  <%= render layout: "shared/inactive", locals: { label: "Inactive Scout Accounts", count: @inactive_families.size } do %>
+    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200">
+      <%= render partial: "funds/scout_account", collection: @inactive_families, as: :family %>
     </ul>
   <% end %>
 

@@ -65,4 +65,14 @@
       </ul>
     <% end %>
   </div>
+
+  <div id="inactive">
+    <%= render layout: "shared/inactive", locals: { label: "Inactive people", count: @inactive_people.size } do %>
+      <ul class="list-disc pl-5 text-sm text-gray-700">
+        <% @inactive_people.each do |person| %>
+          <li><%= person_name_or_link(person) %> <%= den_badge(person) %> <span class="text-gray-500">(<%= family_name_or_link(person.family) %>)</span></li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
 </div>

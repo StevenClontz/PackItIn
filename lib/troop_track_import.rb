@@ -45,6 +45,16 @@ class TroopTrackImport
 
   attr_reader :warnings
 
+  # Where the exports live: data/ unless TROOPTRACK_DATA_DIR says otherwise (db/seeds.rb, the rake task).
+  def self.default_dir
+    Pathname(ENV["TROOPTRACK_DATA_DIR"].presence || Rails.root.join("data"))
+  end
+
+  # True when every export in FILES is in dir.
+  def self.files_present?(dir = default_dir)
+    FILES.values.all? { |name, _| Pathname(dir).join(name).exist? }
+  end
+
   def initialize(dir:, dry_run: false, io: $stdout)
     @dir = Pathname(dir)
     @dry_run = dry_run
@@ -62,6 +72,7 @@ class TroopTrackImport
       import_people
       import_leaderships
       import_ledger_accounts
+      @inactive_family_names = Family.inactive.where(id: (@families.values + @ledger_accounts.values.grep(Family)).map(&:id)).order(:name).pluck(:name)
       raise ActiveRecord::Rollback if @dry_run
     end
 
@@ -251,6 +262,7 @@ class TroopTrackImport
       person = Person.find_or_initialize_by(family: plan[:family], first_name: plan[:first_name], last_name: plan[:last_name])
       @counts[person.new_record? ? :people_created : :people_updated] += 1
       person.den = plan[:den]
+      person.active = true # everyone in the TroopTrack export is a current record
       %i[email phone_number scouting_america_id].each { |attr| person[attr] = plan[attr] if plan[attr].present? }
       person.save!
       @people[key(plan[:full_name])] = person
@@ -503,6 +515,7 @@ class TroopTrackImport
     placeholder_address: "Families given the placeholder address (fix in their profile)",
     account_only_family: "Scout Accounts with no household",
     account_by_description: "Scout Accounts given to a household by the names in their descriptions (check these)",
+    inactive_family: "Inactive families: no active scout in a den or unit leader (tucked away in the app)",
     merged_household: "Households listed more than once in households.csv (merged into one family)",
     unnamed_member: "Household members without a first and last name (not imported)",
     duplicate_email: "Emails not imported because another person already has them",
@@ -521,13 +534,14 @@ class TroopTrackImport
   NOT_IMPORTED = [
     "Roster: middle name, prefix/suffix, gender, age, grade, rank, YPT status and dates, registration status and expiry, parent contact on youth rows",
     "user_accounts.csv: TroopTrack username, login count, last activity, access level (other than Unit → admin)",
-    "ledger.csv: payee, check number, tender type, Stripe charge, categories and reconciled are kept in line metadata only; the (inactive) mark on Scout Accounts is dropped"
+    "ledger.csv: payee, check number, tender type, Stripe charge, categories and reconciled are kept in line metadata only. The (inactive) mark on Scout Accounts isn't stored: a family is inactive when it has no active scout in a den or unit leader"
   ].freeze
 
   def print_report
     @io.puts(@dry_run ? "DRY RUN: nothing was saved" : "TroopTrack import complete")
     @counts.each { |name, count| @io.puts("  #{name.to_s.humanize}: #{count}") }
     @io.puts("  Ledger entries planned: #{@entries.size}") if @dry_run
+    @warnings[:inactive_family].concat(@inactive_family_names)
 
     @warnings.each do |category, messages|
       next if messages.empty?

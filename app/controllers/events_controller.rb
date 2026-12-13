@@ -11,12 +11,14 @@ class EventsController < ApplicationController
     @options = @event.rsvp_options.to_a
 
     if family_signed_in?
-      @people = current_family.people.order(:last_name, :first_name)
+      # Inactive people only appear once they have an RSVP (from before they became inactive).
+      responded = @event.rsvps.select(:person_id)
+      @people = current_family.people.where(active: true).or(current_family.people.where(id: responded)).order(:last_name, :first_name)
       @rsvps = @event.rsvps.where(person: @people).includes(:rsvp_option).index_by(&:person_id)
       @payment = EventPayment.new(event: @event, family: current_family)
 
       if current_family.admin?
-        @everyone = Person.includes(:family).order(:last_name, :first_name)
+        @everyone = Person.active.or(Person.where(id: responded)).includes(:family).order(:last_name, :first_name)
         @responses = @event.rsvps.includes(:rsvp_option).index_by(&:person_id)
       end
     end

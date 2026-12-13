@@ -181,4 +181,46 @@ class FamilyTest < ActiveSupport::TestCase
     assert_not family.verify_login_code(old_code) unless old_code == new_code
     assert_equal family, Family.find_by_token_for(:email_login, family.generate_token_for(:email_login))
   end
+
+  test "a family is active while it has an active scout in a den" do
+    family = families(:four) # the Nguyens: two scouts, no leaders
+    assert family.active?
+    assert_includes Family.active, family
+
+    people(:nguyen_webelos).update!(active: false)
+    assert family.reload.active?, "Kai is still an active scout"
+
+    people(:nguyen_aol).update!(active: false)
+    assert_not family.reload.active?
+    assert_includes Family.inactive, family
+    assert_not_includes Family.active, family
+  end
+
+  test "a family with only adults or other youth is inactive" do
+    family = families(:four)
+    people(:nguyen_webelos).update!(den: :other_youth)
+    people(:nguyen_aol).update!(den: :other_youth)
+    assert_not family.reload.active?
+    assert_not families(:admin).active?, "no people at all"
+  end
+
+  test "an active unit leader keeps a family active without a scout" do
+    family = families(:four)
+    people(:nguyen_webelos).update!(active: false)
+    people(:nguyen_aol).update!(active: false)
+    Leadership.create!(person: people(:nguyen_mom), role: :committee_member)
+    assert family.reload.active?
+    assert_includes Family.active, family
+
+    people(:nguyen_mom).update!(active: false)
+    assert_not family.reload.active?, "an inactive leader doesn't count"
+    assert_includes Family.inactive, family
+  end
+
+  test "the active and inactive scopes split every family" do
+    people(:nguyen_webelos).update!(active: false)
+    people(:nguyen_aol).update!(active: false)
+    assert_equal Family.count, Family.active.count + Family.inactive.count
+    Family.find_each { |family| assert_equal family.active?, Family.active.exists?(family.id), family.name }
+  end
 end

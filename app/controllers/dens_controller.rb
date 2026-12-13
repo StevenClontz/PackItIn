@@ -4,7 +4,7 @@ class DensController < ApplicationController
   DenGroup = Data.define(:den, :leaders, :youth, :adults)
 
   def show
-    people = Person.includes(:family).order(:last_name, :first_name).to_a
+    people, @inactive_people = Person.includes(:family).order(:last_name, :first_name).partition(&:active?)
     by_den = people.group_by(&:den)
 
     leaderships = Leadership.includes(person: :family).in_role_order.to_a

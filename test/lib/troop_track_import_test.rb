@@ -23,6 +23,8 @@ class TroopTrackImportTest < ActiveSupport::TestCase
     assert_equal "wolf", people["Sam"].den
     assert_nil people["Sam"].email, "youth never get the parent's email"
     assert_equal "other_youth", people["Robin"].den, "not on the roster, no TroopTrack access"
+    assert people.values.all?(&:active?), "everyone imported from TroopTrack is active"
+    assert testersons.active?, "Sam is an active Wolf"
   end
 
   test "uses the placeholder address and matches roster nicknames" do
@@ -36,6 +38,11 @@ class TroopTrackImportTest < ActiveSupport::TestCase
     assert_equal "900000003", lee.scouting_america_id
     assert_includes result.warnings[:fuzzy_match], "Lee Example = roster Leland Example"
     assert_equal "kim@example.com", examples.people.find_by!(first_name: "Kim").email
+    assert examples.active?, "no youth, but Lee is the Cubmaster"
+
+    gone = Family.find_by!(name: "Gone")
+    assert_not gone.active?, "no scout in a den and no leader"
+    assert_equal [ "Gone" ], result.warnings[:inactive_family]
   end
 
   test "imports leadership roles, taking a den leader's den from their family" do

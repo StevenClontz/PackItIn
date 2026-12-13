@@ -13,10 +13,19 @@ class LedgerTransaction
   # [[label, value], ...] for the From and To selects.
   def self.account_options
     [ [ "Outside the pack (money in or out)", OUTSIDE ] ] +
-      Family.order(:name).map { |family| [ "Scout Account: #{family.name}", "family:#{family.id}" ] } +
+      family_options +
       Fund.order(:name).map { |fund| [ "Fund: #{fund.name}", "fund:#{fund.id}" ] } +
       Event.order(:starts_at).map { |event| [ "Event Account: #{event.title}", "event:#{event.id}" ] }
   end
+
+  # Inactive families' Scout Accounts come after the active ones (a <select> can't tuck them away).
+  def self.family_options
+    active_ids = Family.active.ids.to_set
+    inactive, active = Family.order(:name).partition { |family| !active_ids.include?(family.id) }
+    active.map { |family| [ "Scout Account: #{family.name}", "family:#{family.id}" ] } +
+      inactive.map { |family| [ "Scout Account: #{family.name} (inactive)", "family:#{family.id}" ] }
+  end
+  private_class_method :family_options
 
   # The gem's error messages are for developers; every expected failure is validated for up front.
   def save

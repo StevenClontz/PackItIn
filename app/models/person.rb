@@ -10,8 +10,16 @@ class Person < ApplicationRecord
   # The one-click unsubscribe link in pack emails. It never expires, so links in old emails keep working.
   generates_token_for :unsubscribe
 
-  # Adults with an email address who haven't unsubscribed: who gets announcements and reminders.
-  scope :notifiable, -> { where(den: :adult, email_opt_out: false).where.not(email: nil) }
+  # Former members, siblings and the like stay on file but are tucked away on most pages.
+  scope :active, -> { where(active: true) }
+  scope :inactive, -> { where(active: false) }
+  # Youth in one of the actual Cub Scout dens (see .regular_dens).
+  scope :den_scouts, -> { where(den: regular_dens) }
+  # Active scouts in a den and active unit leaders: the people who keep a family active (see Family.active).
+  scope :active_members, -> { active.merge(den_scouts.or(where(id: Leadership.select(:person_id)))) }
+
+  # Active adults with an email address who haven't unsubscribed: who gets announcements and reminders.
+  scope :notifiable, -> { active.where(den: :adult, email_opt_out: false).where.not(email: nil) }
 
   validates :first_name, :last_name, :den, presence: true
   validate :leaders_stay_adults
@@ -38,6 +46,14 @@ class Person < ApplicationRecord
     "#{first_name} #{last_name}"
   end
 
+  def den_scout?
+    self.class.regular_dens.include?(den)
+  end
+
+  def active_member?
+    active? && (den_scout? || leaderships.any?)
+  end
+
   def den_label
     I18n.t("people.dens.#{den}")
   end
@@ -50,7 +66,7 @@ class Person < ApplicationRecord
   end
 
   def notifiable?
-    adult? && email.present? && !email_opt_out?
+    active? && adult? && email.present? && !email_opt_out?
   end
 
   def formatted_phone_number
