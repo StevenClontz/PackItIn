@@ -41,3 +41,6 @@
 # Ignore master key for decrypting credentials and more.
 /config/master.key
 /config/credentials/*.key
+
+# Pack data exports (personal information; see lib/troop_track_import.rb)
+/data/

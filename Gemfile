@@ -83,3 +83,5 @@ gem "commonmarker", "~> 2.10"
 
 # Builds the subscribable iCalendar feed of pack events
 gem "icalendar", "~> 2.10"
+
+gem "csv", "~> 3.3"

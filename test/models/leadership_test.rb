@@ -60,5 +60,13 @@ class LeadershipTest < ActiveSupport::TestCase
   test "role options cover every role with readable labels" do
     assert_includes Leadership.role_options, [ "Chartered Organization Representative", "chartered_org_rep" ]
     assert_equal Leadership.roles.size, Leadership.role_options.size
+    Leadership.roles.each_key do |role|
+      assert_no_match(/translation missing/i, Leadership.role_label(role))
+    end
+  end
+
+  test "roster positions have pack-wide roles" do
+    assert_equal "Key 3 Delegate", Leadership.new(role: :key_3_delegate).label
+    assert Leadership.new(person: people(:garcia_mom), role: :unit_scouter_reserve).valid?
   end
 end

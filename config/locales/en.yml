@@ -40,6 +40,10 @@ en:
       secretary: "Secretary"
       chartered_org_rep: "Chartered Organization Representative"
       pack_trainer: "Pack Trainer"
+      advancement_chair: "Advancement Chair"
+      key_3_delegate: "Key 3 Delegate"
+      executive_officer: "Executive Officer"
+      unit_scouter_reserve: "Unit Scouter Reserve"
       den_leader: "Den Leader"
       assistant_den_leader: "Assistant Den Leader"
     dens:
