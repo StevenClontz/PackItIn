@@ -16,6 +16,14 @@ class DensTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "the page counts active scouts in dens, leaving out inactive ones" do
+    expected = Person.active.den_scouts.count
+    people(:nguyen_webelos).update!(active: false)
+    sign_in_as "examplefamily"
+    get dens_path
+    assert_select "#scout_count", text: "#{expected - 1} active scouts in dens"
+  end
+
   test "each regular den lists its youth and the adults who share a family with them" do
     sign_in_as "examplefamily"
     get dens_path
