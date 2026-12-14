@@ -12,6 +12,7 @@ class EventsController < ApplicationController
 
   def show
     @options = @event.rsvp_options.to_a
+    @volunteer_requests = @event.volunteer_requests.includes(volunteer_signups: { person: :family }).to_a
 
     if family_signed_in?
       # Inactive people only appear once they have an RSVP (from before they became inactive).
@@ -19,6 +20,8 @@ class EventsController < ApplicationController
       @people = current_family.people.where(active: true).or(current_family.people.where(id: responded)).order(:last_name, :first_name)
       @rsvps = @event.rsvps.where(person: @people).includes(:rsvp_option).index_by(&:person_id)
       @payment = EventPayment.new(event: @event, family: current_family)
+      # Who can be picked in the volunteer forms: a family's own active people; anyone active, for admins.
+      @volunteer_candidates = (current_family.admin? ? Person.active : current_family.people.active).order(:last_name, :first_name).to_a
 
       if current_family.admin?
         @everyone = Person.active.or(Person.where(id: responded)).includes(:family).order(:last_name, :first_name)

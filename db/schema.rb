@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_014151) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_120000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -191,6 +191,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_014151) do
     t.index ["rsvp_option_id"], name: "index_rsvps_on_rsvp_option_id"
   end
 
+  create_table "volunteer_requests", force: :cascade do |t|
+    t.integer "event_id", null: false
+    t.string "name", null: false
+    t.text "description"
+    t.integer "slots"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id", "name"], name: "index_volunteer_requests_on_event_id_and_name", unique: true
+    t.index ["event_id"], name: "index_volunteer_requests_on_event_id"
+  end
+
+  create_table "volunteer_signups", force: :cascade do |t|
+    t.integer "volunteer_request_id", null: false
+    t.integer "person_id", null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["person_id"], name: "index_volunteer_signups_on_person_id"
+    t.index ["volunteer_request_id", "person_id"], name: "index_volunteer_signups_on_volunteer_request_id_and_person_id", unique: true
+    t.index ["volunteer_request_id"], name: "index_volunteer_signups_on_volunteer_request_id"
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "events", "people", column: "contact_id", on_delete: :nullify
@@ -200,4 +222,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_014151) do
   add_foreign_key "rsvps", "events"
   add_foreign_key "rsvps", "people"
   add_foreign_key "rsvps", "rsvp_options", on_delete: :nullify
+  add_foreign_key "volunteer_requests", "events"
+  add_foreign_key "volunteer_signups", "people"
+  add_foreign_key "volunteer_signups", "volunteer_requests"
 end

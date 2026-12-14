@@ -29,6 +29,9 @@ Rails.application.routes.draw do
     resource :account, only: :show
     resource :announcement, only: %i[new create], controller: "event_announcements"
     resources :rsvp_options, except: %i[index show]
+    resources :volunteer_requests, except: %i[index show] do
+      resources :volunteer_signups, only: %i[create update destroy]
+    end
   end
   resource :dens, only: :show
   get "calendar.ics", to: "calendars#show", as: :calendar, format: false, defaults: { format: :ics }

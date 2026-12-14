@@ -1,6 +1,6 @@
 <% balance = current_family.balance %>
 <h3 class="mb-2 text-lg font-semibold">Costs</h3>
-<div class="mb-6 rounded-md border border-gray-200 bg-white p-4">
+<div id="costs" class="mb-6 rounded-md border border-gray-200 bg-white p-4">
   <% if payment.line_items.any? %>
     <ul class="mb-3 divide-y divide-gray-100 text-sm">
       <% payment.line_items.each do |item| %>

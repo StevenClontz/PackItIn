@@ -67,6 +67,10 @@
     </div>
   <% end %>
 
+  <% if @volunteer_requests.any? || can?(:create, VolunteerRequest) %>
+    <%= render "events/volunteer_requests", event: @event, volunteer_requests: @volunteer_requests, volunteer_candidates: @volunteer_candidates || [] %>
+  <% end %>
+
   <% if family_signed_in? %>
     <h3 class="mb-1 text-lg font-semibold">Your RSVPs</h3>
     <p class="mb-3 text-sm text-gray-500">

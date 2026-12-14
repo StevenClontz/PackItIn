@@ -1,0 +1,24 @@
+<% input_class = "block w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:border-scout-blue focus:outline-none focus:ring-2 focus:ring-scout-blue/30" %>
+
+<%= form_with(model: [ event, volunteer_request ]) do |f| %>
+  <%= render "devise/shared/error_messages", resource: volunteer_request %>
+
+  <div class="mb-4">
+    <%= f.label :name, "Task", class: "mb-1 block font-medium" %>
+    <%= f.text_field :name, autofocus: true, placeholder: "Bring snacks", class: input_class %>
+  </div>
+
+  <div class="mb-4">
+    <%= f.label :slots, "Volunteers needed", class: "mb-1 block font-medium" %>
+    <p class="mb-1 text-sm text-gray-500">Optional. Leave blank to take any number of volunteers.</p>
+    <%= f.number_field :slots, min: 1, step: 1, placeholder: "Unlimited", class: input_class %>
+  </div>
+
+  <div class="mb-4">
+    <%= f.label :description, class: "mb-1 block font-medium" %>
+    <p class="mb-1 text-sm text-gray-500">Optional. What volunteers will do, and anything they should know.</p>
+    <%= f.text_area :description, rows: 3, class: input_class %>
+  </div>
+
+  <%= f.submit class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
+<% end %>

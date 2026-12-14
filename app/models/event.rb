@@ -5,6 +5,7 @@ class Event < ApplicationRecord
   belongs_to :contact, class_name: "Person", optional: true
   has_many :rsvps, dependent: :destroy
   has_many :rsvp_options, -> { order(:id) }, dependent: :destroy
+  has_many :volunteer_requests, -> { order(:id) }, dependent: :destroy
   # Files uploaded through the description editor, which links to them by blob URL.
   has_many_attached :description_files
 
@@ -43,6 +44,11 @@ class Event < ApplicationRecord
   # Families can RSVP once an admin marks the event ready, until the deadline. Admins always can.
   def rsvp_open?
     rsvp_ready? && Time.current <= rsvp_closes_at
+  end
+
+  # Families can sign up for (or withdraw from) volunteer requests until the event ends. Admins always can.
+  def volunteering_open?
+    Time.current <= ends_at
   end
 
   # Ready, but past the deadline (as opposed to not open yet).

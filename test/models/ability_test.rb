@@ -223,4 +223,37 @@ class AbilityTest < ActiveSupport::TestCase
     assert ability.can?(:read, events(:weekend_trip))
     assert ability.cannot?(:view_account, events(:weekend_trip))
   end
+
+  test "everyone can read volunteer requests, but only admins change them" do
+    [ nil, families(:one) ].each do |family|
+      ability = Ability.new(family)
+      assert ability.can?(:read, volunteer_requests(:snacks))
+      %i[create update destroy].each do |action|
+        assert ability.cannot?(action, VolunteerRequest.new(event: events(:weekend_trip))), "#{family&.username || 'guest'}: #{action}"
+      end
+    end
+    assert Ability.new(families(:admin)).can?(:manage, VolunteerRequest)
+  end
+
+  test "non-admin family can volunteer only its own people, and change only their sign-ups" do
+    ability = Ability.new(families(:one))
+    assert ability.can?(:create, VolunteerSignup.new(volunteer_request: volunteer_requests(:setup), person: people(:smith_lion)))
+    assert ability.can?(:update, volunteer_signups(:smith_dad_snacks))
+    assert ability.can?(:destroy, volunteer_signups(:smith_dad_snacks))
+
+    assert ability.cannot?(:create, VolunteerSignup.new(volunteer_request: volunteer_requests(:setup), person: people(:jones_bear)))
+    assert ability.cannot?(:update, volunteer_signups(:jones_dad_setup))
+    assert ability.cannot?(:destroy, volunteer_signups(:jones_dad_setup))
+    assert Ability.new(nil).cannot?(:create, VolunteerSignup.new(volunteer_request: volunteer_requests(:setup), person: people(:smith_lion)))
+  end
+
+  test "non-admin family can't change volunteer sign-ups once the event ends, but admins can" do
+    travel_to events(:weekend_trip).ends_at + 1.minute do
+      ability = Ability.new(families(:one))
+      assert ability.cannot?(:create, VolunteerSignup.new(volunteer_request: volunteer_requests(:setup), person: people(:smith_lion)))
+      assert ability.cannot?(:update, volunteer_signups(:smith_dad_snacks))
+      assert ability.cannot?(:destroy, volunteer_signups(:smith_dad_snacks))
+      assert Ability.new(families(:admin)).can?(:destroy, volunteer_signups(:smith_dad_snacks))
+    end
+  end
 end

@@ -1,0 +1,10 @@
+snacks:
+  event: weekend_trip
+  name: Bring snacks
+  slots: 2
+  description: Enough for the whole pack on Saturday.
+
+setup:
+  event: weekend_trip
+  name: Set up campsite
+  description: Help pitch the dining fly and set up tables.

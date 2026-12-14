@@ -1,6 +1,7 @@
 class Person < ApplicationRecord
   belongs_to :family
   has_many :rsvps, dependent: :destroy
+  has_many :volunteer_signups, dependent: :destroy
   has_many :leaderships, dependent: :destroy
   has_many :contact_for_events, class_name: "Event", foreign_key: :contact_id, inverse_of: :contact, dependent: :nullify
 

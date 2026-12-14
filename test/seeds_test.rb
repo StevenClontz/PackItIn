@@ -10,6 +10,10 @@ class SeedsTest < ActiveSupport::TestCase
     Rails.env = original_env
   end
 
+  def volunteer_signup_rows
+    VolunteerSignup.joins(:volunteer_request, :person).order("volunteer_requests.name").pluck("volunteer_requests.name", "volunteer_requests.slots", "people.first_name", :notes)
+  end
+
   def leadership_rows
     Leadership.joins(:person).order("people.first_name", :role).pluck("people.first_name", :role, :den)
   end
@@ -42,6 +46,9 @@ class SeedsTest < ActiveSupport::TestCase
     DoubleEntry::AccountBalance.delete_all
     Fund.delete_all
     @rsvp_options = RsvpOption.joins(:event).order("events.title", :name).pluck("events.title", :name)
+    @volunteer_signups = volunteer_signup_rows
+    VolunteerSignup.delete_all
+    VolunteerRequest.delete_all
     Rsvp.delete_all
     RsvpOption.delete_all
     Event.delete_all
@@ -58,6 +65,15 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal @people, Person.order(:first_name).pluck(:first_name, :last_name, :den)
     assert_equal %w[adminfamily], Family.where(admin: true).pluck(:username)
     assert_equal %w[Lily Sam], Family.find_by!(username: "examplefamily").people.pluck(:first_name).sort
+  end
+
+  test "seeds recreate the fixture volunteer requests and sign-ups" do
+    run_dev_seeds
+    assert_equal @volunteer_signups, volunteer_signup_rows
+    assert_equal 2, VolunteerRequest.count
+
+    run_dev_seeds
+    assert_equal @volunteer_signups, volunteer_signup_rows, "re-seeding doesn't duplicate them"
   end
 
   test "seeds recreate the fixture leadership roles" do

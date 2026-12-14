@@ -1,0 +1,8 @@
+smith_dad_snacks:
+  volunteer_request: snacks
+  person: smith_dad
+  notes: Bringing fruit and granola bars.
+
+jones_dad_setup:
+  volunteer_request: setup
+  person: jones_dad

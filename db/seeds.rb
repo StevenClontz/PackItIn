@@ -61,6 +61,16 @@ elsif Rails.env.development?
     rsvp.update!(status: attrs.fetch("status"), rsvp_option: rsvp_options[attrs["rsvp_option"]])
   end
 
+  # Volunteer requests are matched on event + name, and sign-ups on request + person (fixture labels again).
+  volunteer_requests = fixture_rows.call("volunteer_requests").transform_values do |attrs|
+    event = events.fetch(attrs.fetch("event"))
+    VolunteerRequest.find_or_initialize_by(event: event, name: attrs.fetch("name")).tap { |request| request.update!(attrs.except("event")) }
+  end
+  fixture_rows.call("volunteer_signups").each_value do |attrs|
+    signup = VolunteerSignup.find_or_initialize_by(volunteer_request: volunteer_requests.fetch(attrs.fetch("volunteer_request")), person: people.fetch(attrs.fetch("person")))
+    signup.update!(notes: attrs["notes"])
+  end
+
   # Pack funds are fixtures too, matched on their name.
   funds = fixture_rows.call("funds").transform_values do |attrs|
     Fund.find_or_initialize_by(name: attrs.fetch("name")).tap { |fund| fund.update!(attrs) }

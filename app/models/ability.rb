@@ -4,9 +4,10 @@ class Ability
   include CanCan::Ability
 
   def initialize(family)
-    # Events and their RSVP options are public information, visible even to guests.
+    # Events, their RSVP options and their volunteer requests are public information, visible even to guests.
     can :read, Event
     can :read, RsvpOption
+    can :read, VolunteerRequest
 
     # Guests (no signed-in family) have no further abilities.
     return unless family.present?
@@ -38,6 +39,12 @@ class Ability
       can :read, Rsvp, person: { family_id: family.id }
       can %i[create update], Rsvp do |rsvp|
         rsvp.person&.family_id == family.id && rsvp.event&.rsvp_open?
+      end
+
+      # Families volunteer their own people for an event's requests (and edit their notes or withdraw)
+      # until the event ends.
+      can %i[create update destroy], VolunteerSignup do |signup|
+        signup.person&.family_id == family.id && signup.event&.volunteering_open?
       end
     end
   end

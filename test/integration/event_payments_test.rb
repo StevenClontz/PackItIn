@@ -205,8 +205,8 @@ class EventPaymentsTest < ActionDispatch::IntegrationTest
     sign_in_as "joneses"
 
     get event_path(trip)
-    assert_select "li", text: /Ben Jones\s*Bear\s*- Day trip only\s*\$25\.00/
-    assert_select "li", text: /Sam Smith/, count: 0
+    assert_select "#costs li", text: /Ben Jones\s*Bear\s*- Day trip only\s*\$25\.00/
+    assert_select "#costs li", text: /Sam Smith/, count: 0
 
     pay 2500
     assert_equal Money.new(25_00), trip.balance
@@ -292,8 +292,8 @@ class EventPaymentsTest < ActionDispatch::IntegrationTest
     sign_in_as "examplefamily"
 
     get event_path(trip)
-    assert_select "li span.rounded-full", text: "Adult (Lion)", count: 1
-    assert_select "li span.rounded-full", text: "Lion", count: 1
+    assert_select "#costs li span.rounded-full", text: "Adult (Lion)", count: 1
+    assert_select "#costs li span.rounded-full", text: "Lion", count: 1
   end
 
   test "each person blocking payment is listed with their den" do

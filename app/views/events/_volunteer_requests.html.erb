@@ -1,0 +1,90 @@
+<%# Volunteer requests for an event, with sign-up controls for signed-in families. %>
+<% input_class = "rounded-md border border-gray-300 bg-white px-2 py-1" %>
+<% signups_open = family_signed_in? && (current_family.admin? || event.volunteering_open?) %>
+<div id="volunteer_requests" class="mb-6">
+  <h3 class="mb-2 text-lg font-semibold">Volunteers needed</h3>
+  <% if volunteer_requests.empty? %>
+    <p class="mb-2 text-sm text-gray-500">No volunteer requests yet.</p>
+  <% else %>
+    <% if family_signed_in? && !event.volunteering_open? %>
+      <p class="mb-2 text-sm text-gray-700">
+        This event is over, so volunteer sign-ups are closed<%= "; you can still change them as an admin" if current_family.admin? %>.
+      </p>
+    <% end %>
+    <ul class="mb-2 divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+      <% volunteer_requests.each do |request| %>
+        <li id="<%= dom_id(request) %>" class="px-4 py-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <span class="font-medium"><%= request.name %></span>
+              <span class="text-sm text-gray-700">- <%= request.slots_summary %></span>
+              <% if request.full? %>
+                <span class="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">Full</span>
+              <% end %>
+              <% if request.description.present? %>
+                <span class="block text-sm text-gray-500"><%= request.description %></span>
+              <% end %>
+            </span>
+            <span class="flex items-center gap-4 text-sm">
+              <% if can? :update, request %>
+                <%= link_to "Edit", edit_event_volunteer_request_path(event, request), class: "text-scout-blue hover:underline" %>
+              <% end %>
+              <% if can? :destroy, request %>
+                <%= button_to "Delete", event_volunteer_request_path(event, request), method: :delete, data: { turbo_confirm: "Delete #{request.name}? This also removes everyone signed up for it." }, class: "text-red-600 hover:underline cursor-pointer" %>
+              <% end %>
+            </span>
+          </div>
+
+          <% if family_signed_in? && request.volunteer_signups.any? %>
+            <ul class="mt-2 space-y-1 text-sm">
+              <% request.volunteer_signups.each do |signup| %>
+                <% person = signup.person %>
+                <li class="flex flex-wrap items-start justify-between gap-2">
+                  <span>
+                    <%= person.full_name %> <%= den_badge(person) %>
+                    <% if current_family.admin? %><span class="text-gray-500">(<%= person.family.name %>)</span><% end %>
+                    <% if signup.notes.present? %>
+                      <span class="block text-gray-500"><%= signup.notes %></span>
+                    <% end %>
+                  </span>
+                  <% if signups_open && can?(:update, signup) %>
+                    <span class="flex flex-wrap items-start gap-4">
+                      <details>
+                        <summary class="cursor-pointer text-scout-blue hover:underline"><%= signup.notes.present? ? "Edit note" : "Add note" %></summary>
+                        <%= form_with(model: signup, url: event_volunteer_request_volunteer_signup_path(event, request, signup), method: :patch, class: "mt-1 flex flex-wrap items-center gap-2") do |f| %>
+                          <%= f.label :notes, "Note for #{person.preferred_first_name}", class: "sr-only", for: "#{dom_id(signup)}_notes" %>
+                          <%= f.text_field :notes, id: "#{dom_id(signup)}_notes", placeholder: "Anything the organizer should know", class: input_class %>
+                          <%= f.submit "Save note", class: "text-scout-blue hover:underline cursor-pointer" %>
+                        <% end %>
+                      </details>
+                      <% if can? :destroy, signup %>
+                        <%= button_to "Withdraw", event_volunteer_request_volunteer_signup_path(event, request, signup), method: :delete, data: { turbo_confirm: "Withdraw #{person.full_name} from #{request.name}?" }, class: "text-red-600 hover:underline cursor-pointer" %>
+                      <% end %>
+                    </span>
+                  <% end %>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+
+          <% if signups_open && !request.full? %>
+            <% signed_up = request.volunteer_signups.map(&:person_id) %>
+            <% available = volunteer_candidates.reject { |person| signed_up.include?(person.id) } %>
+            <% if available.any? %>
+              <%= form_with(model: VolunteerSignup.new, url: event_volunteer_request_volunteer_signups_path(event, request), class: "mt-2 flex flex-wrap items-center gap-2 text-sm") do |f| %>
+                <%= f.label :person_id, "Volunteer for #{request.name}", class: "sr-only", for: "#{dom_id(request)}_person_id" %>
+                <%= f.select :person_id, available.map { |person| [ person.full_name, person.id ] }, {}, id: "#{dom_id(request)}_person_id", class: input_class %>
+                <%= f.label :notes, "Note", class: "sr-only", for: "#{dom_id(request)}_notes" %>
+                <%= f.text_field :notes, id: "#{dom_id(request)}_notes", placeholder: "Note (optional)", class: input_class %>
+                <%= f.submit "Volunteer", class: "rounded-md bg-scout-blue px-3 py-1 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <% if can? :create, VolunteerRequest %>
+    <p class="text-sm"><%= link_to "Add volunteer request", new_event_volunteer_request_path(event), class: "text-scout-blue hover:underline" %></p>
+  <% end %>
+</div>
