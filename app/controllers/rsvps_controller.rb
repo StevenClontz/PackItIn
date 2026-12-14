@@ -34,6 +34,7 @@ class RsvpsController < ApplicationController
   # The Ability enforces this too; checking here first gives families a clearer message.
   def require_open_rsvps
     return if current_family.admin? || @event.rsvp_open?
+    return redirect_to(@event, alert: "RSVPs for this event aren't open yet.", status: :see_other) unless @event.rsvp_ready?
 
     redirect_to @event, alert: "RSVPs for this event closed #{helpers.format_event_time(@event.rsvp_closes_at)}. Ask an admin to change your response.", status: :see_other
   end

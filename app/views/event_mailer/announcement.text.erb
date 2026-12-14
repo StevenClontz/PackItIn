@@ -17,5 +17,16 @@ Ways to attend:
 <% end %>
 <% end %>
 
+<% if (contact = @event.contact) %>
+Questions? Contact <%= [ contact.full_name, contact.email.presence, contact.formatted_phone_number ].compact.join(", ") %>.
+<% end %>
+<% if @event.packing_list_url %>
+Packing list: <%= @event.packing_list_url %>
+<% end %>
+
+<% if @event.rsvp_ready? %>
 Please RSVP by <%= format_event_time(@event.rsvp_closes_at) %>:
+<% else %>
+RSVPs will open soon:
+<% end %>
 <%= event_url(@event) %>

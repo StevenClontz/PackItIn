@@ -1,6 +1,8 @@
 class Event < ApplicationRecord
   include HasLedgerAccount
 
+  # The adult families can ask about the event.
+  belongs_to :contact, class_name: "Person", optional: true
   has_many :rsvps, dependent: :destroy
   has_many :rsvp_options, -> { order(:id) }, dependent: :destroy
   # Files uploaded through the description editor, which links to them by blob URL.
@@ -11,6 +13,10 @@ class Event < ApplicationRecord
 
   validates :title, :starts_at, :ends_at, presence: true
   validate :ends_after_start
+  validate :contact_is_an_adult
+  validates :packing_list_url, format: { with: %r{\Ahttps?://\S+\z}i, message: "must be a web address starting with http:// or https://" }, allow_nil: true
+
+  normalizes :packing_list_url, with: ->(url) { url.strip.presence }
 
   before_save :attach_description_files, if: :description_changed?
 
@@ -34,8 +40,14 @@ class Event < ApplicationRecord
     rsvp_deadline_at || ends_at
   end
 
+  # Families can RSVP once an admin marks the event ready, until the deadline. Admins always can.
   def rsvp_open?
-    Time.current <= rsvp_closes_at
+    rsvp_ready? && Time.current <= rsvp_closes_at
+  end
+
+  # Ready, but past the deadline (as opposed to not open yet).
+  def rsvp_closed?
+    rsvp_ready? && !rsvp_open?
   end
 
   # What the UI calls an event's money account, and how messages name the event.
@@ -62,5 +74,9 @@ class Event < ApplicationRecord
     return if starts_at.blank? || ends_at.blank?
 
     errors.add(:ends_at, "must be after the start time") unless ends_at > starts_at
+  end
+
+  def contact_is_an_adult
+    errors.add(:contact, "must be an adult") if contact && !contact.adult?
   end
 end

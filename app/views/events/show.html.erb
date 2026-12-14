@@ -2,6 +2,31 @@
   <h2 class="mb-1 text-2xl font-bold"><%= @event.title %></h2>
   <p class="mb-4 text-gray-700"><%= event_time_range(@event) %></p>
 
+  <% if @event.contact || @event.packing_list_url %>
+    <dl class="mb-6 grid gap-4 rounded-md border border-gray-200 bg-white p-4 sm:grid-cols-2">
+      <% if (contact = @event.contact) %>
+        <div>
+          <dt class="text-sm font-medium text-gray-500">Contact</dt>
+          <dd class="font-medium"><%= contact.full_name %></dd>
+          <% if family_signed_in? %>
+            <% if contact.email.present? %>
+              <dd class="text-sm"><%= mail_to contact.email, class: "text-scout-blue hover:underline" %></dd>
+            <% end %>
+            <% if contact.phone_number.present? %>
+              <dd class="text-sm"><%= link_to contact.formatted_phone_number, "tel:+1#{contact.phone_number}", class: "text-scout-blue hover:underline" %></dd>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+      <% if @event.packing_list_url %>
+        <div>
+          <dt class="text-sm font-medium text-gray-500">Packing list</dt>
+          <dd><%= link_to "View packing list", @event.packing_list_url, target: "_blank", rel: "noopener noreferrer", class: "font-medium text-scout-blue hover:underline" %></dd>
+        </div>
+      <% end %>
+    </dl>
+  <% end %>
+
   <% if @event.description.present? %>
     <div class="prose mb-6 max-w-none"><%= markdown(@event.description) %></div>
   <% end %>
@@ -45,7 +70,9 @@
   <% if family_signed_in? %>
     <h3 class="mb-1 text-lg font-semibold">Your RSVPs</h3>
     <p class="mb-3 text-sm text-gray-500">
-      <% if @event.rsvp_open? %>
+      <% if !@event.rsvp_ready? %>
+        RSVPs aren't open yet.
+      <% elsif @event.rsvp_open? %>
         RSVP by <%= format_event_time(@event.rsvp_closes_at) %>.
       <% else %>
         RSVPs closed <%= format_event_time(@event.rsvp_closes_at) %>.
@@ -55,7 +82,11 @@
     <% if @people.empty? %>
       <p class="mb-6 text-gray-700">Your family has no people yet. Ask a pack administrator to add them.</p>
     <% elsif !@event.rsvp_open? && !current_family.admin? %>
-      <p class="mb-2 text-gray-700">Ask a pack administrator if you need to change a response.</p>
+      <% if @event.rsvp_ready? %>
+        <p class="mb-2 text-gray-700">Ask a pack administrator if you need to change a response.</p>
+      <% else %>
+        <p class="mb-2 text-gray-700">Check back once RSVPs open.</p>
+      <% end %>
       <ul class="mb-6 divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
         <% @people.each do |person| %>
           <li class="flex items-center justify-between px-4 py-3">
@@ -68,7 +99,9 @@
         <% end %>
       </ul>
     <% else %>
-      <% unless @event.rsvp_open? %>
+      <% if !@event.rsvp_ready? %>
+        <p class="mb-2 text-sm text-gray-700">RSVPs aren't open to families yet; you can still enter them as an admin.</p>
+      <% elsif !@event.rsvp_open? %>
         <p class="mb-2 text-sm text-gray-700">RSVPs are closed to families; you can still change them as an admin.</p>
       <% end %>
       <%= form_with(url: event_rsvp_path(@event), method: :patch, class: "mb-6") do %>

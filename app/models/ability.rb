@@ -32,8 +32,8 @@ class Ability
       can :read, Person, family_id: family.id
       can :update_notifications, Person, family_id: family.id
 
-      # Families RSVP their own people until the event's RSVP deadline passes (a block: the
-      # deadline falls back to ends_at, which a hash condition can't express).
+      # Families RSVP their own people once the event is marked RSVP-ready and until its RSVP
+      # deadline passes (a block: the deadline falls back to ends_at, which a hash condition can't express).
       can :pay, Event # its own RSVPs' costs, from its own Scout Account (EventPaymentsController)
       can :read, Rsvp, person: { family_id: family.id }
       can %i[create update], Rsvp do |rsvp|

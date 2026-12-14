@@ -178,6 +178,56 @@ class EventsTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] button", event_path(events(:pack_meeting)), text: "Delete"
   end
 
+  test "a new event isn't ready for RSVPs unless the admin checks the box" do
+    sign_in_as "adminfamily"
+    get new_event_path
+    assert_select "input[type=checkbox][name=?]", "event[rsvp_ready]"
+    assert_select "input[type=checkbox][name=?][checked]", "event[rsvp_ready]", count: 0
+
+    post events_path, params: valid_event_params
+    assert_not Event.find_by!(title: "Cookout").rsvp_ready?
+
+    post events_path, params: valid_event_params(title: "Hike", rsvp_ready: "1")
+    assert Event.find_by!(title: "Hike").rsvp_ready?
+  end
+
+  test "admin sets an event's packing list and an adult contact" do
+    sign_in_as "adminfamily"
+    get edit_event_path(events(:campout))
+    assert_select "input[type=url][name=?]", "event[packing_list_url]"
+    assert_select "select[name=?] option", "event[contact_id]", text: "Sam Smith (The Example Family)"
+    assert_select "select[name=?] option", "event[contact_id]", text: /Lily Smith/, count: 0
+
+    patch event_path(events(:campout)), params: { event: { packing_list_url: "https://example.com/packing", contact_id: people(:smith_dad).id } }
+    assert_redirected_to event_path(events(:campout))
+    assert_equal people(:smith_dad), events(:campout).reload.contact
+    assert_equal "https://example.com/packing", events(:campout).packing_list_url
+  end
+
+  test "admin can't make a youth the contact or save a bad packing list link" do
+    sign_in_as "adminfamily"
+    patch event_path(events(:campout)), params: { event: { packing_list_url: "not a link", contact_id: people(:smith_lion).id } }
+    assert_response :unprocessable_content
+    assert_match "must be an adult", response.body
+    assert_match "must be a web address", response.body
+    assert_nil events(:campout).reload.contact
+  end
+
+  test "guests see the contact's name only; signed-in families also see their email and phone" do
+    events(:campout).update!(contact: people(:smith_dad), packing_list_url: "https://example.com/packing")
+
+    get event_path(events(:campout))
+    assert_match "Sam Smith", response.body
+    assert_no_match "sam@example.com", response.body
+    assert_no_match "555-1234", response.body
+    assert_select "a[href=?][target=_blank]", "https://example.com/packing", text: "View packing list"
+
+    sign_in_as "joneses"
+    get event_path(events(:campout))
+    assert_select "a[href=?]", "mailto:sam@example.com"
+    assert_select "a[href=?]", "tel:+15125551234", text: "(512) 555-1234"
+  end
+
   test "admin creates an event with times entered in Central Time" do
     sign_in_as "adminfamily"
 
@@ -189,7 +239,7 @@ class EventsTest < ActionDispatch::IntegrationTest
 
     travel_to Time.zone.local(2026, 9, 1) do
       assert_difference "Event.count", 1 do
-        post events_path, params: valid_event_params(rsvp_deadline_at: "2026-10-02T12:00")
+        post events_path, params: valid_event_params(rsvp_deadline_at: "2026-10-02T12:00", rsvp_ready: "1")
       end
       event = Event.find_by!(title: "Cookout")
       assert_redirected_to event_path(event)

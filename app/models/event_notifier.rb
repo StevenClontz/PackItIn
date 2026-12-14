@@ -19,7 +19,7 @@ class EventNotifier
 
   # Events whose RSVPs close within the lead time and haven't closed yet.
   def self.rsvp_reminder_events(now)
-    Event.where(rsvp_reminder_sent_at: nil).where(ends_at: now..).select do |event|
+    Event.where(rsvp_reminder_sent_at: nil, rsvp_ready: true).where(ends_at: now..).select do |event|
       event.rsvp_closes_at.between?(now, now + RSVP_REMINDER_LEAD)
     end
   end

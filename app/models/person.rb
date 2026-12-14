@@ -2,6 +2,7 @@ class Person < ApplicationRecord
   belongs_to :family
   has_many :rsvps, dependent: :destroy
   has_many :leaderships, dependent: :destroy
+  has_many :contact_for_events, class_name: "Event", foreign_key: :contact_id, inverse_of: :contact, dependent: :nullify
 
   enum :den, { adult: 0, lion: 1, tiger: 2, wolf: 3, bear: 4, webelos: 5, aol: 6, other_youth: 7 }, validate: true
   enum :gender, { male: 0, female: 1 }, validate: { allow_nil: true }

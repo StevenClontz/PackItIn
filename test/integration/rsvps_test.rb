@@ -476,4 +476,41 @@ class RsvpsTest < ActionDispatch::IntegrationTest
     assert_select "li span.rounded-full", text: "Lion", count: Person.lion.count
     assert_select "li span.rounded-full", text: "Bear", count: Person.bear.count
   end
+
+  # --- events not yet ready for RSVPs ---
+
+  test "families can't RSVP to an event that isn't ready, and are told RSVPs aren't open yet" do
+    sign_in_as "examplefamily"
+    event = events(:setup_meeting)
+
+    get event_path(event)
+    assert_match "RSVPs aren't open yet.", response.body
+    assert_match "Check back once RSVPs open.", response.body
+    assert_select "input[type=radio]", count: 0
+
+    assert_no_difference "Rsvp.count" do
+      rsvp_to event, people(:smith_dad) => "attending"
+    end
+    assert_redirected_to event_path(event)
+    follow_redirect!
+    assert_match "RSVPs for this event aren&#39;t open yet.", response.body
+  end
+
+  test "admins can still RSVP to an event that isn't ready" do
+    sign_in_as "adminfamily"
+    event = events(:setup_meeting)
+
+    assert_difference "Rsvp.count", 1 do
+      rsvp_to event, people(:smith_dad) => "attending"
+    end
+    assert_equal "attending", status_of(event, people(:smith_dad))
+  end
+
+  test "marking an event ready opens RSVPs to families" do
+    events(:setup_meeting).update!(rsvp_ready: true)
+    sign_in_as "examplefamily"
+
+    rsvp_to events(:setup_meeting), people(:smith_dad) => "attending"
+    assert_equal "attending", status_of(events(:setup_meeting), people(:smith_dad))
+  end
 end

@@ -2,7 +2,7 @@ require "test_helper"
 
 class EventTest < ActiveSupport::TestCase
   def build_event(**attrs)
-    Event.new({ title: "Cookout", starts_at: 1.day.from_now, ends_at: 1.day.from_now + 2.hours }.merge(attrs))
+    Event.new({ title: "Cookout", starts_at: 1.day.from_now, ends_at: 1.day.from_now + 2.hours, rsvp_ready: true }.merge(attrs))
   end
 
   test "valid with a title and start and end times" do
@@ -71,13 +71,51 @@ class EventTest < ActiveSupport::TestCase
     end
   end
 
+  test "new events aren't ready for RSVPs, and aren't open until they are" do
+    event = build_event(rsvp_ready: false)
+    assert_not Event.new.rsvp_ready?
+    assert_not event.rsvp_open?
+    assert_not event.rsvp_closed?, "not open yet isn't closed"
+
+    event.rsvp_ready = true
+    assert event.rsvp_open?
+  end
+
+  test "rsvps are closed once a ready event's deadline passes" do
+    event = build_event(rsvp_deadline_at: 1.hour.ago)
+    assert event.rsvp_closed?
+    assert_not event.rsvp_open?
+  end
+
+  test "the contact must be an adult" do
+    assert build_event(contact: people(:smith_dad)).valid?
+
+    event = build_event(contact: people(:smith_lion))
+    assert_not event.valid?
+    assert_includes event.errors[:contact], "must be an adult"
+  end
+
+  test "deleting the contact leaves the event without one" do
+    event = build_event(contact: people(:jones_dad))
+    event.save!
+    people(:jones_dad).destroy!
+    assert_nil event.reload.contact
+  end
+
+  test "the packing list must be a web address; blank means none" do
+    assert build_event(packing_list_url: "https://docs.example.com/list").valid?
+    assert_nil build_event(packing_list_url: "  ").packing_list_url
+    assert_not build_event(packing_list_url: "javascript:alert(1)").valid?
+    assert_not build_event(packing_list_url: "packing list").valid?
+  end
+
   test "upcoming and past scopes split on the end time" do
     assert_includes Event.upcoming, events(:pack_meeting)
     assert_includes Event.upcoming, events(:campout)
     assert_not_includes Event.upcoming, events(:past_hike)
     assert_equal [ events(:past_hike) ], Event.past.to_a
 
-    assert_equal [ events(:pack_meeting), events(:campout), events(:weekend_trip) ], Event.upcoming.to_a, "soonest first"
+    assert_equal [ events(:pack_meeting), events(:setup_meeting), events(:campout), events(:weekend_trip) ], Event.upcoming.to_a, "soonest first"
   end
 
   test "an event in progress is still upcoming" do

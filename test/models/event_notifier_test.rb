@@ -44,6 +44,31 @@ class EventNotifierTest < ActiveSupport::TestCase
     assert_empty recipients, "sent only once"
   end
 
+  test "no RSVP reminders for an event that isn't ready for RSVPs" do
+    event = events(:campout)
+    event.update!(rsvp_ready: false)
+    EventNotifier.send_reminders(now: event.rsvp_closes_at - 1.day)
+    assert_empty recipients
+    assert_nil event.reload.rsvp_reminder_sent_at
+  end
+
+  test "announcements include the contact and packing list, and say when RSVPs aren't open yet" do
+    event = events(:campout)
+    event.update!(rsvp_ready: false, contact: people(:smith_dad), packing_list_url: "https://example.com/packing")
+    EventNotifier.announce(event)
+    perform_enqueued_jobs
+
+    mail = ActionMailer::Base.deliveries.first
+    [ mail.html_part.body.to_s, mail.text_part.body.to_s ].each do |body|
+      assert_match "RSVPs will open soon", body
+      assert_no_match "Please RSVP by", body
+      assert_match "Sam Smith", body
+      assert_match "sam@example.com", body
+      assert_match "(512) 555-1234", body
+      assert_match "https://example.com/packing", body
+    end
+  end
+
   test "payment reminders go to families who owe money shortly before the event" do
     event = events(:weekend_trip)
 

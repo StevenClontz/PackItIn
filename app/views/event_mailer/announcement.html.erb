@@ -19,5 +19,16 @@
   </ul>
 <% end %>
 
-<p style="margin: 0 0 16px;">Please RSVP by <strong><%= format_event_time(@event.rsvp_closes_at) %></strong>.</p>
-<p style="margin: 0;"><%= link_to "RSVP on #{app_name}", event_url(@event), style: "display: inline-block; padding: 10px 16px; background: #2563eb; color: #ffffff; border-radius: 6px; text-decoration: none; font-weight: bold;" %></p>
+<% if (contact = @event.contact) %>
+  <p style="margin: 0 0 16px;">Questions? Contact <strong><%= contact.full_name %></strong><%= ": " if contact.email.present? || contact.phone_number.present? %><%= safe_join([ (mail_to(contact.email) if contact.email.present?), contact.formatted_phone_number ].compact, ", ") %>.</p>
+<% end %>
+<% if @event.packing_list_url %>
+  <p style="margin: 0 0 16px;"><%= link_to "Packing list", @event.packing_list_url %></p>
+<% end %>
+
+<% if @event.rsvp_ready? %>
+  <p style="margin: 0 0 16px;">Please RSVP by <strong><%= format_event_time(@event.rsvp_closes_at) %></strong>.</p>
+<% else %>
+  <p style="margin: 0 0 16px;">RSVPs will open soon.</p>
+<% end %>
+<p style="margin: 0;"><%= link_to (@event.rsvp_ready? ? "RSVP on #{app_name}" : "View on #{app_name}"), event_url(@event), style: "display: inline-block; padding: 10px 16px; background: #2563eb; color: #ffffff; border-radius: 6px; text-decoration: none; font-weight: bold;" %></p>

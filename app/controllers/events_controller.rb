@@ -60,6 +60,6 @@ class EventsController < ApplicationController
   private
 
   def event_params
-    params.expect(event: %i[title description starts_at ends_at rsvp_deadline_at])
+    params.expect(event: %i[title description starts_at ends_at packing_list_url contact_id rsvp_ready rsvp_deadline_at])
   end
 end
