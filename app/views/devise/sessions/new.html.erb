@@ -1,20 +1,19 @@
-<% input_class = "block w-full rounded-md border border-gray-300 px-3 py-2" %>
+<% input_class = "block w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:border-scout-blue focus:outline-none focus:ring-2 focus:ring-scout-blue/30" %>
 <div class="mx-auto w-full max-w-md">
   <h2 class="mb-6 text-2xl font-bold">Log in</h2>
-
   <section id="email_login">
-    <h3 class="mb-1 font-semibold">Email me a sign-in code</h3>
-    <p class="mb-3 text-sm text-gray-500">We'll email your family's adults a code and a link. Either one logs you in, no password needed.</p>
+  <p class="my-6 text-center text-sm text-gray-500">Get a login code/link via email</p>
+
     <%= form_with(url: email_login_path) do |f| %>
       <div class="mb-4">
         <%= f.label :family_id, "Your family", class: "mb-1 block font-medium" %>
         <%= f.select :family_id, Family.email_login_eligible.order(:name).pluck(:name, :id), { prompt: "Select your family" }, autofocus: true, required: true, class: input_class %>
       </div>
-      <%= f.submit "Email me a code", class: "rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500 cursor-pointer" %>
+      <%= f.submit "Email me a code", class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
     <% end %>
   </section>
 
-  <p class="my-6 text-center text-sm text-gray-500">or log in with a password</p>
+  <p class="my-6 text-center text-sm text-gray-500">Or log in with a password</p>
 
   <%= form_for(resource, as: resource_name, url: session_path(resource_name)) do |f| %>
     <div class="mb-4">
@@ -35,8 +34,8 @@
     <% end %>
 
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <%= f.submit "Log in with password", class: "rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500 cursor-pointer" %>
-      <%= link_to "Forgot your password?", new_family_password_path, class: "text-sm text-blue-600 hover:underline" %>
+      <%= f.submit "Log in with password", class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
+      <%= link_to "Forgot your password?", new_family_password_path, class: "text-sm text-scout-blue hover:underline" %>
     </div>
   <% end %>
 </div>

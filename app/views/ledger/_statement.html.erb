@@ -4,7 +4,7 @@
 <% if lines.empty? %>
   <p class="text-gray-700">No activity yet.</p>
 <% else %>
-  <div class="overflow-x-auto rounded-md border border-gray-200">
+  <div class="overflow-x-auto rounded-md border border-gray-200 bg-white">
     <table class="w-full text-left text-sm">
       <thead class="bg-gray-50 text-gray-700">
         <tr>
@@ -20,7 +20,7 @@
           <tr>
             <td class="whitespace-nowrap px-4 py-2">
               <% if can? :manage, LedgerTransaction %>
-                <%= link_to format_ledger_time(line.created_at), ledger_transaction_path(line.id), class: "text-blue-600 hover:underline" %>
+                <%= link_to format_ledger_time(line.created_at), ledger_transaction_path(line.id), class: "text-scout-blue hover:underline" %>
               <% else %>
                 <%= format_ledger_time(line.created_at) %>
               <% end %>

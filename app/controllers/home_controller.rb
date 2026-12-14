@@ -1,5 +1,9 @@
 class HomeController < ApplicationController
+  UPCOMING_EVENTS = 5
+  RECENT_ACTIVITY = 5
+
   def index
-    @upcoming_events = Event.upcoming.limit(3)
+    @upcoming_events = Event.upcoming.limit(UPCOMING_EVENTS)
+    @recent_lines = current_family.ledger_lines.limit(RECENT_ACTIVITY).to_a if family_signed_in?
   end
 end

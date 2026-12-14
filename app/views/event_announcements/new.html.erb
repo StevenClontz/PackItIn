@@ -1,4 +1,4 @@
-<div class="mx-auto w-full max-w-md">
+<div class="mx-auto w-full max-w-2xl">
   <h2 class="mb-1 text-2xl font-bold">Email families about <%= @event.title %></h2>
   <p class="mb-6 text-sm text-gray-500"><%= event_time_range(@event) %></p>
 
@@ -20,8 +20,8 @@
       <p class="mt-1 text-sm text-gray-500">Shown above the event details, e.g. "Sign-ups are filling fast!"</p>
     </div>
 
-    <%= f.submit "Send email", data: { turbo_confirm: "Email #{pluralize(@recipient_count, 'adult')} now?" }, class: "rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500 cursor-pointer" %>
+    <%= f.submit "Send email", data: { turbo_confirm: "Email #{pluralize(@recipient_count, 'adult')} now?" }, class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
   <% end %>
 
-  <p class="mt-6 text-sm"><%= link_to "Back to event", event_path(@event), class: "text-blue-600 hover:underline" %></p>
+  <p class="mt-6 text-sm"><%= link_to "Back to event", event_path(@event), class: "text-scout-blue hover:underline" %></p>
 </div>

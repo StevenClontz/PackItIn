@@ -1,31 +1,27 @@
-<div class="w-full max-w-md mx-auto text-center">
-  <h1 class="font-bold text-4xl mb-4"><%= app_name %></h1>
-  <p class="text-gray-700">
+<div class="mx-auto w-full <%= family_signed_in? ? "max-w-6xl" : "max-w-3xl" %>">
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold"><%= app_name %></h1>
     <% if family_signed_in? %>
-      Signed in as <strong><%= current_family.username %></strong>
-      (<%= link_to "view", family_path(current_family), class: "text-blue-600 hover:underline" %>)
+      <p class="mt-1 text-gray-700">
+        Signed in as <strong><%= current_family.username %></strong>
+        (<%= link_to "view", family_path(current_family), class: "text-scout-blue hover:underline" %>)
+      </p>
+    <% else %>
+      <p class="mt-1 text-gray-700">
+        What's coming up for the pack.
+        <%= link_to "Log in", new_family_session_path, class: "text-scout-blue hover:underline" %> to RSVP and see your Scout Account.
+      </p>
     <% end %>
-  </p>
+  </div>
 
   <% if family_signed_in? %>
-    <p class="mt-4 text-gray-700">
-      Scout Account balance: <strong><%= money(current_family.balance) %></strong>
-      (<%= link_to "view", family_account_path(current_family), class: "text-blue-600 hover:underline" %>)
-    </p>
-  <% end %>
-
-  <% if @upcoming_events.any? %>
-    <h2 class="mb-2 mt-8 text-left text-lg font-semibold">Upcoming Events</h2>
-    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 text-left">
-      <% @upcoming_events.each do |event| %>
-        <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <span>
-            <%= link_to event.title, event_path(event), class: "font-medium text-blue-600 hover:underline" %>
-            <span class="block text-sm text-gray-500"><%= event_time_range(event) %></span>
-          </span>
-        </li>
-      <% end %>
-    </ul>
-    <p class="mt-3 text-left text-sm"><%= link_to "View all events", events_path, class: "text-blue-600 hover:underline" %></p>
+    <div class="grid gap-8 lg:grid-cols-3">
+      <div class="lg:col-span-2">
+        <%= render "home/event_digest", events: @upcoming_events %>
+      </div>
+      <%= render "home/account_digest", family: current_family, lines: @recent_lines %>
+    </div>
+  <% else %>
+    <%= render "home/event_digest", events: @upcoming_events %>
   <% end %>
 </div>

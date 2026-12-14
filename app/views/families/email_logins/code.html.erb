@@ -1,4 +1,4 @@
-<% input_class = "block w-full rounded-md border border-gray-300 px-3 py-2" %>
+<% input_class = "block w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:border-scout-blue focus:outline-none focus:ring-2 focus:ring-scout-blue/30" %>
 <div class="mx-auto w-full max-w-md">
   <h2 class="mb-2 text-2xl font-bold">Check your email</h2>
   <p class="mb-2 text-gray-700">
@@ -16,11 +16,11 @@
       <%= f.label :code, "Sign-in code", class: "mb-1 block font-medium" %>
       <%= f.text_field :code, autofocus: true, required: true, inputmode: "numeric", autocomplete: "one-time-code", class: "#{input_class} font-mono text-lg tracking-widest" %>
     </div>
-    <%= f.submit "Log in", class: "rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500 cursor-pointer" %>
+    <%= f.submit "Log in", class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
   <% end %>
 
   <div class="mt-6 flex flex-wrap items-center gap-4 text-sm">
-    <%= button_to "Send a new code", email_login_path, params: { family_id: @family.id }, class: "text-blue-600 hover:underline cursor-pointer" %>
-    <%= link_to "Choose a different family or use a password", new_family_session_path, class: "text-blue-600 hover:underline" %>
+    <%= button_to "Send a new code", email_login_path, params: { family_id: @family.id }, class: "text-scout-blue hover:underline cursor-pointer" %>
+    <%= link_to "Choose a different family or use a password", new_family_session_path, class: "text-scout-blue hover:underline" %>
   </div>
 </div>

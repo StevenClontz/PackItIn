@@ -1,4 +1,4 @@
-<div class="mx-auto w-full max-w-xl">
+<div class="mx-auto w-full max-w-3xl">
   <h2 class="mb-2 text-2xl font-bold">
     <%= t("ledger.codes.#{@entry.code}") %> of <%= money(@entry.money) %>
   </h2>
@@ -6,11 +6,11 @@
   <% if @entry.voided? %>
     <p id="voided" class="mb-4 rounded-md bg-gray-100 px-4 py-2 text-sm text-gray-700">
       Voided <%= ledger_date(@entry.voided_at) %> by
-      <%= link_to "a reversing transaction", ledger_transaction_path(@entry.voided_by_id), class: "text-blue-600 hover:underline" %>.
+      <%= link_to "a reversing transaction", ledger_transaction_path(@entry.voided_by_id), class: "text-scout-blue hover:underline" %>.
     </p>
   <% elsif @entry.reversal? %>
     <p id="reversal" class="mb-4 rounded-md bg-gray-100 px-4 py-2 text-sm text-gray-700">
-      This voids <%= link_to "an earlier transaction", ledger_transaction_path(@entry.voids_id), class: "text-blue-600 hover:underline" %>.
+      This voids <%= link_to "an earlier transaction", ledger_transaction_path(@entry.voids_id), class: "text-scout-blue hover:underline" %>.
     </p>
   <% end %>
 
@@ -43,12 +43,12 @@
 
   <% unless @entry.read_only? %>
     <div class="flex items-center gap-4">
-      <%= link_to "Edit", edit_ledger_transaction_path(@entry), class: "text-blue-600 hover:underline" %>
+      <%= link_to "Edit", edit_ledger_transaction_path(@entry), class: "text-scout-blue hover:underline" %>
       <%= button_to "Void", ledger_transaction_path(@entry), method: :delete,
             data: { turbo_confirm: "Void this transaction? A reversing transaction will be recorded; nothing is erased." },
             class: "text-red-600 hover:underline cursor-pointer" %>
     </div>
   <% end %>
 
-  <p class="mt-6 text-sm"><%= link_to "All transactions", ledger_transactions_path, class: "text-blue-600 hover:underline" %></p>
+  <p class="mt-6 text-sm"><%= link_to "All transactions", ledger_transactions_path, class: "text-scout-blue hover:underline" %></p>
 </div>

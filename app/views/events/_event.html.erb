@@ -1,11 +1,11 @@
 <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
   <span>
-    <%= link_to event.title, event_path(event), class: "font-medium text-blue-600 hover:underline" %>
+    <%= link_to event.title, event_path(event), class: "font-medium text-scout-blue hover:underline" %>
     <span class="block text-sm text-gray-500"><%= event_time_range(event) %></span>
   </span>
   <span class="flex items-center gap-4 text-sm">
     <% if can? :update, event %>
-      <%= link_to "Edit", edit_event_path(event), class: "text-blue-600 hover:underline" %>
+      <%= link_to "Edit", edit_event_path(event), class: "text-scout-blue hover:underline" %>
     <% end %>
     <% if can? :destroy, event %>
       <%= button_to "Delete", event_path(event), method: :delete, data: { turbo_confirm: "Delete #{event.title}? This also deletes its RSVPs." }, class: "text-red-600 hover:underline cursor-pointer" %>

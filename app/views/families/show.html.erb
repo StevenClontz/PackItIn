@@ -1,4 +1,4 @@
-<div class="mx-auto w-full max-w-md">
+<div class="mx-auto w-full max-w-2xl">
   <h2 class="mb-6 text-2xl font-bold"><%= @family.name %></h2>
   <% unless @family.active? %>
     <p id="inactive_family" class="mb-6 rounded-md bg-gray-100 px-4 py-2 text-sm text-gray-700">Inactive family: no active scout in a den and no active unit leader.</p>
@@ -24,7 +24,7 @@
 
   <div class="flex items-center gap-4">
     <% if can? :update, @family %>
-      <%= link_to "Edit", edit_family_path(@family), class: "text-blue-600 hover:underline" %>
+      <%= link_to "Edit", edit_family_path(@family), class: "text-scout-blue hover:underline" %>
     <% end %>
     <% if can? :destroy, @family %>
       <%= button_to "Delete", family_path(@family), method: :delete, data: { turbo_confirm: "Delete #{@family.username}? This cannot be undone." }, class: "text-red-600 hover:underline cursor-pointer" %>
@@ -34,23 +34,23 @@
   <div class="mb-6 mt-8 flex items-center justify-between">
     <h3 class="text-xl font-bold">People</h3>
     <% if can? :create, Person.new(family: @family) %>
-      <%= link_to "Add person", new_family_person_path(@family), class: "rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500" %>
+      <%= link_to "Add person", new_family_person_path(@family), class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light" %>
     <% end %>
   </div>
 
   <% if @people.empty? && @inactive_people.empty? %>
     <p class="text-gray-700">No people yet.</p>
   <% elsif @people.any? %>
-    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200">
+    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
       <%= render partial: "families/person", collection: @people %>
     </ul>
   <% end %>
 
   <%= render layout: "shared/inactive", locals: { label: "Inactive people", count: @inactive_people.size } do %>
-    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200">
+    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
       <%= render partial: "families/person", collection: @inactive_people %>
     </ul>
   <% end %>
 
-  <p class="mt-6 text-sm"><%= link_to "Back to families", families_path, class: "text-blue-600 hover:underline" %></p>
+  <p class="mt-6 text-sm"><%= link_to "Back to families", families_path, class: "text-scout-blue hover:underline" %></p>
 </div>

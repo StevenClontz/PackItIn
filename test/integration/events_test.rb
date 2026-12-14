@@ -126,7 +126,7 @@ class EventsTest < ActionDispatch::IntegrationTest
     get root_path
     assert_response :success
     assert_match "$42.00", response.body
-    assert_select "a[href=?]", family_account_path(families(:one)), text: "view"
+    assert_select "a[href=?]", family_account_path(families(:one)), text: "View full statement"
   end
 
   test "home page has no Scout Account balance for guests" do
@@ -149,6 +149,22 @@ class EventsTest < ActionDispatch::IntegrationTest
     assert_operator body.index("Fall Campout"), :<, body.index("Weekend Trip")
 
     assert_select "a[href=?]", events_path, text: "View all events"
+  end
+
+  test "home page digest shows each event's description excerpt and an open RSVP deadline" do
+    events(:campout).update!(description: "**Weekend** campout. " + "Bring a sleeping bag. " * 20)
+    get root_path
+
+    assert_match "Weekend campout. Bring a sleeping bag.", response.body # markdown stripped
+    assert_no_match "<strong>Weekend</strong>", response.body
+    assert_match "...", response.body # long descriptions are cut short
+    assert_match "RSVP by", response.body
+  end
+
+  test "home page says so when there are no upcoming events" do
+    Event.upcoming.find_each { |event| event.update_columns(starts_at: 3.weeks.ago, ends_at: 3.weeks.ago + 1.hour) }
+    get root_path
+    assert_match "No upcoming events.", response.body
   end
 
   # --- admin ---

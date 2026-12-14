@@ -1,4 +1,4 @@
-<div class="mx-auto w-full max-w-2xl">
+<div class="mx-auto w-full max-w-5xl">
   <h2 class="mb-1 text-2xl font-bold"><%= @event.title %></h2>
   <p class="mb-4 text-gray-700"><%= event_time_range(@event) %></p>
 
@@ -12,7 +12,7 @@
     <% if @options.empty? %>
       <p class="mb-2 text-sm text-gray-500">No options yet: everyone just RSVPs attending, maybe or not attending.</p>
     <% else %>
-      <ul class="mb-2 divide-y divide-gray-200 rounded-md border border-gray-200">
+      <ul class="mb-2 divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
         <% @options.each do |option| %>
           <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
             <span>
@@ -26,7 +26,7 @@
             </span>
             <span class="flex items-center gap-4 text-sm">
               <% if can? :update, option %>
-                <%= link_to "Edit", edit_event_rsvp_option_path(@event, option), class: "text-blue-600 hover:underline" %>
+                <%= link_to "Edit", edit_event_rsvp_option_path(@event, option), class: "text-scout-blue hover:underline" %>
               <% end %>
               <% if can? :destroy, option %>
                 <%= button_to "Delete", event_rsvp_option_path(@event, option), method: :delete, data: { turbo_confirm: "Delete #{option.name}? Anyone who chose it will need to choose again." }, class: "text-red-600 hover:underline cursor-pointer" %>
@@ -37,7 +37,7 @@
       </ul>
     <% end %>
     <% if can? :create, RsvpOption %>
-      <p class="text-sm"><%= link_to "Add option", new_event_rsvp_option_path(@event), class: "text-blue-600 hover:underline" %></p>
+      <p class="text-sm"><%= link_to "Add option", new_event_rsvp_option_path(@event), class: "text-scout-blue hover:underline" %></p>
     <% end %>
     </div>
   <% end %>
@@ -56,7 +56,7 @@
       <p class="mb-6 text-gray-700">Your family has no people yet. Ask a pack administrator to add them.</p>
     <% elsif !@event.rsvp_open? && !current_family.admin? %>
       <p class="mb-2 text-gray-700">Ask a pack administrator if you need to change a response.</p>
-      <ul class="mb-6 divide-y divide-gray-200 rounded-md border border-gray-200">
+      <ul class="mb-6 divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
         <% @people.each do |person| %>
           <li class="flex items-center justify-between px-4 py-3">
             <span class="flex items-center gap-2">
@@ -72,7 +72,7 @@
         <p class="mb-2 text-sm text-gray-700">RSVPs are closed to families; you can still change them as an admin.</p>
       <% end %>
       <%= form_with(url: event_rsvp_path(@event), method: :patch, class: "mb-6") do %>
-        <div class="mb-4 divide-y divide-gray-200 rounded-md border border-gray-200">
+        <div class="mb-4 divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
           <% @people.each do |person| %>
             <% rsvp = @rsvps[person.id] %>
             <fieldset class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
@@ -101,7 +101,7 @@
             </fieldset>
           <% end %>
         </div>
-        <%= submit_tag "Save RSVPs", class: "rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500 cursor-pointer" %>
+        <%= submit_tag "Save RSVPs", class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
       <% end %>
     <% end %>
 
@@ -138,23 +138,23 @@
     <% end %>
   <% else %>
     <p class="mb-6 text-gray-700">
-      <%= link_to "Log in", new_family_session_path, class: "text-blue-600 hover:underline" %> to RSVP for this event.
+      <%= link_to "Log in", new_family_session_path, class: "text-scout-blue hover:underline" %> to RSVP for this event.
     </p>
   <% end %>
 
   <% if can? :view_account, @event %>
     <p class="mt-8 text-sm">
-      <%= link_to "View Event Account", event_account_path(@event), class: "text-blue-600 hover:underline" %>
+      <%= link_to "View Event Account", event_account_path(@event), class: "text-scout-blue hover:underline" %>
       <span class="text-gray-500">(balance <%= money(@event.balance) %>)</span>
     </p>
   <% end %>
 
   <div class="mt-6 flex flex-wrap items-center gap-4">
     <% if can? :update, @event %>
-      <%= link_to "Edit", edit_event_path(@event), class: "text-blue-600 hover:underline" %>
+      <%= link_to "Edit", edit_event_path(@event), class: "text-scout-blue hover:underline" %>
     <% end %>
     <% if can? :announce, @event %>
-      <%= link_to "Email families", new_event_announcement_path(@event), class: "text-blue-600 hover:underline" %>
+      <%= link_to "Email families", new_event_announcement_path(@event), class: "text-scout-blue hover:underline" %>
       <% if @event.announced_at %>
         <span class="text-sm text-gray-500">Announced <%= format_event_time(@event.announced_at) %></span>
       <% end %>
@@ -164,5 +164,5 @@
     <% end %>
   </div>
 
-  <p class="mt-6 text-sm"><%= link_to "Back to events", events_path, class: "text-blue-600 hover:underline" %></p>
+  <p class="mt-6 text-sm"><%= link_to "Back to events", events_path, class: "text-scout-blue hover:underline" %></p>
 </div>

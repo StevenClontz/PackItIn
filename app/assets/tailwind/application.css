@@ -1,2 +1,10 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
+
+/* Cub Scouts brand colors: Blue (Pantone 294) and Yellow (Pantone 116). */
+@theme {
+  --color-scout-blue: #003f87;
+  --color-scout-blue-light: #1d5ba8;
+  --color-scout-yellow: #fcd116;
+  --color-scout-yellow-light: #fde05a;
+}

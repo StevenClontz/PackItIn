@@ -1,6 +1,6 @@
 <% balance = current_family.balance %>
 <h3 class="mb-2 text-lg font-semibold">Costs</h3>
-<div class="mb-6 rounded-md border border-gray-200 p-4">
+<div class="mb-6 rounded-md border border-gray-200 bg-white p-4">
   <% if payment.line_items.any? %>
     <ul class="mb-3 divide-y divide-gray-100 text-sm">
       <% payment.line_items.each do |item| %>
@@ -41,7 +41,7 @@
         <strong>This will leave our Scout Account at <%= money(balance - payment.outstanding) %>.</strong>
       <% end %>
     </p>
-    <%= button_to "Pay #{payment.outstanding.format} from our Scout Account", event_payment_path(event), params: { amount_cents: payment.outstanding.fractional }, class: "rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500 cursor-pointer" %>
+    <%= button_to "Pay #{payment.outstanding.format} from our Scout Account", event_payment_path(event), params: { amount_cents: payment.outstanding.fractional }, class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
   <% else %>
     <p class="text-sm text-gray-700">Paid in full.</p>
   <% end %>

@@ -95,7 +95,40 @@ class AccountsTest < ActionDispatch::IntegrationTest
     sign_in_as "examplefamily"
     get root_path
     assert_select "a[href=?]", funds_path, count: 0
-    assert_select "a[href=?]", family_account_path(families(:one)), text: "view"
+    assert_select "a[href=?]", family_account_path(families(:one)), text: "View full statement"
+  end
+
+  test "the home page shows the family's five latest Scout Account transactions, newest first" do
+    transact from: :outside, to: families(:one), dollars: 100
+    transact from: families(:one), to: funds(:general), dollars: 1
+    transact from: families(:one), to: funds(:general), dollars: 2
+    transact from: families(:one), to: funds(:general), dollars: 3
+    transact from: families(:one), to: funds(:general), dollars: 4
+    transact from: families(:two), to: families(:one), dollars: 5
+    transact from: :outside, to: families(:two), dollars: 77
+    sign_in_as "examplefamily"
+
+    get root_path
+    assert_select "h3", "Recent activity"
+    assert_match "$95.00", response.body
+    assert_match "-$4.00", response.body
+    assert_match "Transfer from The Joneses", response.body.squish
+    assert_no_match "$100.00", response.body # the oldest of six drops off
+    assert_no_match "$77.00", response.body # another family's activity
+    body = response.body
+    assert_operator body.index("$5.00"), :<, body.index("-$4.00")
+  end
+
+  test "the home page shows no activity yet for a new Scout Account" do
+    sign_in_as "examplefamily"
+    get root_path
+    assert_match "No activity yet.", response.body
+  end
+
+  test "the home page has no Scout Account digest for guests" do
+    get root_path
+    assert_select "h3", text: "Recent activity", count: 0
+    assert_select "h2", text: "Scout Account", count: 0
   end
 
   test "the home page links to funds for an admin" do
