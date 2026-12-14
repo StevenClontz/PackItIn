@@ -4,7 +4,10 @@ class EventsController < ApplicationController
 
   def index
     @upcoming = @events.upcoming
-    @past = @events.past
+    # Past events from this program year are listed; earlier ones are grouped by program year ("2024-2025").
+    this_year = Event.program_year_start
+    @past = @events.past.where(starts_at: this_year..)
+    @earlier_years = @events.past.where(starts_at: ...this_year).group_by(&:program_year)
   end
 
   def show

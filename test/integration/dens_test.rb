@@ -74,6 +74,18 @@ class DensTest < ActionDispatch::IntegrationTest
     assert_select "#den_lion li", text: /Robin Smith/, count: 0
   end
 
+  test "Other Personnel is tucked away in a collapsed section, and left out when empty" do
+    sign_in_as "adminfamily"
+
+    get dens_path
+    assert_select "#other_personnel", count: 0
+
+    Person.create!(family: families(:one), first_name: "Robin", last_name: "Smith", den: :other_youth)
+
+    get dens_path
+    assert_select "details#other_personnel:not([open]) > summary", /Other Personnel \(\d+\)/
+  end
+
   test "adults whose family has no youth in a regular den appear under Other Personnel" do
     families(:admin).people.create!(first_name: "Ada", last_name: "Admin", den: :adult)
     sign_in_as "examplefamily"

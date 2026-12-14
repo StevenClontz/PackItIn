@@ -69,6 +69,9 @@ class EventsTest < ActionDispatch::IntegrationTest
   end
 
   test "index puts each event in the right section" do
+    # Mid program year, so the two-week-old hike can't fall before July 1.
+    travel_to Time.zone.local(2026, 12, 14, 12)
+    events(:past_hike).update!(starts_at: Time.zone.local(2026, 12, 1, 9), ends_at: Time.zone.local(2026, 12, 1, 12))
     sign_in_as "examplefamily"
     get events_path
 
@@ -296,5 +299,26 @@ class EventsTest < ActionDispatch::IntegrationTest
     sign_in_as "adminfamily"
     get edit_event_path(events(:pack_meeting))
     assert_select "textarea[data-controller=markdown-editor][data-markdown-editor-upload-url-value=?]", event_uploads_path
+  end
+
+  test "past events before the latest July 1 are grouped by program year in collapsed sections" do
+    travel_to Time.zone.local(2026, 12, 14, 12)
+    events(:past_hike).update!(starts_at: Time.zone.local(2026, 9, 1, 9), ends_at: Time.zone.local(2026, 9, 1, 12))
+    june = Event.create!(title: "June Derby", starts_at: Time.zone.local(2026, 6, 30, 9), ends_at: Time.zone.local(2026, 6, 30, 12))
+    july = Event.create!(title: "July Hike", starts_at: Time.zone.local(2025, 7, 1, 9), ends_at: Time.zone.local(2025, 7, 1, 12))
+    old = Event.create!(title: "Old Campout", starts_at: Time.zone.local(2024, 5, 3, 17), ends_at: Time.zone.local(2024, 5, 5, 10))
+    sign_in_as "examplefamily"
+
+    get events_path
+    past = response.body.split("<h3", 3).last.split("<details").first
+    assert_includes past, "Trail Hike", "this program year stays in Past"
+
+    assert_select "details.program-year:not([open])", 2
+    assert_select "details#program_year_2025-2026 summary", "2025-2026 (2 events)"
+    assert_select "details#program_year_2025-2026 a[href=?]", event_path(june)
+    assert_select "details#program_year_2025-2026 a[href=?]", event_path(july)
+    assert_select "details#program_year_2023-2024 a[href=?]", event_path(old)
+    summaries = css_select("details.program-year summary").map(&:text)
+    assert_equal [ "2025-2026 (2 events)", "2023-2024 (1 event)" ], summaries, "newest program year first"
   end
 end
