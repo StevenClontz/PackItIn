@@ -23,8 +23,7 @@ class LedgerTransaction
 
   # Inactive families' Scout Accounts come after the active ones (a <select> can't tuck them away).
   def self.family_options
-    active_ids = Family.active.ids.to_set
-    inactive, active = Family.order(:name).partition { |family| !active_ids.include?(family.id) }
+    active, inactive = Family.partition_by_active(Family.order(:name))
     active.map { |family| [ "Scout Account: #{family.name}", "family:#{family.id}" ] } +
       inactive.map { |family| [ "Scout Account: #{family.name} (inactive)", "family:#{family.id}" ] }
   end

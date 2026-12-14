@@ -81,6 +81,25 @@ class InactiveTest < ActionDispatch::IntegrationTest
     assert_equal labels.reject { |label| label.end_with?("(inactive)") } + labels.select { |label| label.end_with?("(inactive)") }, labels
   end
 
+  test "sign-in lists inactive families last, in their own group" do
+    deactivate_nguyen_scouts
+    people(:nguyen_mom).update!(email: "linh@example.com")
+
+    get new_family_session_path
+    assert_select "select[name=family_id] > optgroup[label='Inactive families'] > option", "The Nguyens"
+    assert_select "select[name=family_id] > option", "The Example Family"
+    assert_select "select[name=family_id] > option", { text: "The Nguyens", count: 0 }
+  end
+
+  test "event form labels an inactive contact" do
+    events(:campout).update!(contact: people(:smith_dad))
+    people(:smith_dad).update!(active: false)
+    sign_in_as "adminfamily"
+
+    get edit_event_path(events(:campout))
+    assert_select "select[name='event[contact_id]'] option[selected]", /Sam Smith .*\(inactive\)/
+  end
+
   test "a unit leader keeps the family active" do
     people(:jones_bear).update!(active: false) # Tom Jones is still a pack leader
     sign_in_as "adminfamily"

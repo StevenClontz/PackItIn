@@ -35,7 +35,7 @@
     <%= f.label :contact_id, "Contact", class: "mb-1 block font-medium" %>
     <p class="mb-1 text-sm text-gray-500">Optional. The adult families can ask about this event. Everyone sees the name; signed-in families also see their email and phone number.</p>
     <% adults = Person.adult.active.or(Person.where(id: event.contact_id)).includes(:family).order(:last_name, :first_name) %>
-    <%= f.select :contact_id, adults.map { |person| [ "#{person.full_name} (#{person.family.name})", person.id ] }, { include_blank: "No contact" }, class: input_class %>
+    <%= f.select :contact_id, adults.map { |person| [ "#{person.full_name} (#{person.family.name})#{' (inactive)' unless person.active?}", person.id ] }, { include_blank: "No contact" }, class: input_class %>
   </div>
 
   <div class="mb-4">

@@ -249,12 +249,14 @@ class RsvpsTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /Attending \(1\)/
     assert_select "p", text: /Maybe \(1\)/
     assert_select "p", text: /Not attending \(1\)/
-    assert_select "p", text: /No response \(#{Person.count - 3}\)/
+    assert_select "details#no_response:not([open]) > summary", "No response (#{Person.count - 3})"
+    assert_select "details#no_response li", text: /Chidi Anderson/
+    assert_select "details#no_response li", text: /Ben Jones/, count: 0
     assert_select "li", text: /Sam Smith\s*Adult \(Lion\)\s*\(The Example Family\)/
     assert_select "li", text: /Ben Jones\s*Bear\s*\(The Joneses\)/
 
     get event_path(events(:campout))
-    assert_select "p", text: /No response \(#{Person.count}\)/
+    assert_select "details#no_response > summary", "No response (#{Person.count})"
     assert_select "p", text: /Attending \(0\)/
   end
 

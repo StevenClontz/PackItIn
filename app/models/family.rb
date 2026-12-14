@@ -35,6 +35,12 @@ class Family < ApplicationRecord
   scope :active, -> { where(id: Person.active_members.select(:family_id)) }
   scope :inactive, -> { where.not(id: Person.active_members.select(:family_id)) }
 
+  # Splits families (in their given order) into [active, inactive] with one query for the active ids.
+  def self.partition_by_active(families)
+    active_ids = Family.active.ids.to_set
+    families.partition { |family| active_ids.include?(family.id) }
+  end
+
   # Emailed sign-in: choose the family on the sign-in page, and its adults get a 6-digit code and
   # a link (Families::EmailLoginsController). Either one signs the family in once.
   LOGIN_CODE_TTL = 15.minutes

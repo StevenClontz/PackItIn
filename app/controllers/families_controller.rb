@@ -3,8 +3,7 @@ class FamiliesController < ApplicationController
   load_and_authorize_resource
 
   def index
-    active_ids = Family.active.ids.to_set
-    @active_families, @inactive_families = @families.order(:username).partition { |family| active_ids.include?(family.id) }
+    @active_families, @inactive_families = Family.partition_by_active(@families.order(:username))
   end
 
   def show
