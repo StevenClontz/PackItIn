@@ -63,7 +63,10 @@ Rails.application.configure do
   # Outgoing mail goes through any SMTP provider (Postmark, Resend, SES...). The address comes from
   # SMTP_ADDRESS and the login from SMTP_USERNAME / SMTP_PASSWORD, or else from credentials
   # (bin/rails credentials:edit, under smtp:).
-  if ENV["SMTP_ADDRESS"].present?
+  # With RESEND_API_KEY set, mail goes through Resend's HTTPS API (config/initializers/resend.rb).
+  if ENV["RESEND_API_KEY"].present?
+    config.action_mailer.delivery_method = :resend
+  elsif ENV["SMTP_ADDRESS"].present?
     config.action_mailer.delivery_method = :smtp
     config.action_mailer.smtp_settings = {
       address: ENV["SMTP_ADDRESS"],

@@ -85,3 +85,5 @@ gem "commonmarker", "~> 2.10"
 gem "icalendar", "~> 2.10"
 
 gem "csv", "~> 3.3"
+
+gem "resend", "~> 1.23"

@@ -10,6 +10,8 @@ class AccountMailer < Devise::Mailer
   # Devise addresses mail to `resource.email`, which a Family doesn't have.
   def headers_for(action, opts)
     resource.define_singleton_method(:email) { email_addresses }
-    super
+    headers = super
+    headers[:reply_to] = ENV["MAIL_REPLY_TO"] if ENV["MAIL_REPLY_TO"].present?
+    headers
   end
 end
