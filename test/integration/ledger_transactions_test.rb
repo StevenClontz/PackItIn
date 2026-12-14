@@ -182,4 +182,121 @@ class LedgerTransactionsTest < ActionDispatch::IntegrationTest
     assert_equal Money.new(0), events(:campout).balance
     assert_equal Money.new(0), families(:one).balance
   end
+
+  # --- browsing, editing and voiding recorded transactions ---
+
+  test "families can't list, view, edit or void transactions" do
+    entry = transact(from: :outside, to: families(:one), dollars: 10).entry
+    sign_in_as "examplefamily"
+
+    get ledger_transactions_path
+    assert_denied
+    get ledger_transaction_path(entry)
+    assert_denied
+    patch ledger_transaction_path(entry), params: { ledger_entry: { memo: "hacked" } }
+    assert_denied
+    delete ledger_transaction_path(entry)
+    assert_denied
+    assert_not LedgerEntry.find(entry.id).voided?
+
+    get family_account_path(families(:one))
+    assert_select "a[href=?]", ledger_transaction_path(entry.credit.id), count: 0
+  end
+
+  test "admin records a transaction with its details" do
+    sign_in_as "adminfamily"
+
+    get new_ledger_transaction_path
+    assert_select "input[name=?][value=?]", "ledger_transaction[date]", Time.zone.today.iso8601
+    post ledger_transactions_path, params: { ledger_transaction: {
+      from: "outside", to: ledger_ref(funds(:general)), amount: "50", memo: "Popcorn", date: "2026-10-01",
+      payee: "Council", check_number: "1001", tender_type: "Check", reconciled: "1"
+    } }
+    assert_redirected_to fund_path(funds(:general))
+
+    entry = LedgerEntry.find(DoubleEntry::Line.maximum(:id))
+    assert_equal Date.new(2026, 10, 1), entry.recorded_at.to_date
+    assert_equal [ "Popcorn", "Council", "1001", "Check" ], [ entry.memo, entry.payee, entry.check_number, entry.tender_type ]
+    assert entry.reconciled?
+  end
+
+  test "admin lists transactions, filters by account and pages through them" do
+    transact(from: :outside, to: funds(:general), dollars: 5, memo: "general deposit")
+    transact(from: :outside, to: families(:one), dollars: 7, memo: "family deposit")
+    sign_in_as "adminfamily"
+
+    get ledger_transactions_path
+    assert_response :success
+    assert_select "tbody tr", 2
+    assert_select "td", "general deposit"
+
+    get ledger_transactions_path(account: ledger_ref(funds(:general)))
+    assert_select "tbody tr", 1
+    assert_select "td", { text: "family deposit", count: 0 }
+
+    get ledger_transactions_path(page: 99)
+    assert_response :success
+    assert_select "nav[aria-label=Pages]", /page 1 of 1/
+  end
+
+  test "admin views and edits a transaction's details" do
+    entry = transact(from: :outside, to: funds(:general), dollars: 20, memo: "Old memo", admin: families(:admin)).entry
+    sign_in_as "adminfamily"
+
+    get fund_path(funds(:general))
+    assert_select "a[href=?]", ledger_transaction_path(entry.debit.id)
+
+    get ledger_transaction_path(entry)
+    assert_select "dd", "Old memo"
+    assert_select "dd", "Pack Administrators"
+
+    get edit_ledger_transaction_path(entry)
+    assert_select "input[name=?]", "ledger_entry[payee]"
+
+    patch ledger_transaction_path(entry), params: { ledger_entry: { date: "2026-03-04", amount: "20.00", memo: "New memo", payee: "Bob", reconciled: "1" } }
+    assert_redirected_to ledger_transaction_path(entry)
+    follow_redirect!
+    assert_select "dd", "New memo"
+    assert_select "dd", "Bob"
+    assert_equal Money.new(20_00), funds(:general).balance
+  end
+
+  test "changing the amount voids the original and redirects to the replacement" do
+    entry = transact(from: :outside, to: funds(:general), dollars: 20).entry
+    sign_in_as "adminfamily"
+
+    patch ledger_transaction_path(entry), params: { ledger_entry: { date: entry.date.to_s, amount: "25" } }
+    replacement_id = DoubleEntry::Line.where("amount < 0").maximum(:id)
+    assert_redirected_to ledger_transaction_path(replacement_id)
+    assert LedgerEntry.find(entry.id).voided?
+    assert_equal Money.new(25_00), funds(:general).balance
+  end
+
+  test "invalid edits re-render the form" do
+    entry = transact(from: :outside, to: funds(:general), dollars: 20).entry
+    sign_in_as "adminfamily"
+
+    patch ledger_transaction_path(entry), params: { ledger_entry: { date: entry.date.to_s, amount: "abc" } }
+    assert_response :unprocessable_content
+    assert_select "li", /must be a dollar amount/
+  end
+
+  test "admin voids a transaction, which then is read-only" do
+    entry = transact(from: :outside, to: families(:one), dollars: 15, memo: "Dues").entry
+    sign_in_as "adminfamily"
+
+    delete ledger_transaction_path(entry)
+    assert_redirected_to ledger_transaction_path(entry)
+    follow_redirect!
+    assert_select "#voided"
+    assert_select "a", { text: "Edit", count: 0 }
+    assert_equal Money.new(0), families(:one).balance
+
+    get family_account_path(families(:one))
+    assert_select "span", "Voided"
+    assert_select "span", /Void: Dues/
+
+    get ledger_transactions_path
+    assert_select "tr.line-through", 1
+  end
 end

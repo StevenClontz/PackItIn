@@ -5,25 +5,40 @@ class LedgerTransaction
 
   OUTSIDE = "outside".freeze
 
-  attr_accessor :from, :to, :amount, :memo, :admin
+  attr_accessor :from, :to, :amount, :memo, :admin, :date, :payee, :check_number, :tender_type, :reconciled
+
+  # The transaction it recorded (see #save).
+  attr_reader :entry
 
   validates :memo, length: { maximum: 200 }
-  validate :accounts_are_valid, :accounts_differ, :amount_is_valid
+  validate :accounts_are_valid, :accounts_differ, :amount_is_valid, :date_is_valid
 
   # [[label, value], ...] for the From and To selects.
   def self.account_options
     [ [ "Outside the pack (money in or out)", OUTSIDE ] ] +
-      Family.order(:name).map { |family| [ "Scout Account: #{family.name}", "family:#{family.id}" ] } +
-      Fund.order(:name).map { |fund| [ "Fund: #{fund.name}", "fund:#{fund.id}" ] } +
+      family_options +
+      Fund.active.order(:name).map { |fund| [ "Fund: #{fund.name}", "fund:#{fund.id}" ] } +
       Event.order(:starts_at).map { |event| [ "Event Account: #{event.title}", "event:#{event.id}" ] }
   end
+
+  # Inactive families' Scout Accounts come after the active ones (a <select> can't tuck them away).
+  def self.family_options
+    active_ids = Family.active.ids.to_set
+    inactive, active = Family.order(:name).partition { |family| !active_ids.include?(family.id) }
+    active.map { |family| [ "Scout Account: #{family.name}", "family:#{family.id}" ] } +
+      inactive.map { |family| [ "Scout Account: #{family.name} (inactive)", "family:#{family.id}" ] }
+  end
+  private_class_method :family_options
 
   # The gem's error messages are for developers; every expected failure is validated for up front.
   def save
     return false unless valid?
 
-    DoubleEntry.transfer(money, from: account_for(from_record), to: account_for(to_record), code: code,
-                                metadata: { memo: memo.presence, admin_id: admin&.id }.compact)
+    from_account = account_for(from_record)
+    to_account = account_for(to_record)
+    DoubleEntry.lock_accounts(from_account, to_account) do
+      @entry = LedgerEntry.record(money, from: from_account, to: to_account, code: code, metadata: metadata, at: recorded_at)
+    end
     true
   rescue DoubleEntry::DoubleEntryError => error
     errors.add(:base, "The transaction couldn't be recorded (#{error.class.name.demodulize})")
@@ -65,6 +80,30 @@ class LedgerTransaction
     end
   end
 
+  def metadata
+    {
+      "memo" => memo.to_s.strip.presence, "payee" => payee.to_s.strip.presence, "check_number" => check_number.to_s.strip.presence,
+      "tender_type" => tender_type.to_s.strip.presence, "admin_id" => admin&.id,
+      "reconciled" => (true if ActiveModel::Type::Boolean.new.cast(reconciled))
+    }
+  end
+
+  # A past date backdates the transaction to the start of that day; today (or blank) means now.
+  def recorded_at
+    day = parsed_date
+    day.beginning_of_day.in_time_zone if day && day != Time.zone.today
+  end
+
+  def parsed_date
+    date.is_a?(Date) ? date : Date.iso8601(date.to_s) if date.present?
+  rescue Date::Error
+    nil
+  end
+
+  def date_is_valid
+    errors.add(:date, "must be a date") if date.present? && parsed_date.nil?
+  end
+
   def account_for(record)
     record == :outside ? Ledger.external : record.ledger_account
   end
@@ -72,6 +111,9 @@ class LedgerTransaction
   def accounts_are_valid
     errors.add(:from, "must be an account") if from_record.nil?
     errors.add(:to, "must be an account") if to_record.nil?
+    # Archived funds are read-only.
+    errors.add(:from, "is an archived fund") if from_record.is_a?(Fund) && from_record.archived?
+    errors.add(:to, "is an archived fund") if to_record.is_a?(Fund) && to_record.archived?
   end
 
   def accounts_differ

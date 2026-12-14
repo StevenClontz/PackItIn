@@ -17,6 +17,18 @@ class Event < ApplicationRecord
   scope :upcoming, -> { where(ends_at: Time.current..).order(:starts_at) }
   scope :past, -> { where(ends_at: ...Time.current).order(starts_at: :desc) }
 
+  # The pack's program year runs July through June. The latest July 1 at or before `time`.
+  def self.program_year_start(time = Time.current)
+    time = time.in_time_zone
+    Time.zone.local(time.month >= 7 ? time.year : time.year - 1, 7, 1)
+  end
+
+  # "2025-2026": the program year this event starts in.
+  def program_year
+    first = self.class.program_year_start(starts_at).year
+    "#{first}-#{first + 1}"
+  end
+
   # After this moment only admins can change RSVPs. Defaults to the end of the event.
   def rsvp_closes_at
     rsvp_deadline_at || ends_at

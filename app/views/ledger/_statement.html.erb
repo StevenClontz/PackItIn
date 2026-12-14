@@ -18,7 +18,13 @@
         <% lines.each do |line| %>
           <% memo = line.metadata&.dig("memo") %>
           <tr>
-            <td class="whitespace-nowrap px-4 py-2"><%= format_ledger_time(line.created_at) %></td>
+            <td class="whitespace-nowrap px-4 py-2">
+              <% if can? :manage, LedgerTransaction %>
+                <%= link_to format_ledger_time(line.created_at), ledger_transaction_path(line.id), class: "text-blue-600 hover:underline" %>
+              <% else %>
+                <%= format_ledger_time(line.created_at) %>
+              <% end %>
+            </td>
             <td class="px-4 py-2">
               <%= t("ledger.codes.#{line.code}") %>
               <% if %i[transfer payment].include?(line.code) %>
@@ -26,6 +32,9 @@
               <% end %>
               <% if memo.present? %>
                 <span class="block text-gray-500"><%= memo %></span>
+              <% end %>
+              <% if line.metadata&.dig("voided_at").present? %>
+                <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">Voided</span>
               <% end %>
             </td>
             <td class="whitespace-nowrap px-4 py-2 text-right"><%= money(line.amount) %></td>

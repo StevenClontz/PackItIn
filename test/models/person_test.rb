@@ -136,4 +136,48 @@ class PersonTest < ActiveSupport::TestCase
       people(:smith_dad).destroy!
     end
   end
+
+  test "people are active by default, and inactive people get no pack email" do
+    dad = people(:smith_dad)
+    assert dad.active?
+    assert_includes Person.notifiable, dad
+
+    dad.update!(active: false)
+    assert_not dad.notifiable?
+    assert_not_includes Person.notifiable, dad
+    assert_includes Person.inactive, dad
+  end
+
+  test "den_scouts are youth in the regular dens" do
+    assert_includes Person.den_scouts, people(:smith_lion)
+    assert_not_includes Person.den_scouts, people(:smith_dad)
+    assert people(:smith_lion).den_scout?
+    assert_not Person.new(den: :other_youth).den_scout?
+  end
+
+  test "the nickname is the displayed first name; the formal name has every part" do
+    person = Person.new(prefix: "Dr", first_name: "Victoria", middle_name: "Mullen", last_name: "Midkiff", suffix: "PhD", nickname: "Tori")
+    assert_equal "Tori Midkiff", person.full_name
+    assert_equal "Tori", person.preferred_first_name
+    assert_equal "Dr Victoria Mullen Midkiff PhD", person.formal_name
+
+    person.nickname = ""
+    assert_equal "Victoria Midkiff", person.full_name
+  end
+
+  test "age, grade and gender are validated" do
+    person = people(:smith_lion)
+    person.assign_attributes(age: -1, grade: 13)
+    assert_not person.valid?
+    assert person.errors[:age].any?
+    assert_includes person.errors[:grade], "must be Kindergarten through 12th grade"
+
+    person.assign_attributes(age: 6, grade: 1, gender: "female")
+    assert person.valid?
+    assert_equal "1st grade", person.grade_label
+    assert_equal "Female", person.gender_label
+    person.gender = "other"
+    assert_not person.valid?
+    assert person.errors[:gender].any?
+  end
 end

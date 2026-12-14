@@ -14,6 +14,10 @@ class Ability
     if family.admin?
       can :manage, :all
       cannot :destroy, Family, id: family.id
+      # Archived funds are read-only until unarchived; only a fund with a $0 balance can be archived.
+      cannot %i[update destroy archive], Fund, &:archived?
+      cannot(:archive, Fund) { |fund| !fund.balance.zero? }
+      cannot(:unarchive, Fund) { |fund| !fund.archived? }
     else
       # Not :manage: with an `id` condition CanCan would build `Family.new(id: family.id)`
       # for :new, which would then pass the check.

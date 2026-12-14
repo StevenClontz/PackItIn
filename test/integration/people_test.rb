@@ -215,4 +215,37 @@ class PeopleTest < ActionDispatch::IntegrationTest
     assert_select "li", text: /Sam Smith\s*Adult \(Lion\)/
     assert_select "li", text: /Lily Smith\s*Lion/
   end
+
+  test "the person page shows name details and the Scouting America records" do
+    people(:smith_dad).update!(prefix: "Dr", middle_name: "Lee", suffix: "Jr.", nickname: "Sammy", gender: :male, age: 41,
+                               registration_status: "Re-Registered", registration_expires_on: Date.new(2027, 10, 31),
+                               syt_status: "Expired", syt_expires_on: Date.new(2020, 1, 1), scouting_america_synced_on: Date.new(2026, 12, 13))
+    sign_in_as "adminfamily"
+
+    get person_path(people(:smith_dad))
+    assert_select "h2", /Sammy Smith/
+    assert_select "#formal_name", "Dr Sam Lee Smith Jr."
+    assert_select "#scouting_america .scouting-america-note", /as of December 13, 2026.*Keep this information updated at\s+my.scouting.org/m
+    assert_select "#scouting_america dd", "Re-Registered"
+    assert_select "#scouting_america .expired", /January 1, 2020/
+  end
+
+  test "admin edits the new person fields" do
+    sign_in_as "adminfamily"
+
+    get edit_person_path(people(:smith_lion))
+    assert_select "#scouting_america_fields legend", "Scouting America records"
+
+    patch person_path(people(:smith_lion)), params: { person: {
+      nickname: "Lil", middle_name: "Rose", gender: "female", age: "6", grade: "0",
+      syt_status: "Never Taken", registration_status: "New", registration_expires_on: "2027-09-30"
+    } }
+    assert_redirected_to family_path(families(:one))
+
+    lily = people(:smith_lion).reload
+    assert_equal [ "Lil", "Rose", "female", 6, 0, "New", Date.new(2027, 9, 30) ],
+                 lily.values_at(:nickname, :middle_name, :gender, :age, :grade, :registration_status, :registration_expires_on)
+    assert_equal "Lil Smith", lily.full_name
+    assert_equal "Kindergarten", lily.grade_label
+  end
 end

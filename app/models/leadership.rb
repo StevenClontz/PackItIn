@@ -7,6 +7,7 @@ class Leadership < ApplicationRecord
   enum :role, {
     cubmaster: 0, assistant_cubmaster: 1, committee_chair: 2, committee_member: 3,
     treasurer: 4, secretary: 5, chartered_org_rep: 6, pack_trainer: 7,
+    advancement_chair: 8, key_3_delegate: 9, executive_officer: 10, unit_scouter_reserve: 11,
     den_leader: 20, assistant_den_leader: 21
   }, validate: true
 

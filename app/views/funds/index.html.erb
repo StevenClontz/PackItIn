@@ -2,6 +2,9 @@
   <div class="mb-6 flex items-center justify-between">
     <h2 class="text-2xl font-bold">Funds</h2>
     <span class="flex items-center gap-4">
+      <% if can? :manage, LedgerTransaction %>
+        <%= link_to "All transactions", ledger_transactions_path, class: "text-blue-600 hover:underline" %>
+      <% end %>
       <% if can? :create, LedgerTransaction %>
         <%= link_to "New transaction", new_ledger_transaction_path, class: "text-blue-600 hover:underline" %>
       <% end %>
@@ -11,43 +14,32 @@
     </span>
   </div>
 
-  <% if @funds.empty? %>
+  <% if @funds.empty? && @archived_funds.empty? %>
     <p class="text-gray-700">No funds yet.</p>
-  <% else %>
+  <% elsif @funds.any? %>
     <ul class="divide-y divide-gray-200 rounded-md border border-gray-200">
-      <% @funds.each do |fund| %>
-        <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <span>
-            <%= link_to fund.name, fund_path(fund), class: "font-medium text-blue-600 hover:underline" %>
-            <% if fund.description.present? %>
-              <span class="block text-sm text-gray-500"><%= fund.description %></span>
-            <% end %>
-          </span>
-          <span class="flex items-center gap-4 text-sm">
-            <strong><%= money(fund.balance) %></strong>
-            <% if can? :update, fund %>
-              <%= link_to "Edit", edit_fund_path(fund), class: "text-blue-600 hover:underline" %>
-            <% end %>
-            <% if can? :destroy, fund %>
-              <%= button_to "Delete", fund_path(fund), method: :delete, data: { turbo_confirm: "Delete #{fund.name}? This cannot be undone." }, class: "text-red-600 hover:underline cursor-pointer" %>
-            <% end %>
-          </span>
-        </li>
-      <% end %>
+      <%= render partial: "funds/fund", collection: @funds %>
+    </ul>
+  <% end %>
+
+  <%= render layout: "shared/inactive", locals: { label: "Archived funds", count: @archived_funds.size } do %>
+    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200">
+      <%= render partial: "funds/fund", collection: @archived_funds %>
     </ul>
   <% end %>
 
   <h3 class="mb-2 mt-8 text-lg font-semibold">Scout Accounts</h3>
-  <% if @families.empty? %>
+  <% if @families.empty? && @inactive_families.empty? %>
     <p class="text-gray-700">No Scout Accounts to show.</p>
-  <% else %>
+  <% elsif @families.any? %>
     <ul class="divide-y divide-gray-200 rounded-md border border-gray-200">
-      <% @families.each do |family| %>
-        <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <%= link_to family.name, family_account_path(family), class: "font-medium text-blue-600 hover:underline" %>
-          <strong class="text-sm"><%= money(family.balance) %></strong>
-        </li>
-      <% end %>
+      <%= render partial: "funds/scout_account", collection: @families, as: :family %>
+    </ul>
+  <% end %>
+
+  <%= render layout: "shared/inactive", locals: { label: "Inactive Scout Accounts", count: @inactive_families.size } do %>
+    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200">
+      <%= render partial: "funds/scout_account", collection: @inactive_families, as: :family %>
     </ul>
   <% end %>
 

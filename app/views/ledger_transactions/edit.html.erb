@@ -1,0 +1,44 @@
+<% input_class = "block w-full rounded-md border border-gray-300 px-3 py-2" %>
+<div class="mx-auto w-full max-w-md">
+  <h2 class="mb-6 text-2xl font-bold">Edit transaction</h2>
+
+  <%= form_with(model: @entry, url: ledger_transaction_path(@entry), method: :patch) do |f| %>
+    <%= render "devise/shared/error_messages", resource: @entry %>
+
+    <dl class="mb-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+      <dt class="font-medium">From</dt>
+      <dd><%= ledger_owner_link(@entry.from_owner) %></dd>
+      <dt class="font-medium">To</dt>
+      <dd><%= ledger_owner_link(@entry.to_owner) %></dd>
+    </dl>
+    <p class="mb-4 text-sm text-gray-500">The accounts can't change: void the transaction and record a new one instead.</p>
+
+    <div class="mb-4">
+      <%= f.label :date, class: "mb-1 block font-medium" %>
+      <%= f.date_field :date, class: input_class %>
+    </div>
+
+    <div class="mb-4">
+      <%= f.label :amount, "Amount (dollars)", class: "mb-1 block font-medium" %>
+      <p class="mb-1 text-sm text-gray-500">Changing the amount voids this transaction and records a new one for the new amount.</p>
+      <%= f.text_field :amount, inputmode: "decimal", autocomplete: "off", class: input_class %>
+    </div>
+
+    <%= render "ledger_transactions/detail_fields", f: f %>
+
+    <div class="mb-4 grid grid-cols-2 gap-3">
+      <div>
+        <%= f.label :categories, class: "mb-1 block font-medium" %>
+        <%= f.text_field :categories, class: input_class %>
+      </div>
+      <div>
+        <%= f.label :stripe_charge, "Stripe charge", class: "mb-1 block font-medium" %>
+        <%= f.text_field :stripe_charge, class: input_class %>
+      </div>
+    </div>
+
+    <%= f.submit "Save transaction", class: "rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500 cursor-pointer" %>
+  <% end %>
+
+  <p class="mt-6 text-sm"><%= link_to "Back to transaction", ledger_transaction_path(@entry), class: "text-blue-600 hover:underline" %></p>
+</div>

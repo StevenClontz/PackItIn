@@ -139,4 +139,13 @@ class EventTest < ActiveSupport::TestCase
     event.save!
     assert_not event.description_files.attached?
   end
+
+  test "program years run July through June" do
+    assert_equal Time.zone.local(2026, 7, 1), Event.program_year_start(Time.zone.local(2026, 12, 14))
+    assert_equal Time.zone.local(2026, 7, 1), Event.program_year_start(Time.zone.local(2026, 7, 1))
+    assert_equal Time.zone.local(2025, 7, 1), Event.program_year_start(Time.zone.local(2026, 6, 30, 23))
+
+    assert_equal "2025-2026", Event.new(starts_at: Time.zone.local(2026, 6, 30)).program_year
+    assert_equal "2026-2027", Event.new(starts_at: Time.zone.local(2026, 7, 1)).program_year
+  end
 end

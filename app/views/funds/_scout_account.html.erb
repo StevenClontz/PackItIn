@@ -1,0 +1,4 @@
+<li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+  <%= link_to family.name, family_account_path(family), class: "font-medium text-blue-600 hover:underline" %>
+  <strong class="text-sm"><%= money(family.balance) %></strong>
+</li>

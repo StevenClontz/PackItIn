@@ -30,6 +30,11 @@ class Family < ApplicationRecord
 
   scope :non_admin, -> { where(admin: false) }
 
+  # A family is active while it has an active scout in a den or an active unit leader (Person.active_members);
+  # otherwise its records are tucked away.
+  scope :active, -> { where(id: Person.active_members.select(:family_id)) }
+  scope :inactive, -> { where.not(id: Person.active_members.select(:family_id)) }
+
   # Emailed sign-in: choose the family on the sign-in page, and its adults get a 6-digit code and
   # a link (Families::EmailLoginsController). Either one signs the family in once.
   LOGIN_CODE_TTL = 15.minutes
@@ -54,6 +59,11 @@ class Family < ApplicationRecord
     find_by("lower(username) = ?", login.downcase) ||
       Person.find_by("lower(email) = ?", login.downcase)&.family ||
       Person.find_by(phone_number: Person.normalize_phone_number(login))&.family
+  end
+
+  # Computed from people (works on preloaded people), so it never drifts from them. See .active.
+  def active?
+    people.any?(&:active_member?)
   end
 
   # [[label, value], ...] for the state <select>.

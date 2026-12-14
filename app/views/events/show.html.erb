@@ -93,7 +93,7 @@
               <% if @options.any? %>
                 <% option_id = "rsvps_#{person.id}_rsvp_option_id" %>
                 <span class="flex w-full flex-wrap items-center gap-2 text-sm">
-                  <%= label_tag option_id, "Option for #{person.first_name}", class: "text-gray-700" %>
+                  <%= label_tag option_id, "Option for #{person.preferred_first_name}", class: "text-gray-700" %>
                   <%= select_tag "rsvps[#{person.id}][rsvp_option_id]", options_for_select(@options.map { |option| [ option.label_for(person), option.id ] }, rsvp&.rsvp_option_id), include_blank: "Choose an option", id: option_id, class: "rounded-md border border-gray-300 px-2 py-1" %>
                   <span class="text-gray-500">Needed if attending or maybe.</span>
                 </span>

@@ -16,6 +16,14 @@ class DensTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "the page counts active scouts in dens, leaving out inactive ones" do
+    expected = Person.active.den_scouts.count
+    people(:nguyen_webelos).update!(active: false)
+    sign_in_as "examplefamily"
+    get dens_path
+    assert_select "#scout_count", text: "#{expected - 1} active scouts in dens"
+  end
+
   test "each regular den lists its youth and the adults who share a family with them" do
     sign_in_as "examplefamily"
     get dens_path
@@ -72,6 +80,18 @@ class DensTest < ActionDispatch::IntegrationTest
     get dens_path
     assert_select "#other_personnel li", text: /Robin Smith.*Other Youth/
     assert_select "#den_lion li", text: /Robin Smith/, count: 0
+  end
+
+  test "Other Personnel is tucked away in a collapsed section, and left out when empty" do
+    sign_in_as "adminfamily"
+
+    get dens_path
+    assert_select "#other_personnel", count: 0
+
+    Person.create!(family: families(:one), first_name: "Robin", last_name: "Smith", den: :other_youth)
+
+    get dens_path
+    assert_select "details#other_personnel:not([open]) > summary", /Other Personnel \(\d+\)/
   end
 
   test "adults whose family has no youth in a regular den appear under Other Personnel" do

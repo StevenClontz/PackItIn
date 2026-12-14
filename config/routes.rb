@@ -15,8 +15,14 @@ Rails.application.routes.draw do
     end
     resource :account, only: :show
   end
-  resources :funds
-  resources :ledger_transactions, only: %i[new create]
+  resources :funds do
+    member do
+      patch :archive
+      patch :unarchive
+    end
+  end
+  # Destroying a transaction voids it (see LedgerEntry#void).
+  resources :ledger_transactions
   resources :events do
     resource :rsvp, only: :update
     resource :payment, only: :create, controller: "event_payments"
