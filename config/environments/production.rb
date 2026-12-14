@@ -61,14 +61,15 @@ Rails.application.configure do
   config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "example.com"), protocol: "https" }
 
   # Outgoing mail goes through any SMTP provider (Postmark, Resend, SES...). The address comes from
-  # SMTP_ADDRESS and the login from credentials (bin/rails credentials:edit, under smtp:).
+  # SMTP_ADDRESS and the login from SMTP_USERNAME / SMTP_PASSWORD, or else from credentials
+  # (bin/rails credentials:edit, under smtp:).
   if ENV["SMTP_ADDRESS"].present?
     config.action_mailer.delivery_method = :smtp
     config.action_mailer.smtp_settings = {
       address: ENV["SMTP_ADDRESS"],
       port: ENV.fetch("SMTP_PORT", 587).to_i,
-      user_name: Rails.application.credentials.dig(:smtp, :user_name),
-      password: Rails.application.credentials.dig(:smtp, :password),
+      user_name: ENV["SMTP_USERNAME"].presence || Rails.application.credentials.dig(:smtp, :user_name),
+      password: ENV["SMTP_PASSWORD"].presence || Rails.application.credentials.dig(:smtp, :password),
       authentication: :plain,
       enable_starttls_auto: true
     }
