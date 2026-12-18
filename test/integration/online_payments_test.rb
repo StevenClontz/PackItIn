@@ -63,6 +63,7 @@ class OnlinePaymentsTest < ActionDispatch::IntegrationTest
     end
     assert_select "form[data-card-fee-rate-value='5'][data-card-fee-min-fee-cents-value='100']"
     assert_select "p", text: "Card payments add a processing fee of 5% or $1.00, whichever is greater."
+    assert_select "p.fee-note", "To avoid this fee, pay by cash or check in person to the pack treasurer."
 
     post online_payments_path, params: { amount: "40" }
     assert_redirected_to "https://checkout.stripe.test/1"
@@ -199,6 +200,7 @@ class OnlinePaymentsTest < ActionDispatch::IntegrationTest
     get event_path(trip)
     assert_select "#stripe-payment" do
       assert_select "p", text: /Pay with Stripe: \$63\.00, including a \$3\.00 processing fee\./
+      assert_select "p.fee-note", "To avoid this fee, pay by cash or check in person to the pack treasurer."
       assert_select "form[action=?][data-turbo=false]", online_payments_path do
         assert_select "input[name=event_id][value=?]", trip.id.to_s
         assert_select "input[name=amount_cents][value=?]", "6000"

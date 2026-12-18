@@ -18,6 +18,7 @@
     <p class="mb-4 text-sm text-gray-700" data-card-fee-target="summary" aria-live="polite" hidden>
       Processing fee: <strong data-card-fee-target="fee"></strong> · Total charged: <strong data-card-fee-target="total"></strong>
     </p>
+    <%= render "online_payments/fee_note" %>
 
     <%= render "online_payments/email_field", selected: @email %>
 

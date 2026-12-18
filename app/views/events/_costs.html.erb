@@ -50,6 +50,7 @@
             <%= money(shortfall + fee) %>, including a <%= money(fee) %> processing fee.
           <% end %>
         </p>
+        <%= render "online_payments/fee_note" %>
         <%= form_with url: online_payments_path, data: { turbo: false } do %>
           <%= hidden_field_tag :event_id, event.id %>
           <%= hidden_field_tag :amount_cents, payment.outstanding.fractional %>
