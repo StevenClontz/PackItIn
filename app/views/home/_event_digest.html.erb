@@ -4,6 +4,8 @@
     <%= link_to "View all events", events_path, class: "text-sm text-scout-blue hover:underline" %>
   </div>
 
+  <div class="mb-4"><%= render "events/calendar_subscribe" %></div>
+
   <% if events.empty? && unscheduled.empty? %>
     <p class="rounded-md border border-gray-200 bg-white px-4 py-6 text-center text-gray-700">No upcoming events. Check back soon!</p>
   <% else %>

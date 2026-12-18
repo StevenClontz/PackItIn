@@ -54,4 +54,12 @@ class CalendarTest < ActionDispatch::IntegrationTest
     assert_select "a[href='webcal://www.example.com/calendar.ics']"
     assert_select "input[value='http://www.example.com/calendar.ics']"
   end
+
+  test "the homepage offers subscribe links" do
+    get root_path
+
+    assert_select "a[href^='https://calendar.google.com/calendar/render?cid=webcal']"
+    assert_select "a[href='webcal://www.example.com/calendar.ics']"
+    assert_select "input[value='http://www.example.com/calendar.ics']"
+  end
 end

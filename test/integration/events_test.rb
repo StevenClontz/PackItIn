@@ -388,7 +388,7 @@ class EventsTest < ActionDispatch::IntegrationTest
     sign_in_as "examplefamily"
 
     get events_path
-    past = response.body.split("<details").first.split(">Past<").last
+    past = response.body.split("<details class=\"program-year").first.split(">Past<").last
     assert_includes past, "Trail Hike", "August 1 starts this program year, so it stays in Past"
     assert_not_includes past, "July Derby"
 
