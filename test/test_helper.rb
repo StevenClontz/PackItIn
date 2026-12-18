@@ -30,6 +30,11 @@ module ActiveSupport
       transaction
     end
 
+    # The ProgramYear an event starting at `time` belongs in (created if needed), for building valid events.
+    def program_year_for(time)
+      ProgramYear.for(time || Time.current)
+    end
+
     # The profile attributes every Family requires, for building or posting valid families.
     def profile_params(**overrides)
       { name: "The New Family", street_address: "1 Test Rd", city: "Springfield", state: "il", zip: "62701" }.merge(overrides)

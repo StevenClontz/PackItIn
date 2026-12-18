@@ -85,6 +85,44 @@ class FundsTest < ActionDispatch::IntegrationTest
     assert_equal Money.new(0), fund.balance
   end
 
+  test "admin creates a fund for a program year" do
+    sign_in_as "adminfamily"
+    next_year = ProgramYear.find_or_create_by!(start_year: ProgramYear.current.start_year + 1)
+
+    get new_fund_path
+    assert_select "select[name=?]", "fund[program_year_id]" do
+      assert_select "option[selected]", count: 0
+      assert_select "option[value='']", "None (pack-wide)"
+      assert_select "option[value=?]", next_year.id.to_s, next_year.name
+    end
+
+    post funds_path, params: { fund: { name: "Campout Fund", program_year_id: next_year.id } }
+    fund = Fund.find_by!(name: "Campout Fund", program_year: next_year)
+    follow_redirect!
+    assert_match "#{next_year.name} program year", response.body
+
+    get fund_path(funds(:general))
+    assert_match "Pack-wide fund", response.body
+  end
+
+  test "the index lists pack-wide funds, then this and later years' funds, with earlier years tucked away" do
+    this_year = ProgramYear.current
+    last_year = ProgramYear.find_or_create_by!(start_year: this_year.start_year - 1)
+    Fund.create!(name: "Old Popcorn", program_year: last_year)
+    sign_in_as "adminfamily"
+
+    get funds_path
+    assert_select "h3", "Pack-wide funds"
+    assert_select "h3#funds_#{this_year.name}", "#{this_year.name} funds"
+    assert_select "details.program-year:not([open])#funds_#{last_year.name}" do
+      assert_select "summary", "#{last_year.name} funds (1)"
+      assert_select "a", "Old Popcorn"
+    end
+    body = response.body
+    assert body.index("Pack-wide funds") < body.index("#{this_year.name} funds")
+    assert body.index("#{this_year.name} funds") < body.index("#{last_year.name} funds")
+  end
+
   test "creating a fund with invalid data re-renders the form" do
     sign_in_as "adminfamily"
 

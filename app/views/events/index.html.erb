@@ -21,8 +21,8 @@
   <% end %>
 
   <% @earlier_years.each do |program_year, events| %>
-    <details class="program-year mt-4" id="program_year_<%= program_year %>">
-      <summary class="cursor-pointer text-lg font-semibold"><%= program_year %> (<%= pluralize(events.size, "event") %>)</summary>
+    <details class="program-year mt-4" id="program_year_<%= program_year.name %>">
+      <summary class="cursor-pointer text-lg font-semibold"><%= program_year.name %> (<%= pluralize(events.size, "event") %>)</summary>
       <ul class="mt-2 divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
         <%= render partial: "events/event", collection: events %>
       </ul>

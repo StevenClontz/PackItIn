@@ -12,7 +12,8 @@ class EventsTest < ActionDispatch::IntegrationTest
   end
 
   def valid_event_params(**overrides)
-    { event: { title: "Cookout", description: "Burgers", starts_at: "2026-10-03T18:00", ends_at: "2026-10-03T19:30" }.merge(overrides) }
+    { event: { title: "Cookout", description: "Burgers", starts_at: "2026-10-03T18:00", ends_at: "2026-10-03T19:30",
+               program_year_id: ProgramYear.find_or_create_by!(start_year: 2026).id }.merge(overrides) }
   end
 
   # --- guests ---
@@ -69,9 +70,10 @@ class EventsTest < ActionDispatch::IntegrationTest
   end
 
   test "index puts each event in the right section" do
-    # Mid program year, so the two-week-old hike can't fall before July 1.
+    # Mid program year, so the two-week-old hike can't fall before August 1.
     travel_to Time.zone.local(2026, 12, 14, 12)
-    events(:past_hike).update!(starts_at: Time.zone.local(2026, 12, 1, 9), ends_at: Time.zone.local(2026, 12, 1, 12))
+    events(:past_hike).update!(starts_at: Time.zone.local(2026, 12, 1, 9), ends_at: Time.zone.local(2026, 12, 1, 12),
+                               program_year: program_year_for(Time.zone.local(2026, 12, 1)))
     sign_in_as "examplefamily"
     get events_path
 
@@ -373,24 +375,55 @@ class EventsTest < ActionDispatch::IntegrationTest
     assert_select "textarea[data-controller=markdown-editor][data-markdown-editor-upload-url-value=?]", event_uploads_path
   end
 
-  test "past events before the latest July 1 are grouped by program year in collapsed sections" do
+  test "past events from earlier program years are grouped by year in collapsed sections" do
     travel_to Time.zone.local(2026, 12, 14, 12)
-    events(:past_hike).update!(starts_at: Time.zone.local(2026, 9, 1, 9), ends_at: Time.zone.local(2026, 9, 1, 12))
-    june = Event.create!(title: "June Derby", starts_at: Time.zone.local(2026, 6, 30, 9), ends_at: Time.zone.local(2026, 6, 30, 12))
-    july = Event.create!(title: "July Hike", starts_at: Time.zone.local(2025, 7, 1, 9), ends_at: Time.zone.local(2025, 7, 1, 12))
-    old = Event.create!(title: "Old Campout", starts_at: Time.zone.local(2024, 5, 3, 17), ends_at: Time.zone.local(2024, 5, 5, 10))
+    create_past = lambda do |title, starts_at|
+      Event.create!(title: title, starts_at: starts_at, ends_at: starts_at + 3.hours, program_year: program_year_for(starts_at))
+    end
+    events(:past_hike).update!(starts_at: Time.zone.local(2026, 8, 1, 9), ends_at: Time.zone.local(2026, 8, 1, 12),
+                               program_year: program_year_for(Time.zone.local(2026, 8, 1)))
+    july = create_past.call("July Derby", Time.zone.local(2026, 7, 31, 9))
+    august = create_past.call("August Hike", Time.zone.local(2025, 8, 1, 9))
+    old = create_past.call("Old Campout", Time.zone.local(2024, 5, 3, 17))
     sign_in_as "examplefamily"
 
     get events_path
-    past = response.body.split("<h3", 3).last.split("<details").first
-    assert_includes past, "Trail Hike", "this program year stays in Past"
+    past = response.body.split("<details").first.split(">Past<").last
+    assert_includes past, "Trail Hike", "August 1 starts this program year, so it stays in Past"
+    assert_not_includes past, "July Derby"
 
     assert_select "details.program-year:not([open])", 2
     assert_select "details#program_year_2025-2026 summary", "2025-2026 (2 events)"
-    assert_select "details#program_year_2025-2026 a[href=?]", event_path(june)
     assert_select "details#program_year_2025-2026 a[href=?]", event_path(july)
+    assert_select "details#program_year_2025-2026 a[href=?]", event_path(august)
     assert_select "details#program_year_2023-2024 a[href=?]", event_path(old)
     summaries = css_select("details.program-year summary").map(&:text)
     assert_equal [ "2025-2026 (2 events)", "2023-2024 (1 event)" ], summaries, "newest program year first"
+  end
+
+  test "the program year defaults to the current one, and the start time must fall within it" do
+    sign_in_as "adminfamily"
+
+    get new_event_path
+    assert_select "select[name=?][required]", "event[program_year_id]" do
+      assert_select "option[selected]", count: 1
+      assert_select "option[selected][value=?]", ProgramYear.current.id.to_s, text: ProgramYear.current.name
+    end
+
+    assert_no_difference "Event.count" do
+      post events_path, params: valid_event_params(program_year_id: "")
+      assert_response :unprocessable_entity
+      assert_select "#error_explanation", /Program year must exist/
+
+      post events_path, params: valid_event_params(program_year_id: ProgramYear.find_or_create_by!(start_year: 2025).id)
+      assert_response :unprocessable_entity
+      assert_select "#error_explanation", /must fall within the 2025-2026 program year/
+    end
+
+    post events_path, params: valid_event_params
+    event = Event.find_by!(title: "Cookout")
+    follow_redirect!
+    assert_match "2026-2027 program year", response.body
+    assert_equal 2026, event.program_year.start_year
   end
 end

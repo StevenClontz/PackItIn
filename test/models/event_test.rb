@@ -2,7 +2,8 @@ require "test_helper"
 
 class EventTest < ActiveSupport::TestCase
   def build_event(**attrs)
-    Event.new({ title: "Cookout", starts_at: 1.day.from_now, ends_at: 1.day.from_now + 2.hours, rsvp_ready: true }.merge(attrs))
+    attrs = { title: "Cookout", starts_at: 1.day.from_now, ends_at: 1.day.from_now + 2.hours, rsvp_ready: true }.merge(attrs)
+    Event.new({ program_year: program_year_for(attrs[:starts_at]) }.merge(attrs))
   end
 
   test "valid with a title and start and end times" do
@@ -59,7 +60,7 @@ class EventTest < ActiveSupport::TestCase
   end
 
   test "unscheduled events are neither upcoming nor past, and are listed oldest first" do
-    newer = Event.create!(title: "Blue and Gold", created_at: 1.minute.from_now)
+    newer = Event.create!(title: "Blue and Gold", program_year: program_year_for(nil), created_at: 1.minute.from_now)
     assert_equal [ events(:unscheduled_campout), newer ], Event.unscheduled.to_a
     assert_not_includes Event.upcoming, newer
     assert_not_includes Event.past, newer
@@ -162,7 +163,8 @@ class EventTest < ActiveSupport::TestCase
   end
 
   test "an event in progress is still upcoming" do
-    event = Event.create!(title: "Now", starts_at: 1.hour.ago, ends_at: 1.hour.from_now)
+    event = build_event(title: "Now", starts_at: 1.hour.ago, ends_at: 1.hour.from_now)
+    event.save!
     assert_includes Event.upcoming, event
     assert_not_includes Event.past, event
   end
@@ -221,12 +223,24 @@ class EventTest < ActiveSupport::TestCase
     assert_not event.description_files.attached?
   end
 
-  test "program years run July through June" do
-    assert_equal Time.zone.local(2026, 7, 1), Event.program_year_start(Time.zone.local(2026, 12, 14))
-    assert_equal Time.zone.local(2026, 7, 1), Event.program_year_start(Time.zone.local(2026, 7, 1))
-    assert_equal Time.zone.local(2025, 7, 1), Event.program_year_start(Time.zone.local(2026, 6, 30, 23))
+  test "requires a program year" do
+    event = build_event(program_year: nil)
+    assert_not event.valid?
+    assert_includes event.errors[:program_year], "must exist"
+  end
 
-    assert_equal "2025-2026", Event.new(starts_at: Time.zone.local(2026, 6, 30)).program_year
-    assert_equal "2026-2027", Event.new(starts_at: Time.zone.local(2026, 7, 1)).program_year
+  test "a scheduled event must start within its program year" do
+    year = ProgramYear.find_or_create_by!(start_year: 2026)
+    assert build_event(program_year: year, starts_at: Time.zone.local(2026, 8, 1, 9), ends_at: Time.zone.local(2026, 8, 1, 12)).valid?
+    assert build_event(program_year: year, starts_at: Time.zone.local(2027, 7, 31, 9), ends_at: Time.zone.local(2027, 7, 31, 12)).valid?
+
+    event = build_event(program_year: year, starts_at: Time.zone.local(2026, 7, 31, 9), ends_at: Time.zone.local(2026, 7, 31, 12))
+    assert_not event.valid?
+    assert_includes event.errors[:starts_at], "must fall within the 2026-2027 program year (Aug 1, 2026 to Jul 31, 2027)"
+  end
+
+  test "an unscheduled event can sit in any program year" do
+    year = ProgramYear.find_or_create_by!(start_year: 2030)
+    assert build_event(program_year: year, starts_at: nil, ends_at: nil, rsvp_ready: false).valid?
   end
 end

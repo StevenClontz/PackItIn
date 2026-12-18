@@ -5,6 +5,7 @@ pack_meeting:
   rsvp_ready: true
   description: Monthly pack meeting with games and advancement awards.
   starts_at: "<%= 1.week.from_now.change(hour: 18).iso8601 %>"
+  program_year: y<%= ProgramYear.start_year_for(1.week.from_now) %>
   ends_at: "<%= 1.week.from_now.change(hour: 19, min: 30).iso8601 %>"
 
 campout:
@@ -12,6 +13,7 @@ campout:
   rsvp_ready: true
   description: Weekend campout. Bring a sleeping bag.
   starts_at: "<%= 3.weeks.from_now.change(hour: 17).iso8601 %>"
+  program_year: y<%= ProgramYear.start_year_for(3.weeks.from_now) %>
   ends_at: "<%= (3.weeks.from_now + 2.days).change(hour: 11).iso8601 %>"
   rsvp_deadline_at: "<%= 2.weeks.from_now.change(hour: 12).iso8601 %>"
 
@@ -19,6 +21,7 @@ past_hike:
   title: Trail Hike
   rsvp_ready: true
   starts_at: "<%= 2.weeks.ago.change(hour: 9).iso8601 %>"
+  program_year: y<%= ProgramYear.start_year_for(2.weeks.ago) %>
   ends_at: "<%= 2.weeks.ago.change(hour: 12).iso8601 %>"
 
 weekend_trip:
@@ -26,6 +29,7 @@ weekend_trip:
   rsvp_ready: true
   description: A trip you can join for the day or stay the whole weekend.
   starts_at: "<%= 5.weeks.from_now.change(hour: 8).iso8601 %>"
+  program_year: y<%= ProgramYear.start_year_for(5.weeks.from_now) %>
   ends_at: "<%= (5.weeks.from_now + 2.days).change(hour: 16).iso8601 %>"
 
 # Set up but not yet taking RSVPs.
@@ -33,9 +37,11 @@ setup_meeting:
   title: Den Leader Planning
   description: Planning session for the spring campout.
   starts_at: "<%= 2.weeks.from_now.change(hour: 19).iso8601 %>"
+  program_year: y<%= ProgramYear.start_year_for(2.weeks.from_now) %>
   ends_at: "<%= 2.weeks.from_now.change(hour: 20).iso8601 %>"
 
 # No date yet: listed after the scheduled events, and can't take RSVPs until it has one.
 unscheduled_campout:
   title: Spring Campout
+  program_year: y<%= ProgramYear.start_year_for(Time.current) %>
   description: Date to be announced once we book a campsite.

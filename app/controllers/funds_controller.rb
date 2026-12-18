@@ -3,7 +3,11 @@ class FundsController < ApplicationController
   load_and_authorize_resource
 
   def index
-    @funds, @archived_funds = @funds.order(:name).partition { |fund| !fund.archived? }
+    active, @archived_funds = @funds.includes(:program_year).order(:name).partition { |fund| !fund.archived? }
+    # Pack-wide funds first, then each program year's funds, newest year first.
+    @pack_funds, year_funds = active.partition { |fund| fund.program_year.nil? }
+    @funds_by_year = year_funds.group_by(&:program_year).sort_by { |year, _funds| -year.start_year }
+    @current_start_year = ProgramYear.start_year_for(Time.current)
     @total_held = Ledger.total_held
     # Scout Accounts and Event Accounts are admin-only, pending a future transparency dashboard.
     @families, @inactive_families = Family.partition_by_active(Family.accessible_by(current_ability, :view_account).order(:name))
@@ -63,6 +67,6 @@ class FundsController < ApplicationController
   private
 
   def fund_params
-    params.expect(fund: %i[name description])
+    params.expect(fund: %i[name description program_year_id])
   end
 end

@@ -1,6 +1,8 @@
 class Event < ApplicationRecord
   include HasLedgerAccount
 
+  # Admins choose it; a scheduled event's start must fall within it.
+  belongs_to :program_year
   # The adult families can ask about the event.
   belongs_to :contact, class_name: "Person", optional: true
   has_many :rsvps, dependent: :destroy
@@ -15,6 +17,7 @@ class Event < ApplicationRecord
   validates :title, presence: true
   validate :times_both_or_neither
   validate :ends_after_start
+  validate :starts_within_program_year
   validate :scheduled_before_rsvps
   validate :contact_is_an_adult
   validates :packing_list_url, format: { with: %r{\Ahttps?://\S+\z}i, message: "must be a web address starting with http:// or https://" }, allow_nil: true
@@ -28,18 +31,6 @@ class Event < ApplicationRecord
   scope :past, -> { where(ends_at: ...Time.current).order(starts_at: :desc) }
   # Events with no date yet (both times blank), oldest first. `upcoming` and `past` never include them.
   scope :unscheduled, -> { where(starts_at: nil).order(:created_at, :id) }
-
-  # The pack's program year runs July through June. The latest July 1 at or before `time`.
-  def self.program_year_start(time = Time.current)
-    time = time.in_time_zone
-    Time.zone.local(time.month >= 7 ? time.year : time.year - 1, 7, 1)
-  end
-
-  # "2025-2026": the program year this event starts in.
-  def program_year
-    first = self.class.program_year_start(starts_at).year
-    "#{first}-#{first + 1}"
-  end
 
   # An event without times is listed but can't take RSVPs, from families or admins, until it has them.
   def scheduled?
@@ -116,6 +107,12 @@ class Event < ApplicationRecord
 
     errors.add(:rsvp_ready, "can't be checked until the event is scheduled") if rsvp_ready?
     errors.add(:base, "Start and end times can't be cleared once people have RSVPed") if persisted? && rsvps.exists?
+  end
+
+  def starts_within_program_year
+    return if starts_at.blank? || program_year.blank? || program_year.covers?(starts_at)
+
+    errors.add(:starts_at, "must fall within the #{program_year.name} program year (#{program_year.date_range})")
   end
 
   def ends_after_start

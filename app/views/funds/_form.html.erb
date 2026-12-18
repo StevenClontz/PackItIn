@@ -9,6 +9,12 @@
   </div>
 
   <div class="mb-4">
+    <%= f.label :program_year_id, "Program year", class: "mb-1 block font-medium" %>
+    <p class="mb-1 text-sm text-gray-500">Optional. Leave as pack-wide for funds that carry over from year to year, like General.</p>
+    <%= f.select :program_year_id, ProgramYear.select_options, { include_blank: "None (pack-wide)" }, class: input_class %>
+  </div>
+
+  <div class="mb-4">
     <%= f.label :description, class: "mb-1 block font-medium" %>
     <%= f.text_area :description, rows: 3, class: input_class %>
   </div>

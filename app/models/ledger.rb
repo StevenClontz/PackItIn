@@ -24,7 +24,7 @@ class Ledger
   def self.counterparty_namer(lines)
     partner_ids = ->(kind) { lines.select { |line| line[:partner_account] == kind }.map { |line| line.partner_scope.to_i }.uniq }
     families = Family.where(id: partner_ids.call("family")).pluck(:id, :name).to_h
-    funds = Fund.where(id: partner_ids.call("fund")).pluck(:id, :name).to_h
+    funds = Fund.where(id: partner_ids.call("fund")).includes(:program_year).to_h { |fund| [ fund.id, fund.display_name ] }
     events = Event.where(id: partner_ids.call("event")).pluck(:id, :title).to_h
 
     lambda do |line|

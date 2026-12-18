@@ -86,7 +86,7 @@ class LedgerEntryTest < ActiveSupport::TestCase
     funds(:campout).archive
 
     assert_not entry.void(admin: families(:admin))
-    assert_includes entry.errors.full_messages, "Campout Fund is archived: unarchive the fund first"
+    assert_includes entry.errors.full_messages, "Campout Fund (#{funds(:campout).program_year.name}) is archived: unarchive the fund first"
     assert_not entry.update(date: entry.date.to_s, amount: "6")
     assert entry.update(date: entry.date.to_s, amount: "5", memo: "details are still editable")
   end

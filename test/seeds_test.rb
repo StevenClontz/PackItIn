@@ -41,7 +41,7 @@ class SeedsTest < ActiveSupport::TestCase
     @people = Person.order(:first_name).pluck(:first_name, :last_name, :den)
     @event_titles = Event.order(:title).pluck(:title)
     @rsvps = Rsvp.joins(:event, :person).order("events.title", "people.first_name").pluck("events.title", "people.first_name", :status)
-    @fund_names = Fund.order(:name).pluck(:name)
+    @fund_names = Fund.left_joins(:program_year).order(:name).pluck(:name, "program_years.start_year")
     DoubleEntry::Line.delete_all
     DoubleEntry::AccountBalance.delete_all
     Fund.delete_all
@@ -99,7 +99,8 @@ class SeedsTest < ActiveSupport::TestCase
   test "seeds recreate the fixture funds and record sample money once" do
     run_dev_seeds
 
-    assert_equal @fund_names, Fund.order(:name).pluck(:name)
+    assert_equal @fund_names, Fund.left_joins(:program_year).order(:name).pluck(:name, "program_years.start_year")
+    assert_equal Event.count, Event.where.not(program_year_id: nil).count
     assert_equal 10, DoubleEntry::Line.count, "5 transactions, 2 lines each"
     assert_equal Money.new(40_00), Family.find_by!(username: "examplefamily").balance
     assert_equal Money.new(-15_00), Family.find_by!(username: "joneses").balance

@@ -547,7 +547,7 @@ class TroopTrackImport
         Family.create!(PLACEHOLDER_ADDRESS.merge(name: name, username: unique_username(name), password: SecureRandom.hex(16)))
       end
     elsif account_name.start_with?("Pack | ")
-      Fund.find_or_create_by!(name: account_name).tap { |fund| @counts[:funds] += 1 if fund.previously_new_record? }
+      Fund.find_or_create_by!(name: account_name, program_year: nil).tap { |fund| @counts[:funds] += 1 if fund.previously_new_record? }
     else
       raise ArgumentError, "Don't know how to import ledger account #{account_name.inspect}"
     end

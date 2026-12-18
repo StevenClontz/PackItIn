@@ -55,7 +55,7 @@ class LedgerTransactionsTest < ActionDispatch::IntegrationTest
         assert_select "option[value=?]", ledger_ref(families(:one)), text: "Scout Account: The Example Family"
         assert_select "option[value=?]", ledger_ref(families(:two)), text: "Scout Account: The Joneses"
         assert_select "option[value=?]", ledger_ref(funds(:general)), text: "Fund: General"
-        assert_select "option[value=?]", ledger_ref(funds(:campout)), text: "Fund: Campout Fund"
+        assert_select "option[value=?]", ledger_ref(funds(:campout)), text: "Fund: Campout Fund (#{funds(:campout).program_year.name})"
       end
     end
     assert_select "input[name=?]", "ledger_transaction[amount]"

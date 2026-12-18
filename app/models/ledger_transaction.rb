@@ -17,7 +17,7 @@ class LedgerTransaction
   def self.account_options
     [ [ "Outside the pack (money in or out)", OUTSIDE ] ] +
       family_options +
-      Fund.active.order(:name).map { |fund| [ "Fund: #{fund.name}", "fund:#{fund.id}" ] } +
+      Fund.active.includes(:program_year).order(:name).map { |fund| [ "Fund: #{fund.display_name}", "fund:#{fund.id}" ] } +
       Event.order(:starts_at).map { |event| [ "Event Account: #{event.title}", "event:#{event.id}" ] }
   end
 

@@ -14,17 +14,37 @@
     </span>
   </div>
 
-  <% if @funds.empty? && @archived_funds.empty? %>
+  <% if @pack_funds.empty? && @funds_by_year.empty? && @archived_funds.empty? %>
     <p class="text-gray-700">No funds yet.</p>
-  <% elsif @funds.any? %>
+  <% end %>
+
+  <% if @pack_funds.any? %>
+    <h3 class="mb-2 text-lg font-semibold">Pack-wide funds</h3>
     <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
-      <%= render partial: "funds/fund", collection: @funds %>
+      <%= render partial: "funds/fund", collection: @pack_funds %>
     </ul>
+  <% end %>
+
+  <%# This year's and future years' funds are shown; earlier years' are tucked away, as on the events page. %>
+  <% @funds_by_year.each do |program_year, funds| %>
+    <% if program_year.start_year >= @current_start_year %>
+      <h3 class="mb-2 mt-6 text-lg font-semibold" id="funds_<%= program_year.name %>"><%= program_year.name %> funds</h3>
+      <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+        <%= render partial: "funds/fund", collection: funds %>
+      </ul>
+    <% else %>
+      <details class="program-year mt-4" id="funds_<%= program_year.name %>">
+        <summary class="cursor-pointer text-lg font-semibold"><%= program_year.name %> funds (<%= funds.size %>)</summary>
+        <ul class="mt-2 divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+          <%= render partial: "funds/fund", collection: funds %>
+        </ul>
+      </details>
+    <% end %>
   <% end %>
 
   <%= render layout: "shared/inactive", locals: { label: "Archived funds", count: @archived_funds.size } do %>
     <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
-      <%= render partial: "funds/fund", collection: @archived_funds %>
+      <%= render partial: "funds/fund", collection: @archived_funds, locals: { with_year: true } %>
     </ul>
   <% end %>
 

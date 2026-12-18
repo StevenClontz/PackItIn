@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_150000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -93,7 +93,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.string "packing_list_url"
     t.integer "contact_id"
     t.boolean "adults_only", default: false, null: false
+    t.integer "program_year_id", null: false
     t.index ["contact_id"], name: "index_events_on_contact_id"
+    t.index ["program_year_id"], name: "index_events_on_program_year_id"
     t.index ["starts_at"], name: "index_events_on_starts_at"
   end
 
@@ -124,7 +126,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.string "name", null: false
     t.datetime "updated_at", null: false
     t.datetime "archived_at"
-    t.index ["name"], name: "index_funds_on_name", unique: true
+    t.integer "program_year_id"
+    t.index ["program_year_id", "name"], name: "index_funds_on_program_year_id_and_name", unique: true
+    t.index ["program_year_id"], name: "index_funds_on_program_year_id"
   end
 
   create_table "leaderships", force: :cascade do |t|
@@ -165,6 +169,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.index ["email"], name: "index_people_on_email", unique: true
     t.index ["family_id"], name: "index_people_on_family_id"
     t.index ["phone_number"], name: "index_people_on_phone_number", unique: true
+  end
+
+  create_table "program_years", force: :cascade do |t|
+    t.integer "start_year", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["start_year"], name: "index_program_years_on_start_year", unique: true
   end
 
   create_table "rsvp_options", force: :cascade do |t|
@@ -217,6 +228,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "events", "people", column: "contact_id", on_delete: :nullify
+  add_foreign_key "events", "program_years"
+  add_foreign_key "funds", "program_years"
   add_foreign_key "leaderships", "people"
   add_foreign_key "people", "families"
   add_foreign_key "rsvp_options", "events"

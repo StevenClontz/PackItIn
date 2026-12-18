@@ -17,6 +17,28 @@ class FundTest < ActiveSupport::TestCase
     assert_includes fund.errors[:name], "has already been taken"
   end
 
+  test "a fund may belong to a program year, or none (pack-wide)" do
+    assert_nil funds(:general).program_year
+    assert_equal ProgramYear.current, funds(:campout).program_year
+    assert Fund.new(name: "Popcorn", program_year: ProgramYear.current).valid?
+  end
+
+  test "names are unique within a program year, or among pack-wide funds" do
+    this_year = funds(:campout).program_year
+    next_year = ProgramYear.find_or_create_by!(start_year: this_year.start_year + 1)
+
+    assert_not Fund.new(name: "campout fund", program_year: this_year).valid?
+    assert Fund.new(name: "Campout Fund", program_year: next_year).valid?, "a new year can reuse the name"
+    assert Fund.new(name: "Campout Fund").valid?, "so can a pack-wide fund"
+    assert_not Fund.new(name: "General", program_year: nil).valid?
+    assert Fund.new(name: "General", program_year: this_year).valid?
+  end
+
+  test "display name includes the program year, if any" do
+    assert_equal "General", funds(:general).display_name
+    assert_equal "Campout Fund (#{funds(:campout).program_year.name})", funds(:campout).display_name
+  end
+
   test "description is optional" do
     assert Fund.new(name: "Popcorn", description: nil).valid?
   end

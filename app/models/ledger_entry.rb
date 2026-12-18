@@ -162,7 +162,7 @@ class LedgerEntry
     errors.add(:base, "This transaction is already voided") if voided?
     errors.add(:base, "This transaction is a void and can't be voided") if reversal?
     archived = [ from_owner, to_owner ].grep(Fund).select(&:archived?)
-    archived.each { |fund| errors.add(:base, "#{fund.name} is archived: unarchive the fund first") }
+    archived.each { |fund| errors.add(:base, "#{fund.display_name} is archived: unarchive the fund first") }
     return false if errors.any?
 
     lock { void_in_lock(admin: admin) }
@@ -253,7 +253,7 @@ class LedgerEntry
     return unless new_money && new_money != money
 
     [ from_owner, to_owner ].grep(Fund).select(&:archived?).each do |fund|
-      errors.add(:amount, "can't change while #{fund.name} is archived")
+      errors.add(:amount, "can't change while #{fund.display_name} is archived")
     end
   end
 

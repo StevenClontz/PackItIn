@@ -1,0 +1,7 @@
+# Program years around today, labelled by start year (y2026 is 2026-2027), so event fixtures with times
+# relative to now can name the year they fall in: program_year: y<%%= ProgramYear.start_year_for(time) %>
+<% this_year = ProgramYear.start_year_for(Time.current) %>
+<% ((this_year - 3)..(this_year + 1)).each do |start_year| %>
+y<%= start_year %>:
+  start_year: <%= start_year %>
+<% end %>

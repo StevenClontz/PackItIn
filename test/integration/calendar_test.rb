@@ -28,7 +28,7 @@ class CalendarTest < ActionDispatch::IntegrationTest
   end
 
   test "events that ended over a year ago are left out" do
-    Event.create!(title: "Ancient Derby", starts_at: 2.years.ago, ends_at: 2.years.ago + 2.hours)
+    Event.create!(title: "Ancient Derby", starts_at: 2.years.ago, ends_at: 2.years.ago + 2.hours, program_year: program_year_for(2.years.ago))
     get calendar_path
 
     assert_not_includes response.body, "Ancient Derby"

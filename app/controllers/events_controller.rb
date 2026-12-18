@@ -5,10 +5,13 @@ class EventsController < ApplicationController
   def index
     @upcoming = @events.upcoming
     @unscheduled = @events.unscheduled
-    # Past events from this program year are listed; earlier ones are grouped by program year ("2024-2025").
-    this_year = Event.program_year_start
-    @past = @events.past.where(starts_at: this_year..)
-    @earlier_years = @events.past.where(starts_at: ...this_year).group_by(&:program_year)
+    # Past events from this program year are listed; earlier ones are grouped by program year ("2024-2025"),
+    # newest first. (Looked up by start year, so viewing the page never creates a ProgramYear.)
+    this_year = ProgramYear.start_year_for(Time.current)
+    past = @events.past.joins(:program_year).includes(:program_year)
+    @past = past.where(program_years: { start_year: this_year.. })
+    @earlier_years = past.where(program_years: { start_year: ...this_year })
+                         .group_by(&:program_year).sort_by { |year, _events| -year.start_year }
   end
 
   def show
@@ -32,6 +35,7 @@ class EventsController < ApplicationController
   end
 
   def new
+    @event.program_year ||= ProgramYear.current
   end
 
   def create
@@ -64,6 +68,6 @@ class EventsController < ApplicationController
   private
 
   def event_params
-    params.expect(event: %i[title description starts_at ends_at packing_list_url contact_id rsvp_ready rsvp_deadline_at adults_only])
+    params.expect(event: %i[title description starts_at ends_at packing_list_url contact_id rsvp_ready rsvp_deadline_at adults_only program_year_id])
   end
 end

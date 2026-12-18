@@ -44,8 +44,15 @@ elsif Rails.env.development?
     Leadership.find_or_create_by!(person: people.fetch(attrs.fetch("person")), role: attrs.fetch("role"), den: attrs["den"])
   end
 
-  # Event times in events.yml are relative to when the seeds run, so re-seeding moves them forward.
+  # Program years around today, matched on their start year. Events and funds name them by label (y2026).
+  program_years = fixture_rows.call("program_years").transform_values do |attrs|
+    ProgramYear.find_or_create_by!(start_year: attrs.fetch("start_year"))
+  end
+
+  # Event times in events.yml are relative to when the seeds run, so re-seeding moves them forward (and
+  # into the right program year).
   events = fixture_rows.call("events").transform_values do |attrs|
+    attrs = attrs.merge("program_year" => program_years.fetch(attrs.fetch("program_year")))
     Event.find_or_initialize_by(title: attrs.fetch("title")).tap { |event| event.update!(attrs) }
   end
 
@@ -71,9 +78,10 @@ elsif Rails.env.development?
     signup.update!(notes: attrs["notes"])
   end
 
-  # Pack funds are fixtures too, matched on their name.
+  # Pack funds are fixtures too, matched on their name and program year (none for pack-wide funds).
   funds = fixture_rows.call("funds").transform_values do |attrs|
-    Fund.find_or_initialize_by(name: attrs.fetch("name")).tap { |fund| fund.update!(attrs) }
+    program_year = program_years[attrs["program_year"]]
+    Fund.find_or_initialize_by(name: attrs.fetch("name"), program_year: program_year).tap { |fund| fund.update!(attrs.except("program_year")) }
   end
 
   # Ledger lines can't be fixtures (each carries a running balance), so sample money is recorded through

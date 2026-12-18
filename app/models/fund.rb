@@ -1,8 +1,12 @@
-# A pack account (e.g. "General", "Campout Fund") that admins create as needed.
+# A pack account (e.g. "General", "Campout Fund") that admins create as needed. A fund can belong to a
+# program year ("Campout Fund" for 2026-2027), or to none, for pack-wide funds like "General".
 class Fund < ApplicationRecord
   include HasLedgerAccount
 
-  validates :name, presence: true, uniqueness: { case_sensitive: false }
+  belongs_to :program_year, optional: true
+
+  # Unique within a program year, or among pack-wide funds.
+  validates :name, presence: true, uniqueness: { scope: :program_year_id, case_sensitive: false }
   validate :archivable, if: -> { archived_at_changed? && archived? }
   validate :read_only_while_archived, on: :update
 
@@ -12,6 +16,15 @@ class Fund < ApplicationRecord
   scope :archived, -> { where.not(archived_at: nil) }
 
   before_destroy :ensure_not_archived, prepend: true
+
+  # "Campout Fund (2026-2027)", or just the name for a pack-wide fund: how funds are named outside their own pages.
+  def display_name
+    program_year ? "#{name} (#{program_year.name})" : name
+  end
+
+  def ledger_account_name
+    display_name
+  end
 
   def archived?
     archived_at.present?

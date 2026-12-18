@@ -16,6 +16,12 @@
   </div>
 
   <div class="mb-4">
+    <%= f.label :program_year_id, "Program year", class: "mb-1 block font-medium" %>
+    <p class="mb-1 text-sm text-gray-500">August 1 through July 31. Defaults to the current year; the start time must fall within it.</p>
+    <%= f.select :program_year_id, ProgramYear.select_options, { prompt: "Choose a program year" }, required: true, class: input_class %>
+  </div>
+
+  <div class="mb-4">
     <%= f.label :starts_at, "Start time", class: "mb-1 block font-medium" %>
     <p class="mb-1 text-sm text-gray-500">Leave both times blank if the date isn't set yet. The event is listed as not yet scheduled, and RSVPs can't open until it has a date.</p>
     <%= f.datetime_local_field :starts_at, class: input_class %>

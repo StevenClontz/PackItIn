@@ -13,7 +13,7 @@ class UnscheduledEventsTest < ActionDispatch::IntegrationTest
     sign_in_as "adminfamily"
 
     assert_difference "Event.count", 1 do
-      post events_path, params: { event: { title: "Blue and Gold", starts_at: "", ends_at: "" } }
+      post events_path, params: { event: { title: "Blue and Gold", starts_at: "", ends_at: "", program_year_id: ProgramYear.current.id } }
     end
     created = Event.find_by!(title: "Blue and Gold")
     assert_not created.scheduled?
