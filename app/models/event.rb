@@ -90,6 +90,12 @@ class Event < ApplicationRecord
     title
   end
 
+  # Whether the event has an Event Account. Recurring events (dates in an EventSeries) don't, so they can't take
+  # payments or appear among ledger accounts; a date that moved money before that rule keeps its account and history.
+  def event_account?
+    !in_series? || ledger_activity?
+  end
+
 
   # The event's only RSVP option, when it has exactly one: attending or maybe means that option, so nobody is
   # asked to choose it (see Rsvp).

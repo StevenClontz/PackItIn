@@ -328,7 +328,11 @@ class EventTest < ActiveSupport::TestCase
 
   test "deleting this and later events, all or nothing, and the series goes when it's empty" do
     first, second, third, fourth = weekly_series
-    transact(from: :outside, to: fourth, dollars: 10)
+    # Money moved before recurring events lost their accounts: record it while out of the series, then put it back.
+    series_id = fourth.event_series_id
+    Event.where(id: fourth.id).update_all(event_series_id: nil)
+    transact(from: :outside, to: fourth.reload, dollars: 10)
+    Event.where(id: fourth.id).update_all(event_series_id: series_id)
     assert_no_difference "Event.count" do
       assert_not second.destroy_with_later_events
     end
@@ -359,5 +363,17 @@ class EventTest < ActiveSupport::TestCase
     assert_equal 1, Event.needing_volunteers_soon_count, "not past or unscheduled events"
     assert_equal [ events(:pack_meeting), events(:weekend_trip), events(:unscheduled_campout) ].sort_by(&:id),
                  Event.open_for_volunteering.needing_volunteers.order(:id).to_a
+  end
+
+  # --- Event Accounts: recurring events have none ---
+
+  test "a one-off event has an Event Account, a recurring one doesn't" do
+    assert events(:campout).event_account?
+    assert_not make_recurring(events(:campout)).event_account?
+  end
+
+  test "a recurring event that moved money before keeps its Event Account" do
+    transact from: :outside, to: events(:campout), dollars: 10
+    assert make_recurring(events(:campout)).event_account?
   end
 end

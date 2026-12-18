@@ -128,6 +128,8 @@ class Receipt < ApplicationRecord
       errors.add(:base, "Choose a fund or Event Account to reimburse from")
     elsif source.is_a?(Fund) && source.archived?
       errors.add(:base, "#{source.display_name} is archived")
+    elsif source.is_a?(Event) && !source.event_account?
+      errors.add(:base, "#{source.title} is a recurring event, which has no Event Account")
     end
     source
   end

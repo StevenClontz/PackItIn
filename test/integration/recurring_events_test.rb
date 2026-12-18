@@ -111,7 +111,7 @@ class RecurringEventsTest < ActionDispatch::IntegrationTest
 
   test "admin copies ways to attend and volunteer requests to later events" do
     first, _second, _third, fourth = create_series
-    first.rsvp_options.create!(name: "With dinner", cost_dollars: "5")
+    first.rsvp_options.create!(name: "With dinner")
     sign_in_as "adminfamily"
 
     get event_path(first)
@@ -150,5 +150,20 @@ class RecurringEventsTest < ActionDispatch::IntegrationTest
     patch event_rsvp_path(first), params: { rsvps: { people(:smith_dad).id => { status: "attending" } } }
     assert_equal "attending", Rsvp.find_by!(event: first, person: people(:smith_dad)).status
     assert_nil Rsvp.find_by(event: second, person: people(:smith_dad))
+  end
+
+  test "recurring events have no Event Account and no costs" do
+    first, = create_series
+    sign_in_as "adminfamily"
+
+    get event_path(first)
+    assert_select "a[href=?]", event_account_path(first), count: 0
+
+    get event_account_path(first)
+    assert_redirected_to event_path(first)
+
+    get new_event_rsvp_option_path(first)
+    assert_select "input[name=?]", "rsvp_option[cost_dollars]", count: 0
+    assert_match "Recurring events have no Event Account", response.body
   end
 end

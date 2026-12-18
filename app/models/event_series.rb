@@ -1,6 +1,7 @@
 # A recurring event: ordinary Events, one per date, every `interval_weeks` until `until_on` (at the latest the
-# end of their program year). Each date keeps its own RSVPs, account, options and volunteer requests; the
-# series just ties them together for editing, deleting and copying (see Event::Recurring).
+# end of their program year). Each date keeps its own RSVPs, options and volunteer requests (but has no Event Account,
+# so no costs: see Event#event_account?); the series just ties them together for editing, deleting and copying
+# (see Event::Recurring).
 class EventSeries < ApplicationRecord
   INTERVALS = (1..4).freeze
 
@@ -49,14 +50,14 @@ class EventSeries < ApplicationRecord
   end
 
   # Gives every later event in the series copies of `event`'s RSVP options and volunteer requests (without any
-  # sign-ups), skipping names it already has. Returns how many events gained something.
+  # sign-ups or costs, since recurring events take no payments), skipping names it already has. Returns how many events gained something.
   def copy_extras_from!(event)
     transaction do
       events_after(event).count do |target|
         copied = event.rsvp_options.count do |option|
           next false if target.rsvp_options.where("LOWER(name) = ?", option.name.downcase).exists?
 
-          target.rsvp_options.create!(option.attributes.slice("name", "description", "cost_cents", "youth_cost_cents"))
+          target.rsvp_options.create!(option.attributes.slice("name", "description"))
         end
         copied += event.volunteer_requests.count do |request|
           next false if target.volunteer_requests.where("LOWER(name) = ?", request.name.downcase).exists?

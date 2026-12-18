@@ -218,7 +218,7 @@
     </p>
   <% end %>
 
-  <% if can? :view_account, @event %>
+  <% if @event.event_account? && can?(:view_account, @event) %>
     <p class="mt-8 text-sm">
       <%= link_to "View Event Account", event_account_path(@event), class: "text-scout-blue hover:underline" %>
       <span class="text-gray-500">(balance <%= money(@event.balance) %>)</span>

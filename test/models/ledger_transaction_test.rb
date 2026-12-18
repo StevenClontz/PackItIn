@@ -224,4 +224,20 @@ class LedgerTransactionTest < ActiveSupport::TestCase
     assert_equal events(:campout), build(to: events(:campout)).subject
     assert_equal events(:campout), build(from: events(:campout), to: :outside).subject
   end
+
+  test "recurring events have no Event Account to list or transfer to" do
+    make_recurring(events(:campout))
+    assert_not_includes LedgerTransaction.account_options.map(&:last), "event:#{events(:campout).id}"
+    assert_includes LedgerTransaction.account_options.map(&:last), "event:#{events(:weekend_trip).id}"
+
+    transaction = build(to: events(:campout))
+    assert_not transaction.valid?
+    assert_includes transaction.errors[:to], "is a recurring event, which has no Event Account"
+  end
+
+  test "a recurring event that moved money before is still listed" do
+    transact from: :outside, to: events(:campout), dollars: 10
+    make_recurring(events(:campout))
+    assert_includes LedgerTransaction.account_options.map(&:last), "event:#{events(:campout).id}"
+  end
 end

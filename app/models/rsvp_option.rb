@@ -18,6 +18,9 @@ class RsvpOption < ApplicationRecord
   cents_attribute :youth_cost
 
   validates :name, presence: true, uniqueness: { scope: :event_id, case_sensitive: false }
+  # Costs are paid into the event's Event Account, which recurring events don't have. Checked only when a cost
+  # changes, so an option priced before that rule can still be renamed (or its cost cleared).
+  validate :free_on_recurring_event, if: -> { will_save_change_to_cost_cents? || will_save_change_to_youth_cost_cents? }
 
   # Whether anyone is charged for this option.
   def costed?
@@ -46,5 +49,13 @@ class RsvpOption < ApplicationRecord
     adult_part = adult.zero? ? "free for adults" : "#{Money.new(adult).format} per adult"
     youth_part = youth_cost_cents.zero? ? "free for youth" : "#{Money.new(youth_cost_cents).format} per youth"
     "#{adult_part}, #{youth_part}"
+  end
+
+  private
+
+  def free_on_recurring_event
+    return unless costed? && event && !event.event_account?
+
+    errors.add(:base, "A recurring event can't charge for its options (recurring events have no Event Account)")
   end
 end

@@ -65,12 +65,13 @@ class EventPayment
   end
 
   # Whether there is anything to show: a cost to pay, or a payment already made.
+  # Never for an event without an Event Account (a recurring event: see Event#event_account?).
   def relevant?
-    line_items.any? || !paid.zero?
+    event.event_account? && (line_items.any? || !paid.zero?)
   end
 
   def payable?
-    blockers.empty? && outstanding.positive?
+    event.event_account? && blockers.empty? && outstanding.positive?
   end
 
   def overpaid?
@@ -101,7 +102,7 @@ class EventPayment
     paid_now = Money.new(0)
     DoubleEntry.lock_accounts(family.ledger_account, event.ledger_account) do
       reset
-      next if blockers.any?
+      next if blockers.any? || !event.event_account?
 
       amount = [ outstanding, limit, family.balance ].min
       next unless amount.positive?
@@ -124,6 +125,7 @@ class EventPayment
   end
 
   def attempt_payment(expected_cents)
+    return :nothing_due unless event.event_account?
     return :not_ready if blockers.any?
 
     amount = outstanding

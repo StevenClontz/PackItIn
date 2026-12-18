@@ -39,6 +39,12 @@ module ActiveSupport
       receipt
     end
 
+    # Makes `event` a date of a (one-event) recurring series, which has no Event Account. Returns the event.
+    def make_recurring(event)
+      event.update_column(:event_series_id, EventSeries.create!(interval_weeks: 1, until_on: Date.new(2027, 7, 31)).id)
+      event.reload
+    end
+
     # The ProgramYear an event starting at `time` belongs in (created if needed), for building valid events.
     def program_year_for(time)
       ProgramYear.for(time || Time.current)

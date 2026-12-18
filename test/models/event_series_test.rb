@@ -52,7 +52,8 @@ class EventSeriesTest < ActiveSupport::TestCase
   test "copying ways to attend and volunteer requests to later events skips names they already have" do
     series = generate(until_on: Date.new(2026, 10, 19))
     first, second, third = series.events.to_a
-    first.rsvp_options.create!(name: "Pizza dinner", cost_dollars: "5")
+    first.rsvp_options.create!(name: "Pizza dinner")
+    first.rsvp_options.find_by!(name: "Pizza dinner").update_column(:cost_cents, 500) # priced before the no-costs rule
     request = first.volunteer_requests.create!(name: "Snacks", slots: 2)
     request.volunteer_signups.create!(person: people(:smith_dad))
     second.rsvp_options.create!(name: "PIZZA DINNER")
@@ -60,7 +61,7 @@ class EventSeriesTest < ActiveSupport::TestCase
     assert_equal 2, series.copy_extras_from!(first)
     assert_equal [ "PIZZA DINNER" ], second.rsvp_options.pluck(:name)
     assert_equal [ "Snacks" ], second.volunteer_requests.pluck(:name)
-    assert_equal 500, third.rsvp_options.find_by!(name: "Pizza dinner").cost_cents
+    assert_nil third.rsvp_options.find_by!(name: "Pizza dinner").cost_cents, "costs aren't copied"
     copied = third.volunteer_requests.find_by!(name: "Snacks")
     assert_equal 2, copied.slots
     assert_empty copied.volunteer_signups, "sign-ups aren't copied"

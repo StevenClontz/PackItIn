@@ -169,4 +169,11 @@ class ReceiptTest < ActiveSupport::TestCase
     assert_not family.destroy
     assert family.reload
   end
+
+  test "a receipt can't be reimbursed from a recurring event" do
+    receipt = accepted_receipt
+    event = make_recurring(events(:campout))
+    assert_not receipt.reimburse(admin: admin, from: "event:#{event.id}", method: "account")
+    assert_includes receipt.errors[:base], "#{event.title} is a recurring event, which has no Event Account"
+  end
 end

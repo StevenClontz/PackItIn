@@ -198,4 +198,21 @@ class RsvpOptionTest < ActiveSupport::TestCase
     assert_equal "free for adults, $30.00 per youth", option_with(cost: 0, youth_cost: 3000).cost_summary
     assert_equal "$60.00 per adult, $30.00 per youth", rsvp_options(:full_weekend).cost_summary
   end
+
+  # --- recurring events have no Event Account, so no costs ---
+
+  test "a recurring event's options must be free" do
+    event = make_recurring(events(:campout))
+    assert RsvpOption.new(event: event, name: "Pizza").valid?
+    option = RsvpOption.new(event: event, name: "Pizza", youth_cost_dollars: "5")
+    assert_not option.valid?
+    assert_includes option.errors[:base], "A recurring event can't charge for its options (recurring events have no Event Account)"
+  end
+
+  test "an option priced before its event became recurring can still be renamed, or made free" do
+    make_recurring(events(:weekend_trip))
+    option = rsvp_options(:full_weekend)
+    assert option.update(name: "Whole weekend")
+    assert option.update(cost_dollars: "", youth_cost_dollars: "")
+  end
 end

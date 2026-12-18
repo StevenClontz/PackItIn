@@ -36,9 +36,10 @@ class LedgerTransaction
     end
   end
 
+  # Events with an Event Account: not recurring ones, unless they moved money before they lost their accounts.
   def self.event_options
     balances = Ledger.balances(:event)
-    Event.order(:starts_at).map do |event|
+    Event.where(event_series_id: nil).or(Event.where(id: balances.keys)).order(:starts_at).map do |event|
       [ Ledger.option_label("Event Account: #{event.title}", balances.fetch(event.id, Money.new(0))), "event:#{event.id}" ]
     end
   end
@@ -127,6 +128,9 @@ class LedgerTransaction
     # Archived funds are read-only.
     errors.add(:from, "is an archived fund") if from_record.is_a?(Fund) && from_record.archived?
     errors.add(:to, "is an archived fund") if to_record.is_a?(Fund) && to_record.archived?
+    # Recurring events have no Event Account.
+    errors.add(:from, "is a recurring event, which has no Event Account") if from_record.is_a?(Event) && !from_record.event_account?
+    errors.add(:to, "is a recurring event, which has no Event Account") if to_record.is_a?(Event) && !to_record.event_account?
   end
 
   def accounts_differ

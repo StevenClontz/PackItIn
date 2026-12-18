@@ -302,4 +302,16 @@ class EventPaymentTest < ActiveSupport::TestCase
     assert_empty payment_for.line_items
     assert_not payment_for.relevant?
   end
+
+  test "nothing is owed or paid for a recurring event, which has no Event Account" do
+    everyone_attends
+    make_recurring(trip)
+    families(:one).then { |family| transact from: :outside, to: family, dollars: 500 }
+
+    payment = payment_for
+    assert_not payment.relevant?
+    assert_not payment.payable?
+    assert_equal :nothing_due, payment.pay(expected_cents: payment.outstanding.cents)
+    assert_equal Money.new(0), payment.pay_up_to(Money.new(10_000))
+  end
 end
