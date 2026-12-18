@@ -90,6 +90,21 @@ class Event < ApplicationRecord
     title
   end
 
+
+  # The event's only RSVP option, when it has exactly one: attending or maybe means that option, so nobody is
+  # asked to choose it (see Rsvp).
+  def sole_rsvp_option
+    options = rsvp_options.limit(2).to_a
+    options.first if options.size == 1
+  end
+
+  # Gives the sole option to every attending or maybe RSVP still without one, once the event's options change.
+  def assign_sole_rsvp_option
+    option = sole_rsvp_option or return
+
+    rsvps.where(rsvp_option_id: nil, status: %i[attending maybe]).update_all(rsvp_option_id: option.id, updated_at: Time.current)
+  end
+
   private
 
   # Keep files linked from the description owned by this event, so they aren't left as unattached blobs

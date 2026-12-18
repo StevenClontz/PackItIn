@@ -7,6 +7,9 @@
   <% end %>
 
   <p class="mb-6 text-lg">Balance: <strong><%= money(@owner.balance) %></strong></p>
+  <% if @owner == current_family && OnlinePayment.enabled? && can?(:reload, @owner) %>
+    <p class="mb-6"><%= link_to "Reload funds with Stripe", new_online_payment_path, class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light" %></p>
+  <% end %>
 
   <h3 class="mb-2 text-lg font-semibold">Statement</h3>
   <%= render "ledger/statement", lines: @lines %>

@@ -67,7 +67,7 @@
                 <%= link_to "Edit", edit_event_rsvp_option_path(@event, option), class: "text-scout-blue hover:underline" %>
               <% end %>
               <% if can? :destroy, option %>
-                <%= button_to "Delete", event_rsvp_option_path(@event, option), method: :delete, data: { turbo_confirm: "Delete #{option.name}? Anyone who chose it will need to choose again." }, class: "text-red-600 hover:underline cursor-pointer" %>
+                <%= button_to "Delete", event_rsvp_option_path(@event, option), method: :delete, data: { turbo_confirm: @options.size == 2 ? "Delete #{option.name}? Anyone who chose it will get #{(@options - [ option ]).first.name}, the only option left." : "Delete #{option.name}? Anyone who chose it will need to choose again." }, class: "text-red-600 hover:underline cursor-pointer" %>
               <% end %>
             </span>
           </li>
@@ -107,9 +107,11 @@
       <% else %>
         <p class="mb-6 text-gray-700">Your family has no people yet. Ask a pack administrator to add them.</p>
       <% end %>
-    <% elsif !@event.scheduled? || (!@event.rsvp_open? && !current_family.admin?) %>
+    <% elsif !@event.scheduled? || (!current_family.admin? && (!@event.rsvp_open? || @payment.paid?)) %>
       <% if !@event.scheduled? %>
         <p class="mb-2 text-gray-700">Check back once a date is set.</p>
+      <% elsif @payment.paid? %>
+        <p class="mb-2 text-gray-700">We've paid for this event, so our RSVPs can't be changed. Ask a pack administrator if you need to change a response.</p>
       <% elsif @event.rsvp_ready? %>
         <p class="mb-2 text-gray-700">Ask a pack administrator if you need to change a response.</p>
       <% else %>
@@ -151,7 +153,9 @@
                   </span>
                 <% end %>
               </span>
-              <% if @options.any? %>
+              <% if @options.one? %>
+                <span class="w-full text-sm text-gray-700">Option: <%= @options.first.label_for(person) %></span>
+              <% elsif @options.any? %>
                 <% option_id = "rsvps_#{person.id}_rsvp_option_id" %>
                 <span class="flex w-full flex-wrap items-center gap-2 text-sm">
                   <%= label_tag option_id, "Option for #{person.preferred_first_name}", class: "text-gray-700" %>

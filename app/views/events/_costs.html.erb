@@ -35,13 +35,34 @@
       We have paid <%= money(-payment.outstanding) %> more than the current cost. Ask a pack administrator about a refund.
     </p>
   <% elsif payment.payable? %>
-    <p class="mb-2 text-sm text-gray-700">
-      Our Scout Account balance is <%= money(balance) %>.
-      <% if (balance - payment.outstanding).negative? %>
-        <strong>This will leave our Scout Account at <%= money(balance - payment.outstanding) %>.</strong>
-      <% end %>
-    </p>
-    <%= button_to "Pay #{payment.outstanding.format} from our Scout Account", event_payment_path(event), params: { amount_cents: payment.outstanding.fractional }, class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
+    <p class="mb-2 text-sm text-gray-700">Our Scout Account balance is <%= money(balance) %>.</p>
+    <% if payment.covered? %>
+      <%= button_to "Pay #{payment.outstanding.format} from our Scout Account", event_payment_path(event), params: { amount_cents: payment.outstanding.fractional }, class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
+    <% elsif OnlinePayment.enabled? %>
+      <% shortfall = OnlinePayment.event_shortfall(payment, balance) %>
+      <% fee = OnlinePayment.fee_for(shortfall) %>
+      <div id="stripe-payment">
+        <p class="mb-2 text-sm text-gray-700">
+          <% if shortfall == payment.outstanding %>
+            Pay with Stripe: <%= money(shortfall + fee) %>, including a <%= money(fee) %> processing fee.
+          <% else %>
+            Use our <%= money(balance) %> Scout Account balance and pay the remaining <%= money(shortfall) %> with Stripe:
+            <%= money(shortfall + fee) %>, including a <%= money(fee) %> processing fee.
+          <% end %>
+        </p>
+        <%= form_with url: online_payments_path, data: { turbo: false } do %>
+          <%= hidden_field_tag :event_id, event.id %>
+          <%= hidden_field_tag :amount_cents, payment.outstanding.fractional %>
+          <%= render "online_payments/email_field", selected: nil %>
+          <%= button_tag shortfall == payment.outstanding ? "Pay with Stripe" : "Pay remainder with Stripe",
+                         class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-sm text-gray-700">
+        That doesn't cover the <%= money(payment.outstanding) %> still to pay. Ask a pack administrator about adding funds to our Scout Account.
+      </p>
+    <% end %>
   <% else %>
     <p class="text-sm text-gray-700">Paid in full.</p>
   <% end %>

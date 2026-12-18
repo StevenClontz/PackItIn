@@ -15,7 +15,19 @@ class Fund < ApplicationRecord
   scope :active, -> { where(archived_at: nil) }
   scope :archived, -> { where.not(archived_at: nil) }
 
-  before_destroy :ensure_not_archived, prepend: true
+  ONLINE_PAYMENTS = "online_payments".freeze
+
+  # Where Stripe payments come from: a Scout Account paid by Stripe is credited from this fund, which goes negative
+  # until an admin records the money Stripe actually pays out as a deposit into it (see OnlinePayment).
+  # Created on first use; admins may rename it, but it can't be archived or deleted.
+  def self.online_payments
+    find_or_create_by!(system_key: ONLINE_PAYMENTS) do |fund|
+      fund.name = "Online Payments"
+      fund.description = "Card payments families make through Stripe. Record Stripe payouts as deposits into this fund."
+    end
+  end
+
+  before_destroy :ensure_deletable, prepend: true
 
   # "Campout Fund (2026-2027)", or just the name for a pack-wide fund: how funds are named outside their own pages.
   def display_name
@@ -30,6 +42,11 @@ class Fund < ApplicationRecord
     archived_at.present?
   end
 
+  # A fund the app itself uses (the Online Payments fund).
+  def system?
+    system_key.present?
+  end
+
   def archive
     update(archived_at: Time.current)
   end
@@ -41,6 +58,7 @@ class Fund < ApplicationRecord
   private
 
   def archivable
+    errors.add(:base, "#{name} is used by the app and can't be archived") if system?
     errors.add(:base, "#{name} can only be archived with a $0.00 balance") unless balance.zero?
   end
 
@@ -51,10 +69,14 @@ class Fund < ApplicationRecord
     errors.add(:base, "#{name_was} is archived and can't be changed")
   end
 
-  def ensure_not_archived
-    return unless archived?
-
-    errors.add(:base, "#{name} is archived and can't be deleted")
+  def ensure_deletable
+    if archived?
+      errors.add(:base, "#{name} is archived and can't be deleted")
+    elsif system?
+      errors.add(:base, "#{name} is used by the app and can't be deleted")
+    else
+      return
+    end
     throw :abort
   end
 end

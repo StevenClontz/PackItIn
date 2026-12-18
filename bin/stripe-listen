@@ -1,0 +1,31 @@
+#!/usr/bin/env sh
+# Forwards Stripe webhooks to the local server (the stripe process in Procfile.dev, started by bin/dev).
+# `bin/stripe-listen secret` prints the signing secret those forwarded webhooks carry; bin/dev exports it as
+# STRIPE_SIGNING_SECRET for the web process. Uses STRIPE_PRIVATE_KEY (from the environment or .env) when set,
+# otherwise the account from `stripe login`.
+#
+# Never exits on its own: foreman stops every process when one exits, so without the Stripe CLI (or a key)
+# it explains and idles instead.
+
+idle() {
+  echo "$1"
+  echo "Card payments still work locally; they're recorded when you return from Stripe."
+  exec tail -f /dev/null
+}
+
+if ! command -v stripe >/dev/null 2>&1; then
+  [ "$1" = "secret" ] && exit 0
+  idle "Stripe CLI not installed, so webhooks aren't forwarded (https://docs.stripe.com/stripe-cli)."
+fi
+
+# Never reads the terminal, so a login or other prompt can't stall bin/dev before the server starts.
+if [ "$1" = "secret" ]; then
+  exec stripe listen --print-secret ${STRIPE_PRIVATE_KEY:+--api-key "$STRIPE_PRIVATE_KEY"} < /dev/null
+fi
+
+# The events the app and Pay handle (see config/initializers/pay.rb); the CLI requires a list.
+events=checkout.session.completed,checkout.session.async_payment_failed,charge.succeeded,charge.updated,charge.refunded,payment_intent.succeeded,customer.updated,customer.deleted
+
+stripe listen ${STRIPE_PRIVATE_KEY:+--api-key "$STRIPE_PRIVATE_KEY"} --events "$events" \
+  --forward-to "localhost:${WEB_PORT:-3000}/pay/webhooks/stripe" < /dev/null ||
+  idle "stripe listen stopped. Set STRIPE_PRIVATE_KEY in .env or run \`stripe login\`, then restart bin/dev."

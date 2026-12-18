@@ -19,6 +19,8 @@ class Ability
       cannot %i[update destroy archive], Fund, &:archived?
       cannot(:archive, Fund) { |fund| !fund.balance.zero? }
       cannot(:unarchive, Fund) { |fund| !fund.archived? }
+      # The Online Payments fund is used by the app (see Fund.online_payments).
+      cannot %i[archive destroy], Fund, &:system?
     else
       # Not :manage: with an `id` condition CanCan would build `Family.new(id: family.id)`
       # for :new, which would then pass the check.
@@ -28,6 +30,9 @@ class Ability
       # A family's own Scout Account is private to it. Fund and Event Account ledgers are
       # admin-only for now, pending a future pack-wide transparency dashboard.
       can :view_account, Family, id: family.id
+      # Paying through Stripe into its own Scout Account (OnlinePaymentsController).
+      can :reload, Family, id: family.id
+      can :show, OnlinePayment, family_id: family.id
 
       # People are only visible to their own family, and only admins can change them.
       can :read, Person, family_id: family.id
@@ -37,8 +42,10 @@ class Ability
       # deadline passes (a block: the deadline falls back to ends_at, which a hash condition can't express).
       can :pay, Event # its own RSVPs' costs, from its own Scout Account (EventPaymentsController)
       can :read, Rsvp, person: { family_id: family.id }
+      # Once the family has paid toward the event, its RSVPs are locked (an admin can still change them).
       can %i[create update], Rsvp do |rsvp|
-        rsvp.person&.family_id == family.id && rsvp.event&.rsvp_open?
+        rsvp.person&.family_id == family.id && rsvp.event&.rsvp_open? &&
+          !EventPayment.new(event: rsvp.event, family: family).paid?
       end
 
       # Families volunteer their own people for an event's requests (and edit their notes or withdraw)

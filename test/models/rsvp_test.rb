@@ -95,9 +95,52 @@ class RsvpTest < ActiveSupport::TestCase
   test "an answer given before the event had options is kept, and reads as needing a choice" do
     legacy = rsvps(:smith_dad_pack_meeting)
     events(:pack_meeting).rsvp_options.create!(name: "In person")
+    events(:pack_meeting).rsvp_options.create!(name: "Online")
+    Rsvp.where(id: legacy.id).update_all(rsvp_option_id: nil) # as if answered before the event had options
 
     assert_equal "Attending - choose an option", legacy.reload.summary
     assert_not legacy.update(status: "maybe"), "changing it requires choosing an option"
+  end
+
+  # --- events with a single option ---
+
+  test "on an event with one option, attending and maybe take it without choosing" do
+    event = events(:campout)
+    option = event.rsvp_options.create!(name: "In person", cost_dollars: "5")
+
+    %w[attending maybe].each do |status|
+      rsvp = Rsvp.new(event: event, person: people(:jones_bear), status: status)
+      assert rsvp.valid?, status
+      assert_equal option, rsvp.rsvp_option
+    end
+    assert_nil Rsvp.new(event: event, person: people(:jones_bear), status: "not_attending").tap(&:validate).rsvp_option
+  end
+
+  test "adding an event's first option gives it to attending and maybe answers, not to those not attending" do
+    event = events(:pack_meeting)
+    going = rsvps(:smith_dad_pack_meeting)
+    unsure = rsvps(:smith_lion_pack_meeting)
+    staying_home = rsvps(:jones_bear_pack_meeting)
+
+    option = event.rsvp_options.create!(name: "In person")
+    assert_equal option, going.reload.rsvp_option
+    assert_equal option, unsure.reload.rsvp_option
+    assert_nil staying_home.reload.rsvp_option
+    assert_equal "Attending - In person", going.summary
+  end
+
+  test "deleting options down to one gives the remaining one to answers that lost theirs" do
+    trip = events(:weekend_trip)
+    rsvp = Rsvp.create!(event: trip, person: people(:smith_dad), status: "attending", rsvp_option: rsvp_options(:day_trip))
+
+    rsvp_options(:day_trip).destroy!
+    assert_equal rsvp_options(:full_weekend), rsvp.reload.rsvp_option
+  end
+
+  test "with two or more options, one must still be chosen" do
+    rsvp = Rsvp.new(event: events(:weekend_trip), person: people(:smith_dad), status: "attending")
+    assert_not rsvp.valid?
+    assert_includes rsvp.errors[:rsvp_option], "must be chosen"
   end
 
   test "only adults can RSVP to an adults-only event" do

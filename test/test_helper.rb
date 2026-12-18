@@ -1,6 +1,7 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+require_relative "support/fake_stripe_gateway"
 
 # Tests run inside a transaction; tell double_entry so its own locking transaction is allowed to nest in it.
 DoubleEntry::Locking.configuration.running_inside_transactional_fixtures = true

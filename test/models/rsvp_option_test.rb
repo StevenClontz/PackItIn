@@ -36,6 +36,7 @@ class RsvpOptionTest < ActiveSupport::TestCase
   test "deleting an option keeps the responses but clears their choice" do
     rsvp = rsvps(:jones_bear_weekend_trip)
     assert_equal rsvp_options(:day_trip), rsvp.rsvp_option
+    events(:weekend_trip).rsvp_options.create!(name: "Sunday only") # so a choice remains to be made
 
     assert_no_difference "Rsvp.count" do
       rsvp_options(:day_trip).destroy!

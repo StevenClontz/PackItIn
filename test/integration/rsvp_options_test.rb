@@ -152,6 +152,7 @@ class RsvpOptionsTest < ActionDispatch::IntegrationTest
   end
 
   test "admin deletes an option, keeping the responses that chose it" do
+    events(:weekend_trip).rsvp_options.create!(name: "Sunday only") # so a choice remains to be made
     sign_in_as "adminfamily"
 
     assert_difference "RsvpOption.count", -1 do
@@ -167,6 +168,15 @@ class RsvpOptionsTest < ActionDispatch::IntegrationTest
     rsvp = rsvps(:jones_bear_weekend_trip).reload
     assert_equal "attending", rsvp.status
     assert_nil rsvp.rsvp_option
+  end
+
+  test "deleting all but one option gives the responses the one left" do
+    sign_in_as "adminfamily"
+
+    delete event_rsvp_option_path(events(:weekend_trip), rsvp_options(:day_trip))
+    follow_redirect!
+    assert_match "Option deleted. 1 response now has Full weekend, the only option left.", response.body
+    assert_equal rsvp_options(:full_weekend), rsvps(:jones_bear_weekend_trip).reload.rsvp_option
   end
 
   test "deleting an option nobody chose doesn't mention responses" do

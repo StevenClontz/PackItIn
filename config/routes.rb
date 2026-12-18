@@ -36,6 +36,8 @@ Rails.application.routes.draw do
       resources :volunteer_signups, only: %i[create update destroy]
     end
   end
+  # Card payments through Stripe Checkout: Scout Account reloads and event payments (OnlinePayment).
+  resources :online_payments, only: %i[new create show]
   resource :dens, only: :show
   # Every upcoming event that still needs volunteers, with sign-up forms inline.
   get "volunteer", to: "volunteers#index", as: :volunteer

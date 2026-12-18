@@ -5,7 +5,12 @@ class Family < ApplicationRecord
 
   include HasLedgerAccount
 
+  # A Stripe customer (Pay gem) for paying through Stripe; see OnlinePayment.
+  pay_customer default_payment_processor: :stripe
+
   has_many :people, dependent: :destroy
+  # Completed ones credited the Scout Account, so HasLedgerAccount already blocks deleting the family.
+  has_many :online_payments, dependent: :destroy
 
   # Not a DB column: the sign-in form's identifier field, which accepts a username or a person's
   # email/phone number (see .find_for_database_authentication and config.authentication_keys).
@@ -89,6 +94,11 @@ class Family < ApplicationRecord
   # Where the family's mail goes: its adults' email addresses. Youth emails never get account mail.
   def email_addresses
     people.select { |person| person.adult? && person.email.present? }.map(&:email)
+  end
+
+  # Stripe's receipt address for the family's Stripe customer (Pay calls this); families have no email of their own.
+  def email
+    email_addresses.first
   end
 
   # The adults who get pack announcements and reminders (see Person.notifiable).

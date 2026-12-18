@@ -301,6 +301,24 @@ class RsvpsTest < ActionDispatch::IntegrationTest
     assert_select "select", count: 0
   end
 
+  test "an event with one option shows it instead of asking, and RSVPs take it" do
+    trip = events(:weekend_trip)
+    rsvp_options(:day_trip).destroy!
+    sign_in_as "examplefamily"
+
+    get event_path(trip)
+    assert_select "select[name$='[rsvp_option_id]']", count: 0
+    assert_select "span", text: "Option: Full weekend ($60.00)"
+    assert_select "span", text: "Option: Full weekend ($30.00)" # Lily's youth price
+
+    rsvp_to trip, people(:smith_dad) => "attending", people(:smith_lion) => "not_attending"
+    assert_redirected_to event_path(trip)
+    follow_redirect!
+    assert_match "RSVPs saved.", response.body
+    assert_equal rsvp_options(:full_weekend), Rsvp.find_by!(event: trip, person: people(:smith_dad)).rsvp_option
+    assert_select "#costs li", text: /Sam Smith.*Full weekend\s*\$60\.00/m
+  end
+
   test "the form pre-selects the current answer and option" do
     Rsvp.create!(event: events(:weekend_trip), person: people(:smith_dad), status: "maybe", rsvp_option: rsvp_options(:full_weekend))
     sign_in_as "examplefamily"
@@ -405,6 +423,7 @@ class RsvpsTest < ActionDispatch::IntegrationTest
   end
 
   test "a response whose option was deleted reads as needing a choice" do
+    events(:weekend_trip).rsvp_options.create!(name: "Sunday only") # so a choice remains to be made
     rsvp = Rsvp.create!(event: events(:weekend_trip), person: people(:smith_dad), status: "attending", rsvp_option: rsvp_options(:full_weekend))
     rsvp_options(:full_weekend).destroy!
     assert_nil rsvp.reload.rsvp_option

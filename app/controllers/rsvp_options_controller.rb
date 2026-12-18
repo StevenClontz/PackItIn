@@ -40,7 +40,11 @@ class RsvpOptionsController < ApplicationController
     @rsvp_option.destroy!
 
     notice = "Option deleted."
-    notice += " #{helpers.pluralize(affected, 'response')} will need a new choice." if affected.positive?
+    if affected.positive?
+      remaining = @event.sole_rsvp_option
+      notice += remaining ? " #{helpers.pluralize(affected, 'response')} now #{affected == 1 ? 'has' : 'have'} #{remaining.name}, the only option left." :
+                            " #{helpers.pluralize(affected, 'response')} will need a new choice."
+    end
     redirect_to @event, notice: notice, status: :see_other
   end
 

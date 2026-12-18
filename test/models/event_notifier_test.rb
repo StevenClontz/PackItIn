@@ -79,7 +79,8 @@ class EventNotifierTest < ActiveSupport::TestCase
     # Once paid, nothing is owed.
     ActionMailer::Base.deliveries.clear
     event.update_column(:payment_reminder_sent_at, nil)
-    EventPayment.new(event:, family: families(:two)).pay(expected_cents: 2500)
+    transact from: :outside, to: families(:two), dollars: 25
+    assert_equal :paid, EventPayment.new(event:, family: families(:two)).pay(expected_cents: 2500)
     EventNotifier.send_reminders(now: event.starts_at - 1.day)
     assert_not_includes recipients, "tom@example.com"
   end

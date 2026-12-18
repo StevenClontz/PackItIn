@@ -5,7 +5,14 @@ class Rsvp < ApplicationRecord
 
   enum :status, { attending: 0, maybe: 1, not_attending: 2 }, validate: true, scopes: false
 
-  before_validation { self.rsvp_option = nil if not_attending? }
+  # Not attending takes no option; attending or maybe on an event with just one option takes that one, unasked.
+  before_validation do
+    if not_attending?
+      self.rsvp_option = nil
+    elsif status.present? && rsvp_option.nil?
+      self.rsvp_option = event&.sole_rsvp_option
+    end
+  end
 
   validates :status, presence: true
   validates :person_id, uniqueness: { scope: :event_id }

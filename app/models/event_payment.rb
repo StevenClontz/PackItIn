@@ -2,7 +2,8 @@
 # Scout Account into the event's account.
 #
 # Only attending people whose option has a cost are charged. Paying is blocked until every person in the
-# family is marked attending or not attending. What is owed is the total cost minus what the family has
+# family is marked attending or not attending, and a Scout Account can't pay more than it holds (a family short of
+# funds can pay the rest through Stripe; see OnlinePayment). What is owed is the total cost minus what the family has
 # already paid this event: the net of every ledger line between the family's account and the event's
 # (payments, refunds and corrections alike), so an RSVP change after paying just changes the next amount.
 class EventPayment
@@ -47,6 +48,12 @@ class EventPayment
     total - paid
   end
 
+  # Whether the family has paid anything toward the event (net of refunds). Once it has, only admins can change
+  # its RSVPs (see Ability), so what was paid for stays what was chosen.
+  def paid?
+    paid.positive?
+  end
+
   # The people who still need an answer of attending or not attending.
   def blockers
     people.filter_map do |person|
@@ -70,9 +77,14 @@ class EventPayment
     outstanding.negative?
   end
 
+  # Whether the Scout Account holds enough to pay what is owed.
+  def covered?
+    family.balance >= outstanding
+  end
+
   # Pays the outstanding amount, but only if it is still exactly `expected_cents` (what the family was
-  # shown), so a stale page or a double click can't pay twice. Returns :paid, :not_ready, :nothing_due or
-  # :amount_changed. Everything is recomputed with both accounts locked.
+  # shown), so a stale page or a double click can't pay twice. Returns :paid, :not_ready, :nothing_due,
+  # :amount_changed or :insufficient_funds. Everything is recomputed with both accounts locked.
   def pay(expected_cents:)
     result = nil
     DoubleEntry.lock_accounts(family.ledger_account, event.ledger_account) do
@@ -81,7 +93,35 @@ class EventPayment
     result
   end
 
+  # After a Stripe payment credited the Scout Account (OnlinePayment): pays what is outstanding now, up to `limit`
+  # (what the family set out to pay; their RSVPs may have changed meanwhile) and never more than the Scout Account
+  # holds. Returns the Money paid, possibly zero.
+  # `detail` is recorded on the ledger lines, so the payment can be found again (OnlinePayment#reverse_failed).
+  def pay_up_to(limit, detail: event)
+    paid_now = Money.new(0)
+    DoubleEntry.lock_accounts(family.ledger_account, event.ledger_account) do
+      reset
+      next if blockers.any?
+
+      amount = [ outstanding, limit, family.balance ].min
+      next unless amount.positive?
+
+      transfer(amount, detail: detail)
+      paid_now = amount
+    end
+    paid_now
+  end
+
   private
+
+  def reset
+    @people = @rsvps = nil
+  end
+
+  def transfer(amount, detail: event)
+    DoubleEntry.transfer(amount, from: family.ledger_account, to: event.ledger_account, code: :payment,
+                                 detail: detail, metadata: { memo: "Payment for #{event.title} RSVPs" })
+  end
 
   def attempt_payment(expected_cents)
     return :not_ready if blockers.any?
@@ -89,9 +129,9 @@ class EventPayment
     amount = outstanding
     return :nothing_due unless amount.positive?
     return :amount_changed unless amount.fractional == expected_cents
+    return :insufficient_funds unless covered?
 
-    DoubleEntry.transfer(amount, from: family.ledger_account, to: event.ledger_account, code: :payment,
-                                 detail: event, metadata: { memo: "Payment for #{event.title} RSVPs" })
+    transfer(amount)
     :paid
   end
 

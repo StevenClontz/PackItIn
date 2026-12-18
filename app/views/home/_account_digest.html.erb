@@ -16,7 +16,7 @@
           <li class="flex items-start justify-between gap-3 px-4 py-2 text-sm">
             <span class="min-w-0">
               <%= t("ledger.codes.#{line.code}") %>
-              <% if %i[transfer payment].include?(line.code) %>
+              <% if %i[transfer payment online_payment].include?(line.code) %>
                 <%= line.amount.positive? ? "from" : "to" %> <%= counterparty.call(line) %>
               <% end %>
               <span class="block text-xs text-gray-500"><%= line.created_at.strftime("%b %-d, %Y") %></span>
@@ -29,6 +29,9 @@
 
     <p class="border-t border-gray-200 px-4 py-3 text-sm">
       <%= link_to "View full statement", family_account_path(family), class: "text-scout-blue hover:underline" %>
+      <% if family == current_family && OnlinePayment.enabled? && can?(:reload, family) %>
+        · <%= link_to "Reload funds with Stripe", new_online_payment_path, class: "text-scout-blue hover:underline" %>
+      <% end %>
     </p>
   </div>
 </section>

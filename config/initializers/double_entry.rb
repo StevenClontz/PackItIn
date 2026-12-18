@@ -35,5 +35,7 @@ DoubleEntry.configure do |config|
 
     # A family paying for what its RSVPs cost (EventPayment); its own code so statements can say "Payment".
     transfers.define(from: :family, to: :event, code: :payment)
+    # Card money crediting a Scout Account from the Online Payments fund (OnlinePayment).
+    transfers.define(from: :fund, to: :family, code: :online_payment)
   end
 end

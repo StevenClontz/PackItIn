@@ -7,6 +7,19 @@ fi
 
 # Default to port 3000 if not specified
 export PORT="${PORT:-3000}"
+# Foreman gives each process its own PORT, so bin/stripe-listen learns the web server's here.
+export WEB_PORT="$PORT"
+
+# Webhooks forwarded by `stripe listen` (bin/stripe-listen) are signed with the Stripe CLI's own secret, not a
+# Dashboard endpoint's, so the web process gets that one. `foreman run` loads .env, for STRIPE_PRIVATE_KEY.
+# (Foreman gives .env precedence, so leave STRIPE_SIGNING_SECRET out of .env in development.)
+if command -v stripe >/dev/null 2>&1; then
+  # Time-limited where `timeout` exists, so a slow or stuck Stripe CLI can't hold up the server.
+  limit=""
+  command -v timeout >/dev/null 2>&1 && limit="timeout --foreground 15"
+  secret="$($limit foreman run bin/stripe-listen secret < /dev/null 2>/dev/null)"
+  [ -n "$secret" ] && export STRIPE_SIGNING_SECRET="$secret"
+fi
 
 # Let the debug gem allow remote connections,
 # but avoid loading until `debugger` is called

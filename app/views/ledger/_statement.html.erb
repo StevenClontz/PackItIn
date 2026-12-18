@@ -27,7 +27,7 @@
             </td>
             <td class="px-4 py-2">
               <%= t("ledger.codes.#{line.code}") %>
-              <% if %i[transfer payment].include?(line.code) %>
+              <% if %i[transfer payment online_payment].include?(line.code) %>
                 <%= line.amount.positive? ? "from" : "to" %> <%= counterparty.call(line) %>
               <% end %>
               <% if memo.present? %>

@@ -87,3 +87,6 @@ gem "icalendar", "~> 2.10"
 gem "csv", "~> 3.3"
 
 gem "resend", "~> 1.23"
+
+gem "pay", "~> 13.8"
+gem "stripe", "~> 21.0"

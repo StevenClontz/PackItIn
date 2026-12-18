@@ -27,6 +27,23 @@ FileUtils.chdir APP_ROOT do
     puts "apt-get not found; skipping (install sqlite3, libvips, and libyaml manually)"
   end
 
+  # bin/dev forwards Stripe webhooks to the local server with `stripe listen` (bin/stripe-listen).
+  puts "\n== Installing the Stripe CLI =="
+  if system("command -v stripe > /dev/null")
+    puts "Stripe CLI already installed"
+  elsif system("command -v apt-get > /dev/null")
+    # Stripe's apt repository: https://docs.stripe.com/stripe-cli
+    system! "curl -fsSL https://packages.stripe.dev/api/security/keypair/stripe-cli-gpg/public | gpg --dearmor | sudo tee /usr/share/keyrings/stripe.gpg > /dev/null"
+    system! "echo 'deb [signed-by=/usr/share/keyrings/stripe.gpg] https://packages.stripe.dev/stripe-cli-debian-local stable main' | sudo tee /etc/apt/sources.list.d/stripe.list > /dev/null"
+    system! "sudo apt-get update"
+    system! "sudo apt-get install -y stripe"
+  elsif system("command -v brew > /dev/null")
+    system! "brew install stripe/stripe-cli/stripe"
+  else
+    puts "Install the Stripe CLI manually: https://docs.stripe.com/stripe-cli"
+  end
+  puts "Then run `stripe login` once (or set STRIPE_PRIVATE_KEY in .env) so bin/dev can forward webhooks." unless system("stripe config --list 2>/dev/null | grep -q test_mode_api_key")
+
   puts "\n== Installing dependencies =="
   system("bundle check") || system!("bundle install")
 

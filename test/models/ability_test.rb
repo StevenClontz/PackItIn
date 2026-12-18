@@ -149,6 +149,20 @@ class AbilityTest < ActiveSupport::TestCase
     end
   end
 
+  test "a family can't change its RSVPs for an event it has paid toward, but an admin can" do
+    rsvp = Rsvp.new(event: events(:weekend_trip), person: people(:smith_dad))
+    assert Ability.new(families(:one)).can?(:update, rsvp)
+
+    transact from: families(:one), to: events(:weekend_trip), dollars: 10
+    assert Ability.new(families(:one)).cannot?(:update, rsvp)
+    assert Ability.new(families(:one)).cannot?(:create, rsvp)
+    assert Ability.new(families(:two)).can?(:create, Rsvp.new(event: events(:weekend_trip), person: people(:jones_bear))), "only the family that paid"
+    assert Ability.new(families(:admin)).can?(:update, rsvp)
+
+    transact from: events(:weekend_trip), to: families(:one), dollars: 10
+    assert Ability.new(families(:one)).can?(:update, rsvp), "unlocked by a full refund"
+  end
+
   test "admin family can manage events and every RSVP, even after the deadline" do
     ability = Ability.new(families(:admin))
     assert ability.can?(:manage, Event)

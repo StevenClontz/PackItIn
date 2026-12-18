@@ -11,7 +11,7 @@ class LedgerEntry
   TENDER_TYPES = [ "Cash", "Check", "Credit Card", "Stripe", "TroopTrack Deposit" ].freeze
 
   # The code of the transfer that undoes one with this code (see config/initializers/double_entry.rb).
-  REVERSE_CODES = { deposit: :withdrawal, withdrawal: :deposit, transfer: :transfer, payment: :transfer }.freeze
+  REVERSE_CODES = { deposit: :withdrawal, withdrawal: :deposit, transfer: :transfer, payment: :transfer, online_payment: :transfer }.freeze
 
   attr_reader :credit, :debit, :replacement
   attr_accessor :date, :amount, *DETAILS
@@ -157,7 +157,8 @@ class LedgerEntry
   end
 
   # Records a reversing transfer and marks this entry voided. Returns false (with errors) if it can't be.
-  def void(admin:)
+  # `note` (e.g. why it was voided) goes into the reversing entry's memo.
+  def void(admin:, note: nil)
     errors.clear
     errors.add(:base, "This transaction is already voided") if voided?
     errors.add(:base, "This transaction is a void and can't be voided") if reversal?
@@ -165,7 +166,7 @@ class LedgerEntry
     archived.each { |fund| errors.add(:base, "#{fund.display_name} is archived: unarchive the fund first") }
     return false if errors.any?
 
-    lock { void_in_lock(admin: admin) }
+    lock { void_in_lock(admin: admin, note: note) }
     true
   end
 

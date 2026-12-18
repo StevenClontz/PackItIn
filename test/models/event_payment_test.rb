@@ -117,12 +117,13 @@ class EventPaymentTest < ActiveSupport::TestCase
 
   test "paying moves exactly what is owed from the Scout Account to the event's account" do
     everyone_attends
+    transact from: :outside, to: families(:one), dollars: 85
 
     assert_difference "DoubleEntry::Line.count", 2 do
       assert_equal :paid, payment_for.pay(expected_cents: 85_00)
     end
 
-    assert_equal Money.new(-85_00), families(:one).balance
+    assert_equal Money.new(0), families(:one).balance
     assert_equal Money.new(85_00), trip.balance
     line = families(:one).ledger_lines.first
     assert_equal :payment, line.code
@@ -137,6 +138,7 @@ class EventPaymentTest < ActiveSupport::TestCase
 
   test "a second payment finds nothing due" do
     everyone_attends
+    transact from: :outside, to: families(:one), dollars: 85
     payment_for.pay(expected_cents: 85_00)
 
     assert_no_difference "DoubleEntry::Line.count" do
@@ -173,17 +175,36 @@ class EventPaymentTest < ActiveSupport::TestCase
     end
   end
 
-  test "a family may pay more than its Scout Account holds" do
+  test "a family can't pay more than its Scout Account holds" do
     everyone_attends
-    transact from: :outside, to: families(:one), dollars: 10
+    transact from: :outside, to: families(:one), dollars: 84.99
+    assert_not payment_for.covered?
 
+    assert_no_difference "DoubleEntry::Line.count" do
+      assert_equal :insufficient_funds, payment_for.pay(expected_cents: 85_00)
+    end
+    assert_equal Money.new(84_99), families(:one).balance
+
+    transact from: :outside, to: families(:one), dollars: 0.01
+    assert payment_for.covered?
     assert_equal :paid, payment_for.pay(expected_cents: 85_00)
-    assert_equal Money.new(-75_00), families(:one).balance
+    assert_equal Money.new(0), families(:one).balance
+  end
+
+  test "paying after a Stripe credit never takes more than the Scout Account holds" do
+    everyone_attends
+    transact from: :outside, to: families(:one), dollars: 50
+
+    assert_equal Money.new(50_00), payment_for.pay_up_to(Money.new(85_00))
+    assert_equal Money.new(0), families(:one).balance
+    assert_equal Money.new(35_00), payment_for.outstanding
+    assert_equal Money.new(0), payment_for.pay_up_to(Money.new(35_00))
   end
 
   test "changing an RSVP after paying changes only what is still owed" do
     answer people(:smith_dad), "attending", rsvp_options(:full_weekend)
     answer people(:smith_lion), "not_attending"
+    transact from: :outside, to: families(:one), dollars: 85
     payment_for.pay(expected_cents: 60_00)
 
     Rsvp.find_by!(person: people(:smith_lion), event: trip).update!(status: "attending", rsvp_option: rsvp_options(:day_trip))
@@ -196,6 +217,7 @@ class EventPaymentTest < ActiveSupport::TestCase
   test "dropping out after paying leaves an overpayment that can't be paid" do
     answer people(:smith_dad), "attending", rsvp_options(:full_weekend)
     answer people(:smith_lion), "not_attending"
+    transact from: :outside, to: families(:one), dollars: 60
     payment_for.pay(expected_cents: 60_00)
 
     Rsvp.find_by!(person: people(:smith_dad), event: trip).update!(status: "not_attending")
@@ -209,6 +231,7 @@ class EventPaymentTest < ActiveSupport::TestCase
   test "an admin refund makes the amount owed again" do
     answer people(:smith_dad), "attending", rsvp_options(:full_weekend)
     answer people(:smith_lion), "not_attending"
+    transact from: :outside, to: families(:one), dollars: 60
     payment_for.pay(expected_cents: 60_00)
 
     transact from: trip, to: families(:one), dollars: 60, memo: "refund"
@@ -218,11 +241,12 @@ class EventPaymentTest < ActiveSupport::TestCase
 
   test "families pay independently" do
     everyone_attends
+    transact from: :outside, to: families(:two), dollars: 25
 
     assert_equal :paid, payment_for(families(:two)).pay(expected_cents: 25_00)
     assert_equal Money.new(0), payment_for.paid
     assert_equal Money.new(85_00), payment_for.outstanding
-    assert_equal Money.new(-25_00), families(:two).balance
+    assert_equal Money.new(0), families(:two).balance
   end
 
   # --- youth pricing ---
@@ -239,9 +263,10 @@ class EventPaymentTest < ActiveSupport::TestCase
   test "paying charges the mixed total" do
     answer people(:smith_dad), "attending", rsvp_options(:full_weekend)
     answer people(:smith_lion), "attending", rsvp_options(:full_weekend)
+    transact from: :outside, to: families(:one), dollars: 90
 
     assert_equal :paid, payment_for.pay(expected_cents: 90_00)
-    assert_equal Money.new(-90_00), families(:one).balance
+    assert_equal Money.new(0), families(:one).balance
     assert_equal Money.new(90_00), trip.balance
   end
 

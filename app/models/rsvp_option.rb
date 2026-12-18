@@ -10,6 +10,10 @@ class RsvpOption < ApplicationRecord
   # Responses keep their answer when an option is deleted; they just lose the choice and need a new one.
   has_many :rsvps, dependent: :nullify
 
+  # With one option left (or the first one added), attending and maybe RSVPs take it without choosing.
+  after_create { event.assign_sole_rsvp_option }
+  after_destroy { event.assign_sole_rsvp_option }
+
   cents_attribute :cost
   cents_attribute :youth_cost
 

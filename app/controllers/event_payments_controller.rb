@@ -12,6 +12,7 @@ class EventPaymentsController < ApplicationController
     when :paid then redirect_to @event, notice: "Paid #{Money.new(expected).format} for #{@event.title}.", status: :see_other
     when :not_ready then redirect_to @event, alert: "Mark everyone attending or not attending before paying.", status: :see_other
     when :nothing_due then redirect_to @event, alert: "There is nothing to pay for #{@event.title}.", status: :see_other
+    when :insufficient_funds then redirect_to @event, alert: "Our Scout Account doesn't hold enough to pay #{Money.new(expected).format}.", status: :see_other
     else redirect_to @event, alert: "The amount due changed. Please review it and try again.", status: :see_other
     end
   end

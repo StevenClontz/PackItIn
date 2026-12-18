@@ -1,0 +1,28 @@
+<% input_class = "block w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:border-scout-blue focus:outline-none focus:ring-2 focus:ring-scout-blue/30" %>
+<div class="mx-auto w-full max-w-2xl">
+  <h2 class="mb-2 text-2xl font-bold">Reload funds with Stripe</h2>
+  <p class="mb-6 text-sm text-gray-500">Our Scout Account balance is <%= money(current_family.balance) %>.</p>
+
+  <%= form_with(url: online_payments_path, data: { turbo: false, controller: "card-fee", card_fee_rate_value: OnlinePayment::FEE_RATE, card_fee_min_fee_cents_value: OnlinePayment::MIN_FEE.cents }) do |f| %>
+    <%= render "devise/shared/error_messages", resource: @online_payment %>
+
+    <div class="mb-4">
+      <%= f.label :amount, "Amount to add (dollars)", class: "mb-1 block font-medium" %>
+      <%= f.text_field :amount, value: @amount, inputmode: "decimal", placeholder: "25.00", autocomplete: "off", autofocus: true, class: input_class,
+                           data: { card_fee_target: "amount", action: "input->card-fee#update" } %>
+    </div>
+
+    <p class="mb-2 text-sm text-gray-700">
+      Card payments add a processing fee of <%= OnlinePayment::FEE_RATE %>% or <%= money(OnlinePayment::MIN_FEE) %>, whichever is greater.
+    </p>
+    <p class="mb-4 text-sm text-gray-700" data-card-fee-target="summary" aria-live="polite" hidden>
+      Processing fee: <strong data-card-fee-target="fee"></strong> · Total charged: <strong data-card-fee-target="total"></strong>
+    </p>
+
+    <%= render "online_payments/email_field", selected: @email %>
+
+    <%= f.submit "Continue to Stripe", class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
+  <% end %>
+
+  <p class="mt-6 text-sm"><%= link_to "Back to our Scout Account", family_account_path(current_family), class: "text-scout-blue hover:underline" %></p>
+</div>

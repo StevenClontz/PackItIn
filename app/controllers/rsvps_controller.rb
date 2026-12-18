@@ -35,7 +35,11 @@ class RsvpsController < ApplicationController
   # Not even admins can RSVP to an event that has no date yet.
   def require_open_rsvps
     return redirect_to(@event, alert: "This event isn't scheduled yet, so it can't take RSVPs.", status: :see_other) unless @event.scheduled?
-    return if current_family.admin? || @event.rsvp_open?
+    return if current_family.admin?
+    if EventPayment.new(event: @event, family: current_family).paid?
+      return redirect_to(@event, alert: "We've paid for #{@event.title}, so our RSVPs can't be changed. Ask a pack administrator.", status: :see_other)
+    end
+    return if @event.rsvp_open?
     return redirect_to(@event, alert: "RSVPs for this event aren't open yet.", status: :see_other) unless @event.rsvp_ready?
 
     redirect_to @event, alert: "RSVPs for this event closed #{helpers.format_event_time(@event.rsvp_closes_at)}. Ask an admin to change your response.", status: :see_other
