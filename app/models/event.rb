@@ -35,6 +35,15 @@ class Event < ApplicationRecord
   # Featured events get a full card in listings (home page, upcoming events); the rest a single line.
   scope :featured, -> { where(featured: true) }
   scope :not_featured, -> { where(featured: false) }
+  # Events that families can still volunteer for (upcoming or unscheduled; see #volunteering_open?)...
+  scope :open_for_volunteering, -> { where(ends_at: Time.current..).or(where(starts_at: nil)) }
+  # ...and those with at least one volunteer request with an open spot.
+  scope :needing_volunteers, -> { where(id: VolunteerRequest.needing_volunteers.select(:event_id)) }
+
+  # The menu badge: upcoming events starting within `window` that still need volunteers.
+  def self.needing_volunteers_soon_count(window = 1.month)
+    upcoming.needing_volunteers.where(starts_at: ..window.from_now).count
+  end
 
   # An event without times is listed but can't take RSVPs, from families or admins, until it has them.
   def scheduled?

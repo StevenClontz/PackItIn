@@ -61,4 +61,19 @@ class VolunteerRequestTest < ActiveSupport::TestCase
       volunteer_requests(:snacks).destroy
     end
   end
+
+  test "a request needs volunteers while it has an open spot, in Ruby and in SQL" do
+    snacks = volunteer_requests(:snacks) # 1 of 2
+    setup = volunteer_requests(:setup) # unlimited, 1 signed up
+    empty_unlimited = events(:campout).volunteer_requests.create!(name: "Cook")
+
+    assert snacks.needs_volunteers?
+    assert_not setup.needs_volunteers?, "an unlimited request is covered once someone signs up"
+    assert empty_unlimited.needs_volunteers?
+    assert_equal [ snacks, empty_unlimited ].sort_by(&:id), VolunteerRequest.needing_volunteers.order(:id).to_a
+
+    snacks.volunteer_signups.create!(person: people(:jones_dad))
+    assert_not snacks.reload.needs_volunteers?
+    assert_not_includes VolunteerRequest.needing_volunteers, snacks
+  end
 end

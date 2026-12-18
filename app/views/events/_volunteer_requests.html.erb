@@ -1,8 +1,13 @@
-<%# Volunteer requests for an event, with sign-up controls for signed-in families. %>
+<%# Volunteer requests for an event, with sign-up controls for signed-in families. Also used on the Volunteers
+    needed page, with heading: false, show_add_link: false and return_to: "volunteers" (where the forms lead back to). %>
+<% heading = local_assigns.fetch(:heading, "Volunteers needed") %>
+<% return_to = local_assigns[:return_to] %>
 <% input_class = "rounded-md border border-gray-300 bg-white px-2 py-1" %>
 <% signups_open = family_signed_in? && (current_family.admin? || event.volunteering_open?) %>
-<div id="volunteer_requests" class="mb-6">
-  <h3 class="mb-2 text-lg font-semibold">Volunteers needed</h3>
+<div id="<%= dom_id(event, :volunteer_requests) %>" class="volunteer-requests mb-6">
+  <% if heading %>
+    <h3 class="mb-2 text-lg font-semibold"><%= heading %></h3>
+  <% end %>
   <% if volunteer_requests.empty? %>
     <p class="mb-2 text-sm text-gray-500">No volunteer requests yet.</p>
   <% else %>
@@ -52,13 +57,14 @@
                       <details>
                         <summary class="cursor-pointer text-scout-blue hover:underline"><%= signup.notes.present? ? "Edit note" : "Add note" %></summary>
                         <%= form_with(model: signup, url: event_volunteer_request_volunteer_signup_path(event, request, signup), method: :patch, class: "mt-1 flex flex-wrap items-center gap-2") do |f| %>
+                          <%= hidden_field_tag :return_to, return_to if return_to %>
                           <%= f.label :notes, "Note for #{person.preferred_first_name}", class: "sr-only", for: "#{dom_id(signup)}_notes" %>
                           <%= f.text_field :notes, id: "#{dom_id(signup)}_notes", placeholder: "Anything the organizer should know", class: input_class %>
                           <%= f.submit "Save note", class: "text-scout-blue hover:underline cursor-pointer" %>
                         <% end %>
                       </details>
                       <% if can? :destroy, signup %>
-                        <%= button_to "Withdraw", event_volunteer_request_volunteer_signup_path(event, request, signup), method: :delete, data: { turbo_confirm: "Withdraw #{person.full_name} from #{request.name}?" }, class: "text-red-600 hover:underline cursor-pointer" %>
+                        <%= button_to "Withdraw", event_volunteer_request_volunteer_signup_path(event, request, signup), method: :delete, params: { return_to: return_to }.compact, data: { turbo_confirm: "Withdraw #{person.full_name} from #{request.name}?" }, class: "text-red-600 hover:underline cursor-pointer" %>
                       <% end %>
                     </span>
                   <% end %>
@@ -72,6 +78,7 @@
             <% available = volunteer_candidates.reject { |person| signed_up.include?(person.id) } %>
             <% if available.any? %>
               <%= form_with(model: VolunteerSignup.new, url: event_volunteer_request_volunteer_signups_path(event, request), class: "mt-2 flex flex-wrap items-center gap-2 text-sm") do |f| %>
+                <%= hidden_field_tag :return_to, return_to if return_to %>
                 <%= f.label :person_id, "Volunteer for #{request.name}", class: "sr-only", for: "#{dom_id(request)}_person_id" %>
                 <%= f.select :person_id, available.map { |person| [ person.full_name, person.id ] }, {}, id: "#{dom_id(request)}_person_id", class: input_class %>
                 <%= f.label :notes, "Note", class: "sr-only", for: "#{dom_id(request)}_notes" %>
@@ -84,7 +91,7 @@
       <% end %>
     </ul>
   <% end %>
-  <% if can? :create, VolunteerRequest %>
+  <% if local_assigns.fetch(:show_add_link, true) && can?(:create, VolunteerRequest) %>
     <p class="text-sm"><%= link_to "Add volunteer request", new_event_volunteer_request_path(event), class: "text-scout-blue hover:underline" %></p>
   <% end %>
 </div>

@@ -1,5 +1,15 @@
 <% link_class = "font-medium text-white/90 hover:text-scout-yellow" %>
 <%= link_to "Events", events_path, class: link_class %>
+<% needs = volunteer_needs_count %>
+<%= link_to volunteer_path, class: "#{link_class} inline-flex items-center gap-1.5" do %>
+  Volunteers
+  <% if needs.positive? %>
+    <span class="volunteer-badge rounded-full bg-scout-yellow px-1.5 text-xs font-bold leading-5 text-scout-blue" title="Events needing volunteers in the next month">
+      <span aria-hidden="true"><%= needs %></span>
+      <span class="sr-only"><%= pluralize(needs, "event") %> <%= needs == 1 ? "needs" : "need" %> volunteers in the next month</span>
+    </span>
+  <% end %>
+<% end %>
 <% if family_signed_in? %>
   <% if current_family.admin? %>
     <%= link_to "Families", families_path, class: link_class %>

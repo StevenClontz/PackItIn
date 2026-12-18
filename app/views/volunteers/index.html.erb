@@ -1,0 +1,28 @@
+<div class="mx-auto w-full max-w-5xl">
+  <h2 class="mb-1 text-2xl font-bold">Volunteers needed</h2>
+  <p class="mb-6 text-gray-700">
+    Events coming up that still need help.
+    <% if family_signed_in? %>
+      Sign up any of your family's active members.
+    <% else %>
+      <%= link_to "Log in", new_family_session_path, class: "text-scout-blue hover:underline" %> to volunteer.
+    <% end %>
+  </p>
+
+  <% if @events.empty? %>
+    <p class="rounded-md border border-gray-200 bg-white px-4 py-6 text-center text-gray-700">No volunteers needed right now. Thanks for helping out!</p>
+  <% else %>
+    <% @events.each do |event| %>
+      <section id="<%= dom_id(event) %>" class="mb-8">
+        <h3 class="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-lg font-semibold">
+          <%= link_to event.title, event_path(event), class: "text-scout-blue hover:underline" %>
+          <span class="text-sm font-normal text-gray-500"><%= short_event_time(event) %></span>
+          <%= render "events/badges", event: event %>
+        </h3>
+        <%= render "events/volunteer_requests", event: event, volunteer_requests: event.volunteer_requests.to_a,
+                   volunteer_candidates: @candidates_by_event&.fetch(event.id, []) || [],
+                   heading: false, show_add_link: false, return_to: "volunteers" %>
+      </section>
+    <% end %>
+  <% end %>
+</div>

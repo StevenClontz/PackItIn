@@ -345,4 +345,19 @@ class EventTest < ActiveSupport::TestCase
       first.destroy!
     end
   end
+
+  # --- volunteers needed ---
+
+  test "events needing volunteers, and the badge count for the next month" do
+    assert_equal [ events(:weekend_trip) ], Event.needing_volunteers.to_a
+    assert_equal 0, Event.needing_volunteers_soon_count, "the weekend trip is five weeks out"
+    assert_equal 1, Event.needing_volunteers_soon_count(6.weeks)
+
+    events(:pack_meeting).volunteer_requests.create!(name: "Greeters")
+    events(:past_hike).volunteer_requests.create!(name: "Trail sweep")
+    events(:unscheduled_campout).volunteer_requests.create!(name: "Find a campsite")
+    assert_equal 1, Event.needing_volunteers_soon_count, "not past or unscheduled events"
+    assert_equal [ events(:pack_meeting), events(:weekend_trip), events(:unscheduled_campout) ].sort_by(&:id),
+                 Event.open_for_volunteering.needing_volunteers.order(:id).to_a
+  end
 end

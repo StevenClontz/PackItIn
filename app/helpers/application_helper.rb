@@ -1,4 +1,10 @@
 module ApplicationHelper
+  # The menu's Volunteers badge: upcoming events in the next month that still need volunteers. Memoized, since
+  # the menu renders twice (desktop and mobile).
+  def volunteer_needs_count
+    @volunteer_needs_count ||= Event.needing_volunteers_soon_count
+  end
+
   # A Money amount, e.g. $12.50, with negatives (money owed) in red.
   def money(amount)
     # Money formats a negative as "$-5.00"; write it the usual way, "-$5.00".

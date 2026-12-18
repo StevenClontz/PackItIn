@@ -37,6 +37,8 @@ Rails.application.routes.draw do
     end
   end
   resource :dens, only: :show
+  # Every upcoming event that still needs volunteers, with sign-up forms inline.
+  get "volunteer", to: "volunteers#index", as: :volunteer
   get "calendar.ics", to: "calendars#show", as: :calendar, format: false, defaults: { format: :ics }
   patch "people/:id/notifications", to: "notification_preferences#update", as: :person_notifications
 

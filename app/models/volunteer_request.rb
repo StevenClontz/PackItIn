@@ -9,6 +9,14 @@ class VolunteerRequest < ApplicationRecord
   validates :slots, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validate :slots_cover_existing_signups
 
+  SIGNUP_COUNT_SQL = "(SELECT COUNT(*) FROM volunteer_signups WHERE volunteer_signups.volunteer_request_id = volunteer_requests.id)"
+
+  # Requests with an open spot: limited ones with room left, and unlimited ones nobody has signed up for yet.
+  # (Matches #needs_volunteers?.)
+  scope :needing_volunteers, -> {
+    where("(volunteer_requests.slots IS NULL AND #{SIGNUP_COUNT_SQL} = 0) OR volunteer_requests.slots > #{SIGNUP_COUNT_SQL}")
+  }
+
   def unlimited?
     slots.nil?
   end
@@ -24,6 +32,11 @@ class VolunteerRequest < ApplicationRecord
 
   def full?
     !unlimited? && remaining_slots.zero?
+  end
+
+  # Whether it has an open spot (see .needing_volunteers).
+  def needs_volunteers?
+    unlimited? ? filled_count.zero? : !full?
   end
 
   # "2 of 4 spots filled", or "3 volunteers so far" when unlimited.
