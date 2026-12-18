@@ -39,8 +39,13 @@ class EventsController < ApplicationController
   end
 
   def create
-    if @event.save
-      redirect_to @event, notice: "Event created."
+    if @event.save_with_repeats
+      notice = if @event.in_series?
+        "#{helpers.pluralize(@event.event_series.events.count, 'event')} created, #{@event.event_series.summary.downcase_first}."
+      else
+        "Event created."
+      end
+      redirect_to @event, notice: notice
     else
       render :new, status: :unprocessable_content
     end
@@ -49,25 +54,48 @@ class EventsController < ApplicationController
   def edit
   end
 
+  # With apply_to=later, the changes also go to the later events in the event's series.
   def update
-    if @event.update(event_params)
+    if params[:apply_to] == "later" && @event.in_series?
+      updated = @event.update_with_later_events(event_params)
+      return render(:edit, status: :unprocessable_content) unless updated
+
+      redirect_to @event, notice: "Event and #{helpers.pluralize(updated, 'later event')} updated."
+    elsif @event.update(event_params)
       redirect_to @event, notice: "Event updated."
     else
       render :edit, status: :unprocessable_content
     end
   end
 
+  # With scope=later, also deletes the later events in the event's series.
   def destroy
-    if @event.destroy
-      redirect_to events_path, notice: "Event deleted.", status: :see_other
+    destroyed = params[:scope] == "later" ? @event.destroy_with_later_events : (@event.destroy && 1)
+    if destroyed
+      redirect_to events_path, notice: destroyed == 1 ? "Event deleted." : "#{destroyed} events deleted.", status: :see_other
     else
       redirect_to @event, alert: @event.errors.full_messages.to_sentence, status: :see_other
     end
   end
 
+  # Copies this event's ways to attend and volunteer requests to the later events in its series.
+  def copy_extras_to_series
+    return redirect_to(@event, alert: "This event isn't part of a series.", status: :see_other) unless @event.in_series?
+
+    copied = @event.event_series.copy_extras_from!(@event)
+    redirect_to @event, notice: "Copied to #{helpers.pluralize(copied, 'later event')}.", status: :see_other
+  end
+
   private
 
+  EVENT_FIELDS = %i[title description starts_at ends_at packing_list_url contact_id rsvp_ready rsvp_deadline_at adults_only program_year_id].freeze
+
   def event_params
-    params.expect(event: %i[title description starts_at ends_at packing_list_url contact_id rsvp_ready rsvp_deadline_at adults_only program_year_id])
+    params.expect(event: EVENT_FIELDS)
+  end
+
+  # Only a new event can be made to repeat (CanCanCan uses this for create).
+  def create_params
+    params.expect(event: EVENT_FIELDS + %i[repeat_every_weeks repeat_until])
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_180000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -78,6 +78,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_150000) do
     t.index ["scope", "account", "id"], name: "lines_scope_account_id_idx"
   end
 
+  create_table "event_series", force: :cascade do |t|
+    t.integer "interval_weeks", null: false
+    t.date "until_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "events", force: :cascade do |t|
     t.datetime "announced_at"
     t.datetime "created_at", null: false
@@ -94,7 +101,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_150000) do
     t.integer "contact_id"
     t.boolean "adults_only", default: false, null: false
     t.integer "program_year_id", null: false
+    t.integer "event_series_id"
     t.index ["contact_id"], name: "index_events_on_contact_id"
+    t.index ["event_series_id"], name: "index_events_on_event_series_id"
     t.index ["program_year_id"], name: "index_events_on_program_year_id"
     t.index ["starts_at"], name: "index_events_on_starts_at"
   end
@@ -227,6 +236,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_150000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "events", "event_series"
   add_foreign_key "events", "people", column: "contact_id", on_delete: :nullify
   add_foreign_key "events", "program_years"
   add_foreign_key "funds", "program_years"

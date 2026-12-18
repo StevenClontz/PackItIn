@@ -24,6 +24,9 @@ Rails.application.routes.draw do
   # Destroying a transaction voids it (see LedgerEntry#void).
   resources :ledger_transactions
   resources :events do
+    member do
+      post :copy_extras_to_series
+    end
     resource :rsvp, only: :update
     resource :payment, only: :create, controller: "event_payments"
     resource :account, only: :show

@@ -46,6 +46,11 @@ class ProgramYear < ApplicationRecord
     starts_at + 1.year
   end
 
+  # July 31 of the following year.
+  def last_day
+    (ends_at - 1.day).to_date
+  end
+
   def covers?(time)
     time.in_time_zone >= starts_at && time.in_time_zone < ends_at
   end
@@ -56,7 +61,7 @@ class ProgramYear < ApplicationRecord
 
   # "Aug 1, 2026 to Jul 31, 2027"
   def date_range
-    "#{starts_at.strftime('%b %-d, %Y')} to #{(ends_at - 1.day).strftime('%b %-d, %Y')}"
+    "#{starts_at.strftime('%b %-d, %Y')} to #{last_day.strftime('%b %-d, %Y')}"
   end
 
   def name

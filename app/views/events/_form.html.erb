@@ -32,6 +32,20 @@
     <%= f.datetime_local_field :ends_at, class: input_class %>
   </div>
 
+  <% if event.new_record? %>
+    <div class="mb-4 grid gap-4 sm:grid-cols-2">
+      <div>
+        <%= f.label :repeat_every_weeks, "Repeats", class: "mb-1 block font-medium" %>
+        <%= f.select :repeat_every_weeks, EventSeries.interval_options, { include_blank: "Does not repeat" }, class: input_class %>
+      </div>
+      <div>
+        <%= f.label :repeat_until, "Repeat until", class: "mb-1 block font-medium" %>
+        <%= f.date_field :repeat_until, class: input_class %>
+      </div>
+      <p class="text-sm text-gray-500 sm:col-span-2">Optional. Leave the date blank to repeat through the end of the program year (July 31). Each date becomes its own event, with its own RSVPs.</p>
+    </div>
+  <% end %>
+
   <div class="mb-4">
     <%= f.label :packing_list_url, "Packing list URL", class: "mb-1 block font-medium" %>
     <p class="mb-1 text-sm text-gray-500">Optional. A link to the packing list, e.g. a Google Doc.</p>
@@ -68,6 +82,21 @@
   </div>
 
   <p class="mb-4 text-sm text-gray-500">Times are in <%= Time.zone.name %>.</p>
+
+  <% if event.persisted? && event.in_series? %>
+    <fieldset class="mb-4 rounded-md border border-gray-200 bg-white p-4">
+      <legend class="px-1 font-medium">This event repeats: <%= event.event_series.summary %></legend>
+      <div class="flex items-center gap-2">
+        <%= radio_button_tag :apply_to, "this", params[:apply_to] != "later", class: "accent-scout-blue" %>
+        <%= label_tag :apply_to_this, "Only this event" %>
+      </div>
+      <div class="flex items-center gap-2">
+        <%= radio_button_tag :apply_to, "later", params[:apply_to] == "later", class: "accent-scout-blue" %>
+        <%= label_tag :apply_to_later, "This and later events in the series" %>
+      </div>
+      <p class="mt-1 text-sm text-gray-500">Later events keep their own RSVPs. Changing the start time moves each of them the same way.</p>
+    </fieldset>
+  <% end %>
 
   <%= f.submit class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
 <% end %>

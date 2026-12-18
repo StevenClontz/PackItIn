@@ -2,6 +2,18 @@
   <h2 class="mb-1 flex flex-wrap items-center gap-2 text-2xl font-bold"><%= @event.title %> <%= render "events/adults_only_badge", event: @event %></h2>
   <p class="text-gray-700"><%= event_time_range(@event) %></p>
   <p class="mb-4 text-sm text-gray-500"><%= @event.program_year.name %> program year</p>
+  <% if @event.in_series? %>
+    <% position, total = @event.series_position %>
+    <p id="series" class="-mt-3 mb-4 flex flex-wrap items-center gap-x-3 text-sm text-gray-700">
+      <span>Repeats: <%= @event.event_series.summary %> · event <%= position %> of <%= total %></span>
+      <% if (previous_event = @event.previous_in_series) %>
+        <%= link_to "← Previous", event_path(previous_event), class: "text-scout-blue hover:underline" %>
+      <% end %>
+      <% if (next_event = @event.next_in_series) %>
+        <%= link_to "Next →", event_path(next_event), class: "text-scout-blue hover:underline" %>
+      <% end %>
+    </p>
+  <% end %>
 
   <% if @event.contact || @event.packing_list_url %>
     <dl class="mb-6 grid gap-4 rounded-md border border-gray-200 bg-white p-4 sm:grid-cols-2">
@@ -219,8 +231,15 @@
         <span class="text-sm text-gray-500">Announced <%= format_event_time(@event.announced_at) %></span>
       <% end %>
     <% end %>
+    <% later = @event.in_series? ? @event.event_series.events_after(@event).count : 0 %>
+    <% if can?(:update, @event) && later.positive? && (@options.any? || @volunteer_requests.any?) %>
+      <%= button_to "Copy ways to attend and volunteer requests to later events", copy_extras_to_series_event_path(@event), class: "text-scout-blue hover:underline cursor-pointer" %>
+    <% end %>
     <% if can? :destroy, @event %>
-      <%= button_to "Delete", event_path(@event), method: :delete, data: { turbo_confirm: "Delete #{@event.title}? This also deletes its RSVPs." }, class: "text-red-600 hover:underline cursor-pointer" %>
+      <%= button_to later.positive? ? "Delete this event" : "Delete", event_path(@event), method: :delete, data: { turbo_confirm: "Delete #{@event.title}? This also deletes its RSVPs." }, class: "text-red-600 hover:underline cursor-pointer" %>
+      <% if later.positive? %>
+        <%= button_to "Delete this and later events", event_path(@event, scope: "later"), method: :delete, data: { turbo_confirm: "Delete #{@event.title} and the #{pluralize(later, 'later event')} in its series? This also deletes their RSVPs." }, class: "text-red-600 hover:underline cursor-pointer" %>
+      <% end %>
     <% end %>
   </div>
 

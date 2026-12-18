@@ -243,4 +243,106 @@ class EventTest < ActiveSupport::TestCase
     year = ProgramYear.find_or_create_by!(start_year: 2030)
     assert build_event(program_year: year, starts_at: nil, ends_at: nil, rsvp_ready: false).valid?
   end
+
+  # --- recurring ---
+
+  def repeating_event(**attrs)
+    year = ProgramYear.find_or_create_by!(start_year: 2026)
+    Event.new({ title: "Den Meeting", program_year: year, starts_at: Time.zone.local(2026, 10, 5, 18, 30),
+                ends_at: Time.zone.local(2026, 10, 5, 20), repeat_every_weeks: 1 }.merge(attrs))
+  end
+
+  test "a repeating event needs a start time and an until date within its program year" do
+    event = repeating_event(starts_at: nil, ends_at: nil)
+    assert_not event.save_with_repeats
+    assert_includes event.errors[:base], "An event needs a start time to repeat"
+
+    event = repeating_event(repeat_until: Date.new(2026, 10, 1))
+    assert_not event.save_with_repeats
+    assert_includes event.errors[:repeat_until], "must be on or after the start date"
+
+    event = repeating_event(repeat_until: Date.new(2027, 8, 1))
+    assert_not event.save_with_repeats
+    assert_includes event.errors[:repeat_until], "must be within the 2026-2027 program year (Aug 1, 2026 to Jul 31, 2027)"
+
+    event = repeating_event(repeat_every_weeks: 5)
+    assert_not event.save_with_repeats
+    assert_includes event.errors[:repeat_every_weeks], "must be every 1 to 4 weeks"
+    assert_equal 0, EventSeries.count
+  end
+
+  test "a blank until date repeats through July 31" do
+    event = repeating_event(repeat_every_weeks: 4)
+    assert event.save_with_repeats
+    assert_equal Date.new(2027, 7, 31), event.event_series.until_on
+    assert_equal Date.new(2027, 7, 12), event.event_series.events.last.starts_at.to_date, "every 4 weeks from Oct 5"
+  end
+
+  test "not repeating is a plain save" do
+    event = repeating_event(repeat_every_weeks: nil)
+    assert event.save_with_repeats
+    assert_not event.in_series?
+  end
+
+  def weekly_series(until_on: Date.new(2026, 10, 26))
+    event = repeating_event(repeat_until: until_on, rsvp_deadline_at: Time.zone.local(2026, 10, 4, 12))
+    assert event.save_with_repeats
+    event.event_series.events.to_a
+  end
+
+  test "changes to this and later events skip earlier ones and carry a time move forward" do
+    first, second, third, fourth = weekly_series
+    # Move from Monday 6:30 PM to Tuesday 7 PM.
+    updated = second.update_with_later_events(title: "Den Night", starts_at: Time.zone.local(2026, 10, 13, 19), ends_at: Time.zone.local(2026, 10, 13, 20, 30))
+    assert_equal 2, updated
+
+    assert_equal "Den Meeting", first.reload.title
+    assert_equal Time.zone.local(2026, 10, 5, 18, 30), first.starts_at
+    [ third, fourth ].each(&:reload)
+    assert_equal [ "Den Night", "Den Night" ], [ third.title, fourth.title ]
+    assert_equal [ Time.zone.local(2026, 10, 20, 19), Time.zone.local(2026, 10, 27, 19) ], [ third.starts_at, fourth.starts_at ]
+    assert_equal Time.zone.local(2026, 10, 27, 20, 30), fourth.ends_at
+    # Second's deadline (Sun noon) didn't move with its start, so later deadlines keep that same lead time.
+    assert_equal Time.zone.local(2026, 10, 25, 12), fourth.rsvp_deadline_at
+  end
+
+  test "only changed attributes carry forward, so later events keep their own edits" do
+    _first, second, third = weekly_series
+    third.update!(packing_list_url: "https://example.com/third")
+    second.update_with_later_events(title: "Den Night")
+    assert_equal "https://example.com/third", third.reload.packing_list_url
+    assert_equal "Den Night", third.title
+  end
+
+  test "changing this and later events is all or nothing" do
+    _first, second, third, fourth = weekly_series(until_on: Date.new(2027, 7, 26))
+    last = second.event_series.events.last
+    # Moving every later date a week on pushes the last one past July 31.
+    assert_not second.update_with_later_events(starts_at: second.starts_at + 1.week, ends_at: second.ends_at + 1.week)
+    assert_match(/Aug 2 event: Starts at must fall within the 2026-2027 program year/, second.errors.full_messages.to_sentence)
+    assert_equal Time.zone.local(2026, 10, 12, 18, 30), second.reload.starts_at
+    assert_equal Time.zone.local(2026, 10, 19, 18, 30), third.reload.starts_at
+    assert_equal last.starts_at, last.reload.starts_at
+    assert fourth
+  end
+
+  test "deleting this and later events, all or nothing, and the series goes when it's empty" do
+    first, second, third, fourth = weekly_series
+    transact(from: :outside, to: fourth, dollars: 10)
+    assert_no_difference "Event.count" do
+      assert_not second.destroy_with_later_events
+    end
+    assert_match "has Event Account activity", second.errors.full_messages.to_sentence
+
+    assert Event.exists?(third.id)
+
+    Event.where(id: fourth.id).update_all(event_series_id: nil) # take the one with money out of the series
+    # A fresh copy: Rails doesn't fully reset a record whose destroy was rolled back (as a new request would load it).
+    assert_equal 2, Event.find(second.id).destroy_with_later_events
+    assert_equal [ first ], first.event_series.events.reload.to_a
+
+    assert_difference "EventSeries.count", -1 do
+      first.destroy!
+    end
+  end
 end
