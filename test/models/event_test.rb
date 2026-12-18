@@ -361,6 +361,7 @@ class EventTest < ActiveSupport::TestCase
     events(:past_hike).volunteer_requests.create!(name: "Trail sweep")
     events(:unscheduled_campout).volunteer_requests.create!(name: "Find a campsite")
     assert_equal 1, Event.needing_volunteers_soon_count, "not past or unscheduled events"
+    assert_equal [ events(:pack_meeting) ], Event.needing_volunteers_soon.to_a
     assert_equal [ events(:pack_meeting), events(:weekend_trip), events(:unscheduled_campout) ].sort_by(&:id),
                  Event.open_for_volunteering.needing_volunteers.order(:id).to_a
   end

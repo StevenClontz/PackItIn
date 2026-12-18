@@ -1,0 +1,43 @@
+<%# Pops up when the Volunteers badge is showing, listing the soonest needs. Dismissal is remembered in
+    localStorage against this set of events, so it comes back when the needs change. %>
+<% events = nearest_volunteer_needs %>
+<dialog
+  id="volunteer-needs-modal"
+  class="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border-t-4 border-scout-yellow bg-white p-0 text-gray-900 shadow-xl backdrop:bg-black/40"
+  aria-labelledby="volunteer-needs-modal-title"
+  data-controller="volunteer-modal"
+  data-volunteer-modal-key-value="<%= events.map(&:id).join("-") %>"
+  data-action="cancel->volunteer-modal#dismiss turbo:before-cache@document->volunteer-modal#close"
+>
+  <div class="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4">
+    <h2 id="volunteer-needs-modal-title" class="text-lg font-bold text-scout-blue">Volunteers needed</h2>
+    <button type="button" class="-m-1 rounded-md p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-700" data-action="volunteer-modal#dismiss" aria-label="Close">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <ul class="divide-y divide-gray-100 px-5">
+    <% events.each do |event| %>
+      <li class="py-3">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+          <%= link_to event.title, event_path(event), class: "font-semibold text-scout-blue hover:underline" %>
+          <span class="text-sm text-gray-500"><%= short_event_time(event) %></span>
+        </div>
+        <ul class="mt-1 text-sm text-gray-700">
+          <% event.volunteer_requests.select(&:needs_volunteers?).each do |request| %>
+            <li><%= request.name %> <span class="text-gray-500">· <%= request.slots_summary %></span></li>
+          <% end %>
+        </ul>
+      </li>
+    <% end %>
+  </ul>
+
+  <div class="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4">
+    <button type="button" class="rounded-md px-4 py-2 font-medium text-gray-700 hover:bg-gray-100" data-action="volunteer-modal#dismiss">Dismiss</button>
+    <%= link_to volunteer_needs_count > events.size ? "See all #{volunteer_needs_count}" : "See all volunteer needs", volunteer_path,
+                class: "rounded-md bg-scout-yellow px-4 py-2 font-semibold text-scout-blue hover:bg-scout-yellow-light",
+                data: { action: "volunteer-modal#remember" } %>
+  </div>
+</dialog>

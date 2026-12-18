@@ -40,9 +40,12 @@ class Event < ApplicationRecord
   # ...and those with at least one volunteer request with an open spot.
   scope :needing_volunteers, -> { where(id: VolunteerRequest.needing_volunteers.select(:event_id)) }
 
-  # The menu badge: upcoming events starting within `window` that still need volunteers.
+  # Upcoming events starting within `window` that still need volunteers, soonest first.
+  scope :needing_volunteers_soon, ->(window = 1.month) { upcoming.needing_volunteers.where(starts_at: ..window.from_now) }
+
+  # The menu badge: how many events are needing_volunteers_soon.
   def self.needing_volunteers_soon_count(window = 1.month)
-    upcoming.needing_volunteers.where(starts_at: ..window.from_now).count
+    needing_volunteers_soon(window).count
   end
 
   # An event without times is listed but can't take RSVPs, from families or admins, until it has them.

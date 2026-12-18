@@ -5,6 +5,11 @@ module ApplicationHelper
     @volunteer_needs_count ||= Event.needing_volunteers_soon_count
   end
 
+  # The volunteer-needs modal: the soonest few of the events the badge counts.
+  def nearest_volunteer_needs(limit = 3)
+    @nearest_volunteer_needs ||= Event.needing_volunteers_soon.includes(volunteer_requests: :volunteer_signups).limit(limit).to_a
+  end
+
   # The menu's Receipts badge for admins: receipts waiting for review. Memoized like volunteer_needs_count.
   def pending_receipts_count
     @pending_receipts_count ||= Receipt.pending.count
