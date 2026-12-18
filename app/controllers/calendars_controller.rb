@@ -33,13 +33,30 @@ class CalendarsController < ApplicationController
         e.uid = "event-#{event.id}@#{request.host}"
         e.dtstamp = Icalendar::Values::DateTime.new(event.updated_at.utc, "tzid" => "UTC")
         e.last_modified = Icalendar::Values::DateTime.new(event.updated_at.utc, "tzid" => "UTC")
-        e.dtstart = Icalendar::Values::DateTime.new(event.starts_at.utc, "tzid" => "UTC")
-        e.dtend = Icalendar::Values::DateTime.new(event.ends_at.utc, "tzid" => "UTC")
         e.summary = event.title
-        e.description = [ event.description.presence, event_url(event) ].compact.join("\n\n")
         e.url = event_url(event)
+
+        if multi_day?(event)
+          # All-day across the days it covers (iCal's all-day DTEND is exclusive), with the real times in the notes.
+          e.dtstart = Icalendar::Values::Date.new(event.starts_at.to_date)
+          e.dtend = Icalendar::Values::Date.new(event.ends_at.to_date + 1)
+          e.description = "Starts #{feed_time(event.starts_at)} · Ends #{feed_time(event.ends_at)}\n\n#{event_url(event)}"
+        else
+          e.dtstart = Icalendar::Values::DateTime.new(event.starts_at.utc, "tzid" => "UTC")
+          e.dtend = Icalendar::Values::DateTime.new(event.ends_at.utc, "tzid" => "UTC")
+          e.description = event_url(event)
+        end
       end
     end
     cal
+  end
+
+  # Ends on a later day than it starts, in the pack's time zone.
+  def multi_day?(event)
+    event.ends_at.to_date > event.starts_at.to_date
+  end
+
+  def feed_time(time)
+    time.strftime("%a %b %-d, %-l:%M %p")
   end
 end
