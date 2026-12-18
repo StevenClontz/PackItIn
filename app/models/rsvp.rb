@@ -11,6 +11,7 @@ class Rsvp < ApplicationRecord
   validates :person_id, uniqueness: { scope: :event_id }
   validate :option_belongs_to_event
   validate :adult_for_adults_only_event
+  validate :event_scheduled
   validate :option_chosen_when_event_has_options
 
   # [[label, value], ...] for the status choices.
@@ -36,6 +37,10 @@ class Rsvp < ApplicationRecord
   end
 
   private
+
+  def event_scheduled
+    errors.add(:base, "#{event.title} isn't scheduled yet, so it can't take RSVPs") if event && !event.scheduled?
+  end
 
   def adult_for_adults_only_event
     errors.add(:base, "#{event.title} is for adult pack members only") if event && person && !event.open_to?(person)

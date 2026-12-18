@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -82,11 +82,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_130000) do
     t.datetime "announced_at"
     t.datetime "created_at", null: false
     t.text "description"
-    t.datetime "ends_at", null: false
+    t.datetime "ends_at"
     t.datetime "payment_reminder_sent_at"
     t.datetime "rsvp_deadline_at"
     t.datetime "rsvp_reminder_sent_at"
-    t.datetime "starts_at", null: false
+    t.datetime "starts_at"
     t.string "title", null: false
     t.datetime "updated_at", null: false
     t.boolean "rsvp_ready", default: false, null: false

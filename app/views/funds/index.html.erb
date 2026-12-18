@@ -52,7 +52,7 @@
         <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
           <span>
             <%= link_to event.title, event_account_path(event), class: "font-medium text-scout-blue hover:underline" %>
-            <span class="block text-sm text-gray-500"><%= format_event_time(event.starts_at) %></span>
+            <span class="block text-sm text-gray-500"><%= event.scheduled? ? format_event_time(event.starts_at) : "Date to be announced" %></span>
           </span>
           <strong class="text-sm"><%= money(event.balance) %></strong>
         </li>

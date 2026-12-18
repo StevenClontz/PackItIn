@@ -6,7 +6,10 @@
     <% end %>
   </div>
 
-  <% { "Upcoming" => @upcoming, "Past" => @past }.each do |heading, events| %>
+  <% sections = { "Upcoming" => @upcoming }
+     sections["Not yet scheduled"] = @unscheduled if @unscheduled.any?
+     sections["Past"] = @past %>
+  <% sections.each do |heading, events| %>
     <h3 class="mb-2 mt-6 text-lg font-semibold"><%= heading %></h3>
     <% if events.empty? %>
       <p class="text-gray-700">No <%= heading.downcase %> events.</p>

@@ -32,7 +32,9 @@ class RsvpsController < ApplicationController
   end
 
   # The Ability enforces this too; checking here first gives families a clearer message.
+  # Not even admins can RSVP to an event that has no date yet.
   def require_open_rsvps
+    return redirect_to(@event, alert: "This event isn't scheduled yet, so it can't take RSVPs.", status: :see_other) unless @event.scheduled?
     return if current_family.admin? || @event.rsvp_open?
     return redirect_to(@event, alert: "RSVPs for this event aren't open yet.", status: :see_other) unless @event.rsvp_ready?
 

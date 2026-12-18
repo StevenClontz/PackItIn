@@ -12,8 +12,10 @@ class Event < ApplicationRecord
   # The signed blob id in an ActiveStorage blob URL, e.g. /rails/active_storage/blobs/redirect/<id>/flyer.pdf
   BLOB_URL_PATTERN = %r{/rails/active_storage/blobs/(?:redirect/|proxy/)?([^/\s)]+)/}
 
-  validates :title, :starts_at, :ends_at, presence: true
+  validates :title, presence: true
+  validate :times_both_or_neither
   validate :ends_after_start
+  validate :scheduled_before_rsvps
   validate :contact_is_an_adult
   validates :packing_list_url, format: { with: %r{\Ahttps?://\S+\z}i, message: "must be a web address starting with http:// or https://" }, allow_nil: true
 
@@ -24,6 +26,8 @@ class Event < ApplicationRecord
 
   scope :upcoming, -> { where(ends_at: Time.current..).order(:starts_at) }
   scope :past, -> { where(ends_at: ...Time.current).order(starts_at: :desc) }
+  # Events with no date yet (both times blank), oldest first. `upcoming` and `past` never include them.
+  scope :unscheduled, -> { where(starts_at: nil).order(:created_at, :id) }
 
   # The pack's program year runs July through June. The latest July 1 at or before `time`.
   def self.program_year_start(time = Time.current)
@@ -37,19 +41,26 @@ class Event < ApplicationRecord
     "#{first}-#{first + 1}"
   end
 
-  # After this moment only admins can change RSVPs. Defaults to the end of the event.
+  # An event without times is listed but can't take RSVPs, from families or admins, until it has them.
+  def scheduled?
+    starts_at.present?
+  end
+
+  # After this moment only admins can change RSVPs. Defaults to the end of the event; nil while unscheduled.
   def rsvp_closes_at
-    rsvp_deadline_at || ends_at
+    rsvp_deadline_at || ends_at if scheduled?
   end
 
-  # Families can RSVP once an admin marks the event ready, until the deadline. Admins always can.
+  # Families can RSVP once the event is scheduled and an admin marks it ready, until the deadline.
+  # Admins can RSVP any time the event is scheduled.
   def rsvp_open?
-    rsvp_ready? && Time.current <= rsvp_closes_at
+    scheduled? && rsvp_ready? && Time.current <= rsvp_closes_at
   end
 
-  # Families can sign up for (or withdraw from) volunteer requests until the event ends. Admins always can.
+  # Families can sign up for (or withdraw from) volunteer requests until the event ends, including while it
+  # is unscheduled. Admins always can.
   def volunteering_open?
-    Time.current <= ends_at
+    !scheduled? || Time.current <= ends_at
   end
 
   # Who can RSVP or volunteer: everyone, or only adults for an adults-only event (a committee meeting).
@@ -63,7 +74,7 @@ class Event < ApplicationRecord
 
   # Ready, but past the deadline (as opposed to not open yet).
   def rsvp_closed?
-    rsvp_ready? && !rsvp_open?
+    scheduled? && rsvp_ready? && !rsvp_open?
   end
 
   # What the UI calls an event's money account, and how messages name the event.
@@ -91,6 +102,20 @@ class Event < ApplicationRecord
     youth = Person.where.not(den: :adult)
     rsvps.where(person: youth).destroy_all
     VolunteerSignup.where(volunteer_request: volunteer_requests, person: youth).destroy_all
+  end
+
+  def times_both_or_neither
+    return if starts_at.present? == ends_at.present?
+
+    errors.add(:base, "Start time and end time must both be set, or both left blank to leave the event unscheduled")
+  end
+
+  # Being scheduled is what lets an event take RSVPs, so it can't open them (or lose its date once it has some).
+  def scheduled_before_rsvps
+    return if scheduled?
+
+    errors.add(:rsvp_ready, "can't be checked until the event is scheduled") if rsvp_ready?
+    errors.add(:base, "Start and end times can't be cleared once people have RSVPed") if persisted? && rsvps.exists?
   end
 
   def ends_after_start

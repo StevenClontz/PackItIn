@@ -75,11 +75,16 @@ class EventsTest < ActionDispatch::IntegrationTest
     sign_in_as "examplefamily"
     get events_path
 
-    upcoming, past = response.body.split("<h3", 3).last(2)
+    upcoming, unscheduled, past = response.body.split("<h3", 4).last(3)
     assert_includes upcoming, "Pack Meeting"
     assert_includes upcoming, "Fall Campout"
     assert_not_includes upcoming, "Trail Hike"
+    assert_not_includes upcoming, "Spring Campout"
+    assert_match(/\A[^<]*>Not yet scheduled</, unscheduled)
+    assert_includes unscheduled, "Spring Campout"
+    assert_includes unscheduled, "Date to be announced"
     assert_includes past, "Trail Hike"
+    assert_not_includes past, "Spring Campout"
   end
 
   test "non-admin can view an event but sees no edit or delete controls" do
@@ -161,7 +166,8 @@ class EventsTest < ActionDispatch::IntegrationTest
     assert_match "RSVP by", response.body
   end
 
-  test "home page says so when there are no upcoming events" do
+  test "home page says so when there are no upcoming or unscheduled events" do
+    events(:unscheduled_campout).destroy!
     Event.upcoming.find_each { |event| event.update_columns(starts_at: 3.weeks.ago, ends_at: 3.weeks.ago + 1.hour) }
     get root_path
     assert_match "No upcoming events.", response.body

@@ -77,7 +77,9 @@
       <% if @event.adults_only? %>
         This event is for adult pack members only.
       <% end %>
-      <% if !@event.rsvp_ready? %>
+      <% if !@event.scheduled? %>
+        RSVPs open once this event is scheduled.
+      <% elsif !@event.rsvp_ready? %>
         RSVPs aren't open yet.
       <% elsif @event.rsvp_open? %>
         RSVP by <%= format_event_time(@event.rsvp_closes_at) %>.
@@ -92,8 +94,10 @@
       <% else %>
         <p class="mb-6 text-gray-700">Your family has no people yet. Ask a pack administrator to add them.</p>
       <% end %>
-    <% elsif !@event.rsvp_open? && !current_family.admin? %>
-      <% if @event.rsvp_ready? %>
+    <% elsif !@event.scheduled? || (!@event.rsvp_open? && !current_family.admin?) %>
+      <% if !@event.scheduled? %>
+        <p class="mb-2 text-gray-700">Check back once a date is set.</p>
+      <% elsif @event.rsvp_ready? %>
         <p class="mb-2 text-gray-700">Ask a pack administrator if you need to change a response.</p>
       <% else %>
         <p class="mb-2 text-gray-700">Check back once RSVPs open.</p>
@@ -153,7 +157,7 @@
       <%= render "events/costs", payment: @payment, event: @event %>
     <% end %>
 
-    <% if current_family.admin? %>
+    <% if current_family.admin? && @event.scheduled? %>
       <h3 class="mb-2 text-lg font-semibold">All responses</h3>
       <% grouped = @everyone.group_by { |person| @responses[person.id]&.status || "none" } %>
       <% Rsvp.statuses.keys.each do |status| %>

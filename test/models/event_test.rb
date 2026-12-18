@@ -14,12 +14,55 @@ class EventTest < ActiveSupport::TestCase
     assert event.valid?
   end
 
-  %i[title starts_at ends_at].each do |attribute|
-    test "requires #{attribute}" do
-      event = build_event(attribute => nil)
-      assert_not event.valid?
-      assert_includes event.errors[attribute], "can't be blank"
+  test "requires a title" do
+    event = build_event(title: nil)
+    assert_not event.valid?
+    assert_includes event.errors[:title], "can't be blank"
+  end
+
+  test "start and end times are both set, or both blank for an unscheduled event" do
+    [ { starts_at: nil }, { ends_at: nil } ].each do |blank|
+      event = build_event(**blank)
+      assert_not event.valid?, blank.inspect
+      assert_includes event.errors[:base], "Start time and end time must both be set, or both left blank to leave the event unscheduled"
     end
+
+    event = build_event(starts_at: nil, ends_at: nil, rsvp_ready: false)
+    assert event.valid?
+    assert_not event.scheduled?
+  end
+
+  test "an unscheduled event can't open RSVPs" do
+    event = build_event(starts_at: nil, ends_at: nil, rsvp_ready: true)
+    assert_not event.valid?
+    assert_includes event.errors[:rsvp_ready], "can't be checked until the event is scheduled"
+  end
+
+  test "an event with RSVPs can't lose its date" do
+    event = events(:pack_meeting)
+    event.assign_attributes(starts_at: nil, ends_at: nil, rsvp_ready: false)
+    assert_not event.valid?
+    assert_includes event.errors[:base], "Start and end times can't be cleared once people have RSVPed"
+
+    event = events(:campout)
+    event.assign_attributes(starts_at: nil, ends_at: nil, rsvp_ready: false)
+    assert event.valid?, "no RSVPs yet"
+  end
+
+  test "an unscheduled event takes no RSVPs but takes volunteers" do
+    event = events(:unscheduled_campout)
+    assert_not event.scheduled?
+    assert_nil event.rsvp_closes_at
+    assert_not event.rsvp_open?
+    assert_not event.rsvp_closed?
+    assert event.volunteering_open?
+  end
+
+  test "unscheduled events are neither upcoming nor past, and are listed oldest first" do
+    newer = Event.create!(title: "Blue and Gold", created_at: 1.minute.from_now)
+    assert_equal [ events(:unscheduled_campout), newer ], Event.unscheduled.to_a
+    assert_not_includes Event.upcoming, newer
+    assert_not_includes Event.past, newer
   end
 
   test "must end after it starts" do
