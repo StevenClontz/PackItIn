@@ -22,7 +22,8 @@
     <% events.each do |event| %>
       <li class="py-3">
         <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-          <%= link_to event.title, event_path(event), class: "font-semibold text-scout-blue hover:underline" %>
+          <%= link_to event.title, event_path(event), class: "font-semibold text-scout-blue hover:underline",
+                      data: { action: "volunteer-modal#remember" } %>
           <span class="text-sm text-gray-500"><%= short_event_time(event) %></span>
         </div>
         <ul class="mt-1 text-sm text-gray-700">

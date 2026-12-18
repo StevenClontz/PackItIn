@@ -104,7 +104,8 @@ class VolunteersTest < ActionDispatch::IntegrationTest
     assert_select ".volunteer-badge .sr-only", "1 event needs volunteers in the next month"
   end
 
-  test "a dismissable modal lists the nearest volunteer needs when the badge is showing" do
+  test "a dismissable modal lists the nearest volunteer needs to signed-in families when the badge is showing" do
+    sign_in_as "examplefamily"
     get root_path
     assert_select "dialog#volunteer-needs-modal", count: 0, message: "the only event needing help is five weeks out"
 
@@ -114,7 +115,8 @@ class VolunteersTest < ActionDispatch::IntegrationTest
     assert_select "dialog#volunteer-needs-modal[data-controller=volunteer-modal]" do |dialog|
       assert_equal [ events(:pack_meeting), events(:campout) ].sort_by(&:starts_at).map(&:id).join("-"),
                    dialog.first["data-volunteer-modal-key-value"]
-      assert_select "a[href=?]", event_path(events(:pack_meeting)), text: events(:pack_meeting).title
+      assert_select "a[href=?][data-action='volunteer-modal#remember']", event_path(events(:pack_meeting)),
+                    text: events(:pack_meeting).title
       assert_select "a[href=?]", event_path(events(:campout)), text: events(:campout).title
       assert_select "li", text: /Greeters/
       assert_select "a[href=?]", volunteer_path, text: "See all volunteer needs"
@@ -122,6 +124,11 @@ class VolunteersTest < ActionDispatch::IntegrationTest
 
     get volunteer_path
     assert_select "dialog#volunteer-needs-modal", count: 0, message: "not on the full list itself"
+
+    delete destroy_family_session_path
+    get root_path
+    assert_select ".volunteer-badge", count: 2
+    assert_select "dialog#volunteer-needs-modal", count: 0, message: "not for guests"
   end
 
   test "the modal shows at most three events and links to all of them" do
@@ -130,6 +137,7 @@ class VolunteersTest < ActionDispatch::IntegrationTest
       base.dup.tap { |e| e.update!(title: "Soon #{i}", starts_at: (i + 1).days.from_now, ends_at: (i + 1).days.from_now + 1.hour) }
           .volunteer_requests.create!(name: "Help")
     end
+    sign_in_as "examplefamily"
     get root_path
     assert_select "dialog#volunteer-needs-modal" do
       assert_select "a[href^='/events/']", count: 3

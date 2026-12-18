@@ -37,7 +37,7 @@
       <%= yield %>
     </main>
 
-    <% if volunteer_needs_count.positive? && !current_page?(volunteer_path) %>
+    <% if family_signed_in? && volunteer_needs_count.positive? && !current_page?(volunteer_path) %>
       <%= render "layouts/volunteer_needs_modal" %>
     <% end %>
   </body>
