@@ -1,0 +1,16 @@
+<%# One receipt in a list. `reimbursed` says whether it has been paid back (the list loads that in one query). %>
+<% status = receipt.accepted? && reimbursed ? "Reimbursed" : receipt.status.humanize %>
+<li id="<%= dom_id(receipt) %>" class="flex items-center justify-between gap-4 px-4 py-3">
+  <div class="min-w-0">
+    <%= link_to receipt.purpose, receipt_path(receipt), class: "font-medium text-scout-blue hover:underline" %>
+    <span class="block text-sm text-gray-500">
+      <% if current_family.admin? %><%= receipt.family.name %> · <% end %>
+      <%= receipt.spent_on ? ledger_date(receipt.spent_on) : "Submitted #{ledger_date(receipt.created_at)}" %>
+      · <%= pluralize(receipt.files.size, "file") %>
+    </span>
+  </div>
+  <div class="flex shrink-0 items-center gap-3">
+    <%= money(receipt.amount) %>
+    <%= receipt_status_badge(receipt, status: status) %>
+  </div>
+</li>

@@ -77,7 +77,7 @@ class InactiveTest < ActionDispatch::IntegrationTest
 
     get new_ledger_transaction_path
     labels = css_select("select[name='ledger_transaction[to]'] option").map(&:text).grep(/\AScout Account/)
-    assert_equal "Scout Account: The Nguyens (inactive)", labels.find { |label| label.include?("Nguyens") }
+    assert_equal "Scout Account: The Nguyens (inactive) — $0.00", labels.find { |label| label.include?("Nguyens") }
     assert_equal labels.reject { |label| label.end_with?("(inactive)") } + labels.select { |label| label.end_with?("(inactive)") }, labels
   end
 

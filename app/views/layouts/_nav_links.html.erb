@@ -18,6 +18,16 @@
   <% if can? :index, Fund %>
     <%= link_to "Funds", funds_path, class: link_class %>
   <% end %>
+  <% pending_receipts = current_family.admin? ? pending_receipts_count : 0 %>
+  <%= link_to receipts_path, class: "#{link_class} inline-flex items-center gap-1.5" do %>
+    Receipts
+    <% if pending_receipts.positive? %>
+      <span class="receipts-badge rounded-full bg-scout-yellow px-1.5 text-xs font-bold leading-5 text-scout-blue" title="Receipts waiting for review">
+        <span aria-hidden="true"><%= pending_receipts %></span>
+        <span class="sr-only"><%= pluralize(pending_receipts, "receipt") %> waiting for review</span>
+      </span>
+    <% end %>
+  <% end %>
   <%= link_to "My Family", family_path(current_family), class: link_class %>
   <%= button_to "Log out", destroy_family_session_path, method: :delete, class: "#{link_class} cursor-pointer" %>
 <% else %>

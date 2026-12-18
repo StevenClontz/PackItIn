@@ -270,4 +270,32 @@ class AbilityTest < ActiveSupport::TestCase
       assert Ability.new(families(:admin)).can?(:destroy, volunteer_signups(:smith_dad_snacks))
     end
   end
+
+  test "a family submits and reads its own receipts, and changes them only while pending" do
+    ability = Ability.new(families(:one))
+    own = create_receipt(families(:one))
+    other = create_receipt(families(:two))
+
+    assert ability.can?(:create, Receipt.new(family: families(:one)))
+    assert ability.cannot?(:create, Receipt.new(family: families(:two)))
+    %i[read file update destroy].each { |action| assert ability.can?(action, own), "own pending: #{action}" }
+    %i[read file update destroy].each { |action| assert ability.cannot?(action, other), "other family's: #{action}" }
+    %i[accept decline reimburse].each { |action| assert ability.cannot?(action, own), "own: #{action}" }
+
+    own.accept(families(:admin))
+    assert ability.can?(:read, own)
+    assert ability.cannot?(:update, own)
+    assert ability.cannot?(:destroy, own)
+  end
+
+  test "admins review every receipt but can't edit one once decided" do
+    ability = Ability.new(families(:admin))
+    receipt = create_receipt(families(:one))
+    %i[read file update destroy accept decline reimburse].each { |action| assert ability.can?(action, receipt), action.to_s }
+
+    receipt.accept(families(:admin))
+    assert ability.cannot?(:update, receipt)
+    assert ability.cannot?(:destroy, receipt)
+    assert ability.can?(:reimburse, receipt)
+  end
 end

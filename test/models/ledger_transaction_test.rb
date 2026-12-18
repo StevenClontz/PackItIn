@@ -158,10 +158,30 @@ class LedgerTransactionTest < ActiveSupport::TestCase
   test "account options list outside, every family and every fund" do
     options = LedgerTransaction.account_options
     assert_equal [ "Outside the pack (money in or out)", "outside" ], options.first
-    assert_includes options, [ "Scout Account: The Joneses", ledger_ref(families(:two)) ]
-    assert_includes options, [ "Fund: Campout Fund (#{funds(:campout).program_year.name})", ledger_ref(funds(:campout)) ]
-    assert_includes options, [ "Event Account: Fall Campout", ledger_ref(events(:campout)) ]
+    assert_includes options, [ "Scout Account: The Joneses — $0.00", ledger_ref(families(:two)) ]
+    assert_includes options, [ "Fund: Campout Fund (#{funds(:campout).program_year.name}) — $0.00", ledger_ref(funds(:campout)) ]
+    assert_includes options, [ "Event Account: Fall Campout — $0.00", ledger_ref(events(:campout)) ]
     assert_equal 1 + Family.count + Fund.count + Event.count, options.size
+  end
+
+  test "account options show each account's balance, negative ones with a minus sign" do
+    transact from: :outside, to: funds(:general), dollars: "1250.50"
+    transact from: :outside, to: funds(:general), dollars: 10
+    transact from: families(:one), to: events(:campout), dollars: "5"
+
+    options = LedgerTransaction.account_options.to_h(&:reverse)
+    assert_equal "Fund: General — $1,260.50", options[ledger_ref(funds(:general))]
+    assert_equal "Scout Account: The Example Family — -$5.00", options[ledger_ref(families(:one))]
+    assert_equal "Event Account: Fall Campout — $5.00", options[ledger_ref(events(:campout))]
+    assert_equal "Scout Account: The Joneses — $0.00", options[ledger_ref(families(:two))]
+  end
+
+  test "account options load balances in a query per kind of account" do
+    transact from: :outside, to: funds(:general), dollars: 10
+    queries = 0
+    counter = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { LedgerTransaction.account_options }
+    assert_operator queries, :<=, 8
   end
 
   # --- event accounts ---

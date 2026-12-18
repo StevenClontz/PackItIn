@@ -21,6 +21,8 @@ class Ability
       cannot(:unarchive, Fund) { |fund| !fund.archived? }
       # The Online Payments fund is used by the app (see Fund.online_payments).
       cannot %i[archive destroy], Fund, &:system?
+      # Once decided, a receipt is a record of the decision: it can only be declined, accepted or reimbursed.
+      cannot(%i[update destroy], Receipt) { |receipt| !receipt.editable? }
     else
       # Not :manage: with an `id` condition CanCan would build `Family.new(id: family.id)`
       # for :new, which would then pass the check.
@@ -53,6 +55,11 @@ class Ability
       can %i[create update destroy], VolunteerSignup do |signup|
         signup.person&.family_id == family.id && signup.event&.volunteering_open?
       end
+
+      # Families submit receipts to be paid back, and can change or withdraw them until an admin decides.
+      can %i[read create], Receipt, family_id: family.id
+      can %i[update destroy], Receipt, family_id: family.id, status: "pending"
+      can :file, Receipt, family_id: family.id
     end
   end
 end

@@ -37,5 +37,8 @@ DoubleEntry.configure do |config|
     transfers.define(from: :family, to: :event, code: :payment)
     # Card money crediting a Scout Account from the Online Payments fund (OnlinePayment).
     transfers.define(from: :fund, to: :family, code: :online_payment)
+    # Paying a family back for an accepted Receipt, into its Scout Account.
+    transfers.define(from: :fund, to: :family, code: :reimbursement)
+    transfers.define(from: :event, to: :family, code: :reimbursement)
   end
 end

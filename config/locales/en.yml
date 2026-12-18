@@ -71,6 +71,7 @@ en:
       transfer: "Transfer"
       payment: "Payment"
       online_payment: "Online payment"
+      reimbursement: "Reimbursement"
   rsvps:
     statuses:
       attending: "Attending"

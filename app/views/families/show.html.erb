@@ -18,6 +18,10 @@
       <dt class="font-medium">Scout Account</dt>
       <dd><%= link_to money(@family.balance), family_account_path(@family), class: "hover:underline" %></dd>
     <% end %>
+    <% if can? :read, Receipt.new(family: @family) %>
+      <dt class="font-medium">Receipts</dt>
+      <dd><%= link_to "Receipts", receipts_path(family_id: (@family.id if current_family.admin?)), class: "text-scout-blue hover:underline" %></dd>
+    <% end %>
     <dt class="font-medium">Administrator</dt>
     <dd><%= @family.admin? ? "Yes" : "No" %></dd>
   </dl>

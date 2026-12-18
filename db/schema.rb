@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_200006) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_210000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -308,6 +308,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_200006) do
     t.index ["start_year"], name: "index_program_years_on_start_year", unique: true
   end
 
+  create_table "receipts", force: :cascade do |t|
+    t.integer "family_id", null: false
+    t.bigint "amount_cents", null: false
+    t.string "purpose", null: false
+    t.date "spent_on"
+    t.integer "status", default: 0, null: false
+    t.integer "decided_by_id"
+    t.datetime "decided_at"
+    t.string "decision_note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["decided_by_id"], name: "index_receipts_on_decided_by_id"
+    t.index ["family_id"], name: "index_receipts_on_family_id"
+    t.index ["status"], name: "index_receipts_on_status"
+  end
+
   create_table "rsvp_options", force: :cascade do |t|
     t.bigint "cost_cents"
     t.datetime "created_at", null: false
@@ -369,6 +385,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_200006) do
   add_foreign_key "pay_payment_methods", "pay_customers", column: "customer_id"
   add_foreign_key "pay_subscriptions", "pay_customers", column: "customer_id"
   add_foreign_key "people", "families"
+  add_foreign_key "receipts", "families"
+  add_foreign_key "receipts", "families", column: "decided_by_id", on_delete: :nullify
   add_foreign_key "rsvp_options", "events"
   add_foreign_key "rsvps", "events"
   add_foreign_key "rsvps", "people"

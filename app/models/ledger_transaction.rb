@@ -13,21 +13,35 @@ class LedgerTransaction
   validates :memo, length: { maximum: 200 }
   validate :accounts_are_valid, :accounts_differ, :amount_is_valid, :date_is_valid
 
-  # [[label, value], ...] for the From and To selects.
+  # [[label, value], ...] for the From and To selects, each account with its balance.
   def self.account_options
-    [ [ "Outside the pack (money in or out)", OUTSIDE ] ] +
-      family_options +
-      Fund.active.includes(:program_year).order(:name).map { |fund| [ "Fund: #{fund.display_name}", "fund:#{fund.id}" ] } +
-      Event.order(:starts_at).map { |event| [ "Event Account: #{event.title}", "event:#{event.id}" ] }
+    [ [ "Outside the pack (money in or out)", OUTSIDE ] ] + family_options + fund_options + event_options
   end
 
   # Inactive families' Scout Accounts come after the active ones (a <select> can't tuck them away).
   def self.family_options
+    balances = Ledger.balances(:family)
     active, inactive = Family.partition_by_active(Family.order(:name))
-    active.map { |family| [ "Scout Account: #{family.name}", "family:#{family.id}" ] } +
-      inactive.map { |family| [ "Scout Account: #{family.name} (inactive)", "family:#{family.id}" ] }
+    label = ->(family, suffix = nil) { Ledger.option_label("Scout Account: #{family.name}#{suffix}", balances.fetch(family.id, Money.new(0))) }
+    active.map { |family| [ label.call(family), "family:#{family.id}" ] } +
+      inactive.map { |family| [ label.call(family, " (inactive)"), "family:#{family.id}" ] }
   end
   private_class_method :family_options
+
+  # Active funds, with their balances (also where a Receipt can be reimbursed from).
+  def self.fund_options
+    balances = Ledger.balances(:fund)
+    Fund.active.includes(:program_year).order(:name).map do |fund|
+      [ Ledger.option_label("Fund: #{fund.display_name}", balances.fetch(fund.id, Money.new(0))), "fund:#{fund.id}" ]
+    end
+  end
+
+  def self.event_options
+    balances = Ledger.balances(:event)
+    Event.order(:starts_at).map do |event|
+      [ Ledger.option_label("Event Account: #{event.title}", balances.fetch(event.id, Money.new(0))), "event:#{event.id}" ]
+    end
+  end
 
   # The gem's error messages are for developers; every expected failure is validated for up front.
   def save

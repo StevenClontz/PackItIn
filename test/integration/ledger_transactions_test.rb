@@ -52,10 +52,10 @@ class LedgerTransactionsTest < ActionDispatch::IntegrationTest
     %w[from to].each do |field|
       assert_select "select[name=?]", "ledger_transaction[#{field}]" do
         assert_select "option", text: /Outside the pack/
-        assert_select "option[value=?]", ledger_ref(families(:one)), text: "Scout Account: The Example Family"
-        assert_select "option[value=?]", ledger_ref(families(:two)), text: "Scout Account: The Joneses"
-        assert_select "option[value=?]", ledger_ref(funds(:general)), text: "Fund: General"
-        assert_select "option[value=?]", ledger_ref(funds(:campout)), text: "Fund: Campout Fund (#{funds(:campout).program_year.name})"
+        assert_select "option[value=?]", ledger_ref(families(:one)), text: "Scout Account: The Example Family — $0.00"
+        assert_select "option[value=?]", ledger_ref(families(:two)), text: "Scout Account: The Joneses — $0.00"
+        assert_select "option[value=?]", ledger_ref(funds(:general)), text: "Fund: General — $0.00"
+        assert_select "option[value=?]", ledger_ref(funds(:campout)), text: "Fund: Campout Fund (#{funds(:campout).program_year.name}) — $0.00"
       end
     end
     assert_select "input[name=?]", "ledger_transaction[amount]"
@@ -158,7 +158,7 @@ class LedgerTransactionsTest < ActionDispatch::IntegrationTest
 
     get new_ledger_transaction_path
     %w[from to].each do |field|
-      assert_select "select[name=?] option[value=?]", "ledger_transaction[#{field}]", ledger_ref(events(:campout)), text: "Event Account: Fall Campout"
+      assert_select "select[name=?] option[value=?]", "ledger_transaction[#{field}]", ledger_ref(events(:campout)), text: "Event Account: Fall Campout — $0.00"
     end
   end
 

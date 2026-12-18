@@ -11,7 +11,9 @@ class LedgerEntry
   TENDER_TYPES = [ "Cash", "Check", "Credit Card", "Stripe", "TroopTrack Deposit" ].freeze
 
   # The code of the transfer that undoes one with this code (see config/initializers/double_entry.rb).
-  REVERSE_CODES = { deposit: :withdrawal, withdrawal: :deposit, transfer: :transfer, payment: :transfer, online_payment: :transfer }.freeze
+  REVERSE_CODES = {
+    deposit: :withdrawal, withdrawal: :deposit, transfer: :transfer, payment: :transfer, online_payment: :transfer, reimbursement: :transfer
+  }.freeze
 
   attr_reader :credit, :debit, :replacement
   attr_accessor :date, :amount, *DETAILS
@@ -150,7 +152,8 @@ class LedgerEntry
       lock do
         void_in_lock(admin: nil, note: "Amount changed to #{new_money.format}")
         @replacement = self.class.record(new_money, from: credit.account, to: debit.account, code: code,
-                                                    metadata: details_metadata.merge("admin_id" => metadata["admin_id"]), at: new_time)
+                                                    metadata: details_metadata.merge("admin_id" => metadata["admin_id"]), at: new_time,
+                                                    detail: credit.detail)
       end
     end
     true
@@ -171,8 +174,9 @@ class LedgerEntry
   end
 
   # Records a transfer and returns its LedgerEntry, dated `at` when given. Call it with both accounts locked.
-  def self.record(money, from:, to:, code:, metadata:, at: nil)
-    DoubleEntry.transfer(money, from: from, to: to, code: code, metadata: metadata.compact)
+  # `detail` (a record, e.g. a Receipt) is kept on both lines, so the record can find its entries again.
+  def self.record(money, from:, to:, code:, metadata:, at: nil, detail: nil)
+    DoubleEntry.transfer(money, from: from, to: to, code: code, metadata: metadata.compact, detail: detail)
     credit, debit = DoubleEntry::Line.order(id: :desc).limit(2).sort_by(&:amount)
     if at
       DoubleEntry::Line.where(id: [ credit.id, debit.id ]).update_all(created_at: at, updated_at: at)

@@ -31,6 +31,14 @@ module ActiveSupport
       transaction
     end
 
+    # A saved Receipt with a photo attached, e.g. create_receipt(families(:one), dollars: "42.50").
+    def create_receipt(family, dollars: "42.50", purpose: "Campout snacks", status: :pending)
+      receipt = Receipt.new(family: family, amount_dollars: dollars, purpose: purpose, spent_on: Date.current, status: status)
+      receipt.files.attach(io: file_fixture("receipt.png").open, filename: "receipt.png", content_type: "image/png")
+      receipt.save!
+      receipt
+    end
+
     # The ProgramYear an event starting at `time` belongs in (created if needed), for building valid events.
     def program_year_for(time)
       ProgramYear.for(time || Time.current)

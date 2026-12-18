@@ -1,0 +1,5 @@
+<div class="mx-auto w-full max-w-2xl">
+  <h2 class="mb-6 text-2xl font-bold">Edit receipt</h2>
+  <%= render "form", receipt: @receipt %>
+  <p class="mt-6 text-sm"><%= link_to "Back to receipt", receipt_path(@receipt), class: "text-scout-blue hover:underline" %></p>
+</div>

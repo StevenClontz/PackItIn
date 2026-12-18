@@ -38,6 +38,16 @@ Rails.application.routes.draw do
   end
   # Card payments through Stripe Checkout: Scout Account reloads and event payments (OnlinePayment).
   resources :online_payments, only: %i[new create show]
+  # Families asking to be paid back for pack purchases; admins accept, decline and reimburse them.
+  resources :receipts do
+    member do
+      patch :accept
+      patch :decline
+      post :reimburse
+      # The receipt's photos and scans, served only to those who can see it (never by a shareable blob URL).
+      get "files/:attachment_id", action: :file, as: :file
+    end
+  end
   resource :dens, only: :show
   # Every upcoming event that still needs volunteers, with sign-up forms inline.
   get "volunteer", to: "volunteers#index", as: :volunteer

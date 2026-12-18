@@ -5,6 +5,11 @@ module ApplicationHelper
     @volunteer_needs_count ||= Event.needing_volunteers_soon_count
   end
 
+  # The menu's Receipts badge for admins: receipts waiting for review. Memoized like volunteer_needs_count.
+  def pending_receipts_count
+    @pending_receipts_count ||= Receipt.pending.count
+  end
+
   # A Money amount, e.g. $12.50, with negatives (money owed) in red.
   def money(amount)
     # Money formats a negative as "$-5.00"; write it the usual way, "-$5.00".

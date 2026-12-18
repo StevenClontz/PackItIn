@@ -11,6 +11,8 @@ class Family < ApplicationRecord
   has_many :people, dependent: :destroy
   # Completed ones credited the Scout Account, so HasLedgerAccount already blocks deleting the family.
   has_many :online_payments, dependent: :destroy
+  # Receipts are money history too (a reimbursement records one as its ledger detail), so they block deleting the family.
+  has_many :receipts, dependent: :restrict_with_error
 
   # Not a DB column: the sign-in form's identifier field, which accepts a username or a person's
   # email/phone number (see .find_for_database_authentication and config.authentication_keys).

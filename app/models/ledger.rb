@@ -13,6 +13,18 @@ class Ledger
     -external.balance
   end
 
+  # The balance of every `kind` account (:family, :fund or :event) that has activity, by record id, in one query:
+  # each account's newest line carries its running balance (how DoubleEntry::Account#balance reads it too).
+  def self.balances(kind)
+    newest = DoubleEntry::Line.where(account: kind.to_s).group(:scope).select("MAX(id)")
+    DoubleEntry::Line.where(id: newest).pluck(:scope, :balance).to_h { |scope, cents| [ scope.to_i, Money.new(cents) ] }
+  end
+
+  # "Fund: General — $457.50": an account as account selects list it, with its balance ("-$5.00" when negative).
+  def self.option_label(label, balance)
+    "#{label} — #{'-' if balance.negative?}#{balance.abs.format}"
+  end
+
   # Typed dollars ("25", "$1,250.50") as Money, or nil when blank or not a dollar amount.
   def self.parse_dollars(input)
     cleaned = input.to_s.strip.delete("$,")

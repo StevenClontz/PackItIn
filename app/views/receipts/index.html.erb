@@ -1,0 +1,30 @@
+<div class="mx-auto w-full max-w-3xl">
+  <div class="mb-2 flex items-center justify-between">
+    <h2 class="text-2xl font-bold"><%= @family ? "#{@family.name}: receipts" : "Receipts" %></h2>
+    <%= link_to "Submit a receipt", new_receipt_path(family_id: (@family&.id if current_family.admin?)),
+          class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light" %>
+  </div>
+  <p class="mb-6 text-sm text-gray-500">
+    Bought something for the pack? Submit a photo or scan of the receipt to be paid back, into our Scout Account or by check.
+  </p>
+
+  <% if @receipts.empty? %>
+    <p class="text-gray-700">No receipts yet.</p>
+  <% end %>
+
+  <% [ [ "Waiting for review", @pending, "pending_receipts" ],
+       [ current_family.admin? ? "Accepted, to be reimbursed" : "Accepted, reimbursement on its way", @awaiting, "awaiting_receipts" ],
+       [ "Reimbursed or declined", @done, "done_receipts" ] ].each do |heading, receipts, id| %>
+    <% next if receipts.empty? %>
+    <h3 class="mb-2 mt-6 text-lg font-semibold"><%= heading %> (<%= receipts.size %>)</h3>
+    <ul id="<%= id %>" class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+      <% receipts.each do |receipt| %>
+        <%= render "receipts/receipt", receipt: receipt, reimbursed: @reimbursed_ids.include?(receipt.id) %>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if @family %>
+    <p class="mt-6 text-sm"><%= link_to "Back to #{@family.name}", family_path(@family), class: "text-scout-blue hover:underline" %></p>
+  <% end %>
+</div>
