@@ -14,6 +14,15 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
+    # Card payments are off unless a test turns them on (FakeStripeGateway::TestHelper),
+    # whatever STRIPE_PRIVATE_KEY the developer's shell happens to have.
+    setup do
+      @env_stripe_key = ENV.delete("STRIPE_PRIVATE_KEY")
+    end
+    teardown do
+      ENV["STRIPE_PRIVATE_KEY"] = @env_stripe_key
+    end
+
     # Add more helper methods to be used by all tests here...
 
     # "family:12" / "fund:3" / "outside", as the transaction form submits accounts.
