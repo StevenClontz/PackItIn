@@ -22,7 +22,7 @@ class VolunteerSignup < ApplicationRecord
   end
 
   def adult_for_adults_only_event
-    errors.add(:base, "#{event.title} is for adult pack members only") if event && person && !event.open_to?(person)
+    errors.add(:base, "#{event.title} is for pack adults only") if event && person && !event.open_to?(person)
   end
 
   def person_is_active

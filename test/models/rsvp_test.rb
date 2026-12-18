@@ -105,6 +105,6 @@ class RsvpTest < ActiveSupport::TestCase
     assert build_rsvp(person: people(:smith_dad)).valid?
     youth = build_rsvp(person: people(:smith_lion))
     assert_not youth.valid?
-    assert_includes youth.errors[:base], "Fall Campout is for adult pack members only"
+    assert_includes youth.errors[:base], "Fall Campout is for pack adults only"
   end
 end

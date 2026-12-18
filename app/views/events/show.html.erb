@@ -88,7 +88,7 @@
     <h3 class="mb-1 text-lg font-semibold">Your RSVPs</h3>
     <p class="mb-3 text-sm text-gray-500">
       <% if @event.adults_only? %>
-        This event is for adult pack members only.
+        This event is for pack adults only.
       <% end %>
       <% if !@event.scheduled? %>
         RSVPs open once this event is scheduled.
@@ -103,7 +103,7 @@
 
     <% if @people.empty? %>
       <% if @event.adults_only? %>
-        <p class="mb-6 text-gray-700">Your family has no adult pack members to RSVP for this event.</p>
+        <p class="mb-6 text-gray-700">Your family has no pack adults to RSVP for this event.</p>
       <% else %>
         <p class="mb-6 text-gray-700">Your family has no people yet. Ask a pack administrator to add them.</p>
       <% end %>
