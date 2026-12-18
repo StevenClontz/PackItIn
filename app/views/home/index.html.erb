@@ -25,7 +25,7 @@
     </div>
 
     <div class="grid gap-8 lg:grid-cols-3">
-      <div class="lg:col-span-2">
+      <div class="min-w-0 lg:col-span-2">
         <%= render "home/event_digest", events: @upcoming_events, unscheduled: @unscheduled_events %>
       </div>
       <%= render "home/account_digest", family: current_family, lines: @recent_lines %>
