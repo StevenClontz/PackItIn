@@ -17,14 +17,14 @@ class EventsController < ApplicationController
     if family_signed_in?
       # Inactive people only appear once they have an RSVP (from before they became inactive).
       responded = @event.rsvps.select(:person_id)
-      @people = current_family.people.where(active: true).or(current_family.people.where(id: responded)).order(:last_name, :first_name)
+      @people = @event.eligible_people(current_family.people.where(active: true).or(current_family.people.where(id: responded))).order(:last_name, :first_name)
       @rsvps = @event.rsvps.where(person: @people).includes(:rsvp_option).index_by(&:person_id)
       @payment = EventPayment.new(event: @event, family: current_family)
       # Who can be picked in the volunteer forms: a family's own active people; anyone active, for admins.
-      @volunteer_candidates = (current_family.admin? ? Person.active : current_family.people.active).order(:last_name, :first_name).to_a
+      @volunteer_candidates = @event.eligible_people(current_family.admin? ? Person.active : current_family.people.active).order(:last_name, :first_name).to_a
 
       if current_family.admin?
-        @everyone = Person.active.or(Person.where(id: responded)).includes(:family).order(:last_name, :first_name)
+        @everyone = @event.eligible_people(Person.active.or(Person.where(id: responded))).includes(:family).order(:last_name, :first_name)
         @responses = @event.rsvps.includes(:rsvp_option).index_by(&:person_id)
       end
     end
@@ -63,6 +63,6 @@ class EventsController < ApplicationController
   private
 
   def event_params
-    params.expect(event: %i[title description starts_at ends_at packing_list_url contact_id rsvp_ready rsvp_deadline_at])
+    params.expect(event: %i[title description starts_at ends_at packing_list_url contact_id rsvp_ready rsvp_deadline_at adults_only])
   end
 end

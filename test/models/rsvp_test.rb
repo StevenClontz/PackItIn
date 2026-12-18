@@ -99,4 +99,12 @@ class RsvpTest < ActiveSupport::TestCase
     assert_equal "Attending - choose an option", legacy.reload.summary
     assert_not legacy.update(status: "maybe"), "changing it requires choosing an option"
   end
+
+  test "only adults can RSVP to an adults-only event" do
+    events(:campout).update!(adults_only: true)
+    assert build_rsvp(person: people(:smith_dad)).valid?
+    youth = build_rsvp(person: people(:smith_lion))
+    assert_not youth.valid?
+    assert_includes youth.errors[:base], "Fall Campout is for adult pack members only"
+  end
 end

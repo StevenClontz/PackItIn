@@ -20,6 +20,7 @@ class Event < ApplicationRecord
   normalizes :packing_list_url, with: ->(url) { url.strip.presence }
 
   before_save :attach_description_files, if: :description_changed?
+  after_save :remove_youth_responses, if: -> { saved_change_to_adults_only? && adults_only? }
 
   scope :upcoming, -> { where(ends_at: Time.current..).order(:starts_at) }
   scope :past, -> { where(ends_at: ...Time.current).order(starts_at: :desc) }
@@ -51,6 +52,15 @@ class Event < ApplicationRecord
     Time.current <= ends_at
   end
 
+  # Who can RSVP or volunteer: everyone, or only adults for an adults-only event (a committee meeting).
+  def eligible_people(people)
+    adults_only? ? people.where(den: :adult) : people
+  end
+
+  def open_to?(person)
+    !adults_only? || person.adult?
+  end
+
   # Ready, but past the deadline (as opposed to not open yet).
   def rsvp_closed?
     rsvp_ready? && !rsvp_open?
@@ -74,6 +84,13 @@ class Event < ApplicationRecord
     blobs = description.to_s.scan(BLOB_URL_PATTERN).flatten.uniq.filter_map { |id| ActiveStorage::Blob.find_signed(id) }
     new_blobs = blobs.reject { |blob| attached_ids.include?(blob.id) }
     description_files.attach(new_blobs) if new_blobs.any?
+  end
+
+  # Turning an event adults-only drops any youth RSVPs and volunteer sign-ups it already had.
+  def remove_youth_responses
+    youth = Person.where.not(den: :adult)
+    rsvps.where(person: youth).destroy_all
+    VolunteerSignup.where(volunteer_request: volunteer_requests, person: youth).destroy_all
   end
 
   def ends_after_start

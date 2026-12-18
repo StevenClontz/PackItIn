@@ -96,7 +96,7 @@ class EventPayment
   end
 
   def people
-    @people ||= family.people.order(:last_name, :first_name).to_a
+    @people ||= event.eligible_people(family.people).order(:last_name, :first_name).to_a
   end
 
   def rsvps

@@ -1,5 +1,5 @@
 <div class="mx-auto w-full max-w-5xl">
-  <h2 class="mb-1 text-2xl font-bold"><%= @event.title %></h2>
+  <h2 class="mb-1 flex flex-wrap items-center gap-2 text-2xl font-bold"><%= @event.title %> <%= render "events/adults_only_badge", event: @event %></h2>
   <p class="mb-4 text-gray-700"><%= event_time_range(@event) %></p>
 
   <% if @event.contact || @event.packing_list_url %>
@@ -74,6 +74,9 @@
   <% if family_signed_in? %>
     <h3 class="mb-1 text-lg font-semibold">Your RSVPs</h3>
     <p class="mb-3 text-sm text-gray-500">
+      <% if @event.adults_only? %>
+        This event is for adult pack members only.
+      <% end %>
       <% if !@event.rsvp_ready? %>
         RSVPs aren't open yet.
       <% elsif @event.rsvp_open? %>
@@ -84,7 +87,11 @@
     </p>
 
     <% if @people.empty? %>
-      <p class="mb-6 text-gray-700">Your family has no people yet. Ask a pack administrator to add them.</p>
+      <% if @event.adults_only? %>
+        <p class="mb-6 text-gray-700">Your family has no adult pack members to RSVP for this event.</p>
+      <% else %>
+        <p class="mb-6 text-gray-700">Your family has no people yet. Ask a pack administrator to add them.</p>
+      <% end %>
     <% elsif !@event.rsvp_open? && !current_family.admin? %>
       <% if @event.rsvp_ready? %>
         <p class="mb-2 text-gray-700">Ask a pack administrator if you need to change a response.</p>

@@ -17,6 +17,7 @@
           </div>
           <div class="min-w-0">
             <%= link_to event.title, event_path(event), class: "font-semibold text-scout-blue hover:underline" %>
+            <%= render "events/adults_only_badge", event: event %>
             <p class="text-sm text-gray-500"><%= event_time_range(event) %></p>
             <% if !event.rsvp_ready? %>
               <p class="mt-1 text-sm text-gray-500">RSVPs not open yet</p>

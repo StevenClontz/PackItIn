@@ -1,6 +1,7 @@
 <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
   <span>
     <%= link_to event.title, event_path(event), class: "font-medium text-scout-blue hover:underline" %>
+    <%= render "events/adults_only_badge", event: event %>
     <span class="block text-sm text-gray-500"><%= event_time_range(event) %></span>
   </span>
   <span class="flex items-center gap-4 text-sm">

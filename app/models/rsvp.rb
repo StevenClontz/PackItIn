@@ -10,6 +10,7 @@ class Rsvp < ApplicationRecord
   validates :status, presence: true
   validates :person_id, uniqueness: { scope: :event_id }
   validate :option_belongs_to_event
+  validate :adult_for_adults_only_event
   validate :option_chosen_when_event_has_options
 
   # [[label, value], ...] for the status choices.
@@ -35,6 +36,10 @@ class Rsvp < ApplicationRecord
   end
 
   private
+
+  def adult_for_adults_only_event
+    errors.add(:base, "#{event.title} is for adult pack members only") if event && person && !event.open_to?(person)
+  end
 
   def option_belongs_to_event
     return if rsvp_option.blank? || rsvp_option.event_id == event_id

@@ -9,6 +9,7 @@ class VolunteerSignup < ApplicationRecord
   validates :notes, length: { maximum: 1000 }
   validate :request_has_room, on: :create
   validate :person_is_active, on: :create
+  validate :adult_for_adults_only_event
 
   delegate :event, to: :volunteer_request, allow_nil: true
 
@@ -18,6 +19,10 @@ class VolunteerSignup < ApplicationRecord
     return if volunteer_request.blank? || volunteer_request.unlimited?
 
     errors.add(:base, "#{volunteer_request.name} is already full") if volunteer_request.volunteer_signups.count >= volunteer_request.slots
+  end
+
+  def adult_for_adults_only_event
+    errors.add(:base, "#{event.title} is for adult pack members only") if event && person && !event.open_to?(person)
   end
 
   def person_is_active
