@@ -15,6 +15,15 @@
   </div>
 
   <% if family_signed_in? %>
+    <%# Small screens show the full Scout Account below the events, so put the balance up top. %>
+    <div class="account-summary mb-6 flex items-center justify-between gap-4 rounded-md border border-gray-200 bg-white px-4 py-3 lg:hidden">
+      <div>
+        <p class="text-sm text-gray-500">Scout Account balance:</p>
+        <p class="text-xl font-bold"><%= money(current_family.balance) %></p>
+      </div>
+      <%= link_to "Details", "#scout-account", class: "text-sm text-scout-blue hover:underline" %>
+    </div>
+
     <div class="grid gap-8 lg:grid-cols-3">
       <div class="lg:col-span-2">
         <%= render "home/event_digest", events: @upcoming_events, unscheduled: @unscheduled_events %>

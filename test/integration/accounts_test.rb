@@ -16,6 +16,22 @@ class AccountsTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_family_session_path
   end
 
+  test "the homepage puts a balance summary up top that links to the full Scout Account" do
+    transact from: :outside, to: families(:one), dollars: 40, memo: "Dues"
+    sign_in_as "examplefamily"
+
+    get root_path
+    assert_select ".account-summary", text: /\$40\.00/ do
+      assert_select "a[href='#scout-account']"
+    end
+    assert_select "section#scout-account h2", "Scout Account"
+  end
+
+  test "guests see no balance summary on the homepage" do
+    get root_path
+    assert_select ".account-summary", count: 0
+  end
+
   test "a family sees its own balance and statement with running balances" do
     transact from: :outside, to: families(:one), dollars: 100, memo: "Dues"
     transact from: families(:one), to: funds(:general), dollars: 30, memo: "T-shirt"
