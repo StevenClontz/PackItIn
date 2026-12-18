@@ -13,9 +13,14 @@
     <h3 class="mb-2 mt-6 text-lg font-semibold"><%= heading %></h3>
     <% if events.empty? %>
       <p class="text-gray-700">No <%= heading.downcase %> events.</p>
-    <% else %>
+    <% elsif heading == "Past" %>
       <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
         <%= render partial: "events/event", collection: events %>
+      </ul>
+    <% else %>
+      <%# Coming up: featured events as cards, the rest one line each. %>
+      <ul class="space-y-2">
+        <%= render partial: "events/listing", collection: events, as: :event, locals: { controls: true } %>
       </ul>
     <% end %>
   <% end %>

@@ -7,36 +7,9 @@
   <% if events.empty? && unscheduled.empty? %>
     <p class="rounded-md border border-gray-200 bg-white px-4 py-6 text-center text-gray-700">No upcoming events. Check back soon!</p>
   <% else %>
-    <ul class="space-y-3">
-      <%# Scheduled events first, then those with no date yet. %>
-      <% (events.to_a + unscheduled.to_a).each do |event| %>
-        <% summary = strip_tags(markdown(event.description)).squish.truncate(180) %>
-        <li class="flex gap-4 rounded-md border border-gray-200 bg-white p-4">
-          <div class="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-md bg-scout-blue text-white">
-            <% if event.scheduled? %>
-              <span class="text-xs font-semibold uppercase tracking-wide text-scout-yellow"><%= event.starts_at.strftime("%b") %></span>
-              <span class="text-xl font-bold leading-none"><%= event.starts_at.day %></span>
-            <% else %>
-              <span class="date-tbd text-lg font-bold leading-none text-scout-yellow">TBD</span>
-            <% end %>
-          </div>
-          <div class="min-w-0">
-            <%= link_to event.title, event_path(event), class: "font-semibold text-scout-blue hover:underline" %>
-            <%= render "events/adults_only_badge", event: event %>
-            <p class="text-sm text-gray-500"><%= event_time_range(event) %></p>
-            <% if !event.scheduled? %>
-              <p class="mt-1 text-sm text-gray-500">RSVPs open once a date is set</p>
-            <% elsif !event.rsvp_ready? %>
-              <p class="mt-1 text-sm text-gray-500">RSVPs not open yet</p>
-            <% elsif event.rsvp_deadline_at && event.rsvp_open? %>
-              <p class="mt-1 text-sm font-medium text-amber-700">RSVP by <%= format_event_time(event.rsvp_deadline_at) %></p>
-            <% end %>
-            <% if summary.present? %>
-              <p class="mt-1 text-sm text-gray-700"><%= summary %></p>
-            <% end %>
-          </div>
-        </li>
-      <% end %>
+    <%# Scheduled events first, then those with no date yet; featured ones as cards, the rest one line each. %>
+    <ul class="space-y-2">
+      <%= render partial: "events/listing", collection: events.to_a + unscheduled.to_a, as: :event %>
     </ul>
   <% end %>
 </section>

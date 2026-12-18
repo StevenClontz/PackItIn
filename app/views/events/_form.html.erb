@@ -69,6 +69,14 @@
 
   <div class="mb-4">
     <div class="flex items-center gap-2">
+      <%= f.check_box :featured, class: "h-4 w-4 rounded border-gray-300 accent-scout-blue" %>
+      <%= f.label :featured, "Featured", class: "font-medium" %>
+    </div>
+    <p class="mt-1 text-sm text-gray-500">Featured events get a full card on the home page and the events list; others get a single line.</p>
+  </div>
+
+  <div class="mb-4">
+    <div class="flex items-center gap-2">
       <%= f.check_box :adults_only, class: "h-4 w-4 rounded border-gray-300 accent-scout-blue" %>
       <%= f.label :adults_only, "Adult pack members only", class: "font-medium" %>
     </div>

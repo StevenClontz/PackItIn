@@ -9,6 +9,7 @@ pack_meeting:
   ends_at: "<%= 1.week.from_now.change(hour: 19, min: 30).iso8601 %>"
 
 campout:
+  featured: true
   title: Fall Campout
   rsvp_ready: true
   description: Weekend campout. Bring a sleeping bag.
@@ -25,6 +26,7 @@ past_hike:
   ends_at: "<%= 2.weeks.ago.change(hour: 12).iso8601 %>"
 
 weekend_trip:
+  featured: true
   title: Weekend Trip
   rsvp_ready: true
   description: A trip you can join for the day or stay the whole weekend.
@@ -42,6 +44,7 @@ setup_meeting:
 
 # No date yet: listed after the scheduled events, and can't take RSVPs until it has one.
 unscheduled_campout:
+  featured: true
   title: Spring Campout
   program_year: y<%= ProgramYear.start_year_for(Time.current) %>
   description: Date to be announced once we book a campsite.

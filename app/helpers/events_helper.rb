@@ -1,4 +1,9 @@
 module EventsHelper
+  # "Mon, Oct 5 · 6:30 PM", or "Date TBD" for an unscheduled event: the date on a one-line listing.
+  def short_event_time(event)
+    event.scheduled? ? event.starts_at.strftime("%a, %b %-d · %-I:%M %p") : "Date TBD"
+  end
+
   def format_event_time(time)
     time.strftime("%a, %b %-d, %-I:%M %p %Z")
   end

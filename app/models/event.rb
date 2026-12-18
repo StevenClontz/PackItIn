@@ -32,6 +32,9 @@ class Event < ApplicationRecord
   scope :past, -> { where(ends_at: ...Time.current).order(starts_at: :desc) }
   # Events with no date yet (both times blank), oldest first. `upcoming` and `past` never include them.
   scope :unscheduled, -> { where(starts_at: nil).order(:created_at, :id) }
+  # Featured events get a full card in listings (home page, upcoming events); the rest a single line.
+  scope :featured, -> { where(featured: true) }
+  scope :not_featured, -> { where(featured: false) }
 
   # An event without times is listed but can't take RSVPs, from families or admins, until it has them.
   def scheduled?

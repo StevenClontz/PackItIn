@@ -4,7 +4,7 @@ module Event::Recurring
   extend ActiveSupport::Concern
 
   # What carries forward from one date to the rest of its series (times are handled separately).
-  SERIES_ATTRIBUTES = %w[title description contact_id packing_list_url adults_only rsvp_ready program_year_id].freeze
+  SERIES_ATTRIBUTES = %w[title description contact_id packing_list_url adults_only featured rsvp_ready program_year_id].freeze
 
   included do
     belongs_to :event_series, optional: true
