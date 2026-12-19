@@ -49,6 +49,8 @@ Rails.application.routes.draw do
     end
   end
   resource :dens, only: :show
+  # Upload a Scouting America Roster Report, preview it (and pick who's missing to mark inactive), then confirm.
+  resource :roster_import, only: %i[new create]
   # Every upcoming event that still needs volunteers, with sign-up forms inline.
   get "volunteer", to: "volunteers#index", as: :volunteer
   get "calendar.ics", to: "calendars#show", as: :calendar, format: false, defaults: { format: :ics }

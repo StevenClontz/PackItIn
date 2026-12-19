@@ -8,11 +8,7 @@
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
 
-if TroopTrackImport.files_present?
-  # The pack's real data: when the TroopTrack and Scouting America exports are in data/ (or TROOPTRACK_DATA_DIR),
-  # they are imported instead of any sample data. The import is idempotent too (see lib/troop_track_import.rb).
-  TroopTrackImport.new(dir: TroopTrackImport.default_dir).run
-elsif Rails.env.development?
+if Rails.env.development?
   # Development sample data is the test fixtures (test/fixtures/*.yml), so the two never drift apart:
   # log in as ExampleFamily or AdminFamily with password123.
   #

@@ -1,0 +1,9 @@
+Report: Roster Report
+Organization Name: Test Pack
+Date Report Generated: 12/01/2026
+..
+"This roster information is to be used only for authorized purposes on behalf of the Scouting America."
+..memberid,prefix,firstname,middlename,lastname,suffix,gender,positionname,gradename,rankname,programname,age,strslsubscriber,yptstatus,stryptcompletiondate,stryptexpirationdate,streetaddress,city,statecode,zip9,primaryemail,pgprimaryemail,pgprimaryphone,primaryphone,expirydtstr,registrationstatus,cisyearlymembership,cisyearlymembershiprenewalpaid,cismanuallyended,cisunitless,cisautorenewaloptedout,renewaloptoutreasonsname
+"SA-100001","","Sam","Quinn","Smith","","M","Cubmaster","","","Cub Scouting","40","No","Current","08/16/2026","08/16/2027","","","TX","","sam@example.com","","","1-512-555-1234","10/31/2027","Re-Registered","Yes","No","No","No","No",""
+"SA-500001","","Pat","","Newton","","F","Den Leader","","","Cub Scouting","38","No","Current","08/16/2026","08/16/2027","9 Bay St","Mobile","AL","366950000","pat@newton.test","","","1-251-555-0900","10/31/2027","New","Yes","No","No","No","No",""
+"SA-500002","","Kit","","Newton","","M","Youth Member","First Grade","","Cub Scouting","6","No","Never Taken","","","","","AL","","","pat@newton.test","001-(251)-555-0900","","09/30/2027","New","Yes","No","No","No","No",""

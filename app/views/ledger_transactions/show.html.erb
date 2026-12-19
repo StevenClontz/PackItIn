@@ -42,7 +42,7 @@
       <dd><%= link_to receipt.purpose, receipt_path(receipt), class: "text-scout-blue hover:underline" %> (<%= receipt.family.name %>)</dd>
     <% end %>
     <dt class="font-medium">Recorded by</dt>
-    <dd><%= @entry.recorded_by&.name || (@entry.metadata["source"] == "trooptrack" ? "TroopTrack import" : "—") %></dd>
+    <dd><%= @entry.recorded_by&.name || "—" %></dd>
   </dl>
 
   <% unless @entry.read_only? %>
