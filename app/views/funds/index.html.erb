@@ -32,26 +32,20 @@
   <% end %>
 
   <% if @pack_funds.any? %>
-    <h3 class="mb-2 text-lg font-semibold">Pack-wide funds</h3>
-    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
-      <%= render partial: "funds/fund", collection: @pack_funds %>
-    </ul>
+    <%= render layout: "funds/list", locals: { title: "Pack-wide funds", count: @pack_funds.size, open: true, id: "funds_pack" } do %>
+      <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+        <%= render partial: "funds/fund", collection: @pack_funds %>
+      </ul>
+    <% end %>
   <% end %>
 
-  <%# This year's and future years' funds are shown; earlier years' are tucked away, as on the events page. %>
+  <%# This year's and future years' funds start open; earlier years' are tucked away, as on the events page. %>
   <% @funds_by_year.each do |program_year, funds| %>
-    <% if program_year.start_year >= @current_start_year %>
-      <h3 class="mb-2 mt-6 text-lg font-semibold" id="funds_<%= program_year.name %>"><%= program_year.name %> funds</h3>
+    <%= render layout: "funds/list", locals: { title: "#{program_year.name} funds", count: funds.size, html_class: "program-year",
+                                               open: program_year.start_year >= @current_start_year, id: "funds_#{program_year.name}" } do %>
       <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
         <%= render partial: "funds/fund", collection: funds %>
       </ul>
-    <% else %>
-      <details class="program-year mt-4" id="funds_<%= program_year.name %>">
-        <summary class="cursor-pointer text-lg font-semibold"><%= program_year.name %> funds (<%= funds.size %>)</summary>
-        <ul class="mt-2 divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
-          <%= render partial: "funds/fund", collection: funds %>
-        </ul>
-      </details>
     <% end %>
   <% end %>
 
@@ -61,13 +55,14 @@
     </ul>
   <% end %>
 
-  <h3 class="mb-2 mt-8 text-lg font-semibold">Scout Accounts</h3>
-  <% if @families.empty? && @inactive_families.empty? %>
-    <p class="text-gray-700">No Scout Accounts to show.</p>
-  <% elsif @families.any? %>
-    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
-      <%= render partial: "funds/scout_account", collection: @families, as: :family %>
-    </ul>
+  <%= render layout: "funds/list", locals: { title: "Scout Accounts", count: @families.size, open: true, id: "scout_accounts" } do %>
+    <% if @families.empty? && @inactive_families.empty? %>
+      <p class="text-gray-700">No Scout Accounts to show.</p>
+    <% elsif @families.any? %>
+      <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+        <%= render partial: "funds/scout_account", collection: @families, as: :family %>
+      </ul>
+    <% end %>
   <% end %>
 
   <%= render layout: "shared/inactive", locals: { label: "Inactive Scout Accounts", count: @inactive_families.size } do %>
@@ -76,21 +71,22 @@
     </ul>
   <% end %>
 
-  <h3 class="mb-2 mt-8 text-lg font-semibold">Event Accounts</h3>
-  <% if @events.empty? %>
-    <p class="text-gray-700">No Event Accounts with a balance. Each event's account is on its event page.</p>
-  <% else %>
-    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
-      <% @events.each do |event| %>
-        <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <span>
-            <%= link_to event.title, event_account_path(event), class: "font-medium text-scout-blue hover:underline" %>
-            <span class="block text-sm text-gray-500"><%= event.scheduled? ? format_event_time(event.starts_at) : "Date to be announced" %></span>
-          </span>
-          <strong class="text-sm"><%= money(event.balance) %></strong>
-        </li>
-      <% end %>
-    </ul>
+  <%= render layout: "funds/list", locals: { title: "Event Accounts", count: @events.size, open: true, id: "event_accounts" } do %>
+    <% if @events.empty? %>
+      <p class="text-gray-700">No Event Accounts with a balance. Each event's account is on its event page.</p>
+    <% else %>
+      <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+        <% @events.each do |event| %>
+          <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <span>
+              <%= link_to event.title, event_account_path(event), class: "font-medium text-scout-blue hover:underline" %>
+              <span class="block text-sm text-gray-500"><%= event.scheduled? ? format_event_time(event.starts_at) : "Date to be announced" %></span>
+            </span>
+            <strong class="text-sm"><%= money(event.balance) %></strong>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
   <% end %>
 
   <p class="mt-6 text-sm"><%= link_to "Back", root_path, class: "text-scout-blue hover:underline" %></p>

@@ -1,0 +1,9 @@
+<%# One collapsible account list on the funds page:
+    render layout: "funds/list", locals: { title:, count:, open:, html_class: nil, id: nil } do ... end %>
+<details class="account-list mt-6 <%= local_assigns[:html_class] %>" id="<%= local_assigns[:id] %>" <%= "open" if open %>>
+  <summary class="mb-2 cursor-pointer">
+    <h3 class="inline text-lg font-semibold"><%= title %></h3>
+    <span class="text-sm text-gray-500">(<%= count %>)</span>
+  </summary>
+  <%= yield %>
+</details>

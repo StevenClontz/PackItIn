@@ -112,12 +112,14 @@ class FundsTest < ActionDispatch::IntegrationTest
     sign_in_as "adminfamily"
 
     get funds_path
-    assert_select "h3", "Pack-wide funds"
-    assert_select "h3#funds_#{this_year.name}", "#{this_year.name} funds"
+    assert_select "details#funds_pack[open] summary h3", "Pack-wide funds"
+    assert_select "details.program-year[open]#funds_#{this_year.name} summary h3", "#{this_year.name} funds"
     assert_select "details.program-year:not([open])#funds_#{last_year.name}" do
-      assert_select "summary", "#{last_year.name} funds (1)"
+      assert_select "summary", /#{last_year.name} funds\s*\(1\)/
       assert_select "a", "Old Popcorn"
     end
+    assert_select "details#scout_accounts[open] summary h3", "Scout Accounts"
+    assert_select "details#event_accounts[open] summary h3", "Event Accounts"
     body = response.body
     assert body.index("Pack-wide funds") < body.index("#{this_year.name} funds")
     assert body.index("#{this_year.name} funds") < body.index("#{last_year.name} funds")
