@@ -87,7 +87,7 @@ class VolunteersTest < ActionDispatch::IntegrationTest
 
   test "the menu links to the page with a badge counting events in the next month that need help" do
     get root_path
-    assert_select "a[href=?]", volunteer_path, text: /Volunteers/, minimum: 1
+    assert_select "a[href=?]", volunteer_path, text: /Volunteer/, minimum: 1
     assert_select ".volunteer-badge", count: 0, message: "the only event needing help is five weeks out"
 
     events(:pack_meeting).volunteer_requests.create!(name: "Greeters", slots: 1)
