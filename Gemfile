@@ -90,5 +90,5 @@ gem "csv", "~> 3.3"
 
 gem "resend", "~> 1.23"
 
-gem "pay", "~> 13.8"
-gem "stripe", "~> 21.0"
+gem "pay", "~> 13.9"
+gem "stripe", "~> 22.0"

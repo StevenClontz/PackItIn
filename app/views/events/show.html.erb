@@ -21,7 +21,7 @@
       <% if (contact = @event.contact) %>
         <div>
           <dt class="text-sm font-medium text-gray-500">Contact</dt>
-          <dd class="font-medium"><%= contact.full_name %></dd>
+          <dd class="font-medium"><%= contact.full_name %><% if family_signed_in? %> <%= person_badges(contact) %><% end %></dd>
           <% if family_signed_in? %>
             <% if contact.email.present? %>
               <dd class="text-sm"><%= mail_to contact.email, class: "text-scout-blue hover:underline" %></dd>
@@ -123,7 +123,7 @@
           <li class="flex items-center justify-between px-4 py-3">
             <span class="flex items-center gap-2">
               <span class="font-medium"><%= person.full_name %></span>
-              <%= den_badge(person) %>
+              <%= person_badges(person) %>
             </span>
             <span><%= @rsvps[person.id]&.summary || "No response" %></span>
           </li>
@@ -143,7 +143,7 @@
               <legend class="sr-only"><%= person.full_name %></legend>
               <span class="flex items-center gap-2">
                 <span class="font-medium"><%= person.full_name %></span>
-                <%= den_badge(person) %>
+                <%= person_badges(person) %>
               </span>
               <span class="flex items-center gap-4">
                 <% Rsvp.status_options.each do |label, status| %>
@@ -192,7 +192,7 @@
             <% people.each do |person| %>
               <% response = @responses[person.id] %>
               <li>
-                <%= person.full_name %> <%= den_badge(person) %> <span class="text-gray-500">(<%= person.family.name %>)</span>
+                <%= person.full_name %> <%= person_badges(person) %> <span class="text-gray-500">(<%= person.family.name %>)</span>
                 <% if @options.any? && response && !response.not_attending? %>
                   - <%= response.rsvp_option&.name || "no option chosen" %>
                 <% end %>
@@ -207,7 +207,7 @@
           <summary class="cursor-pointer font-medium">No response (<%= no_response.size %>)</summary>
           <ul class="mt-1 list-disc pl-5 text-sm text-gray-700">
             <% no_response.each do |person| %>
-              <li><%= person.full_name %> <%= den_badge(person) %> <span class="text-gray-500">(<%= person.family.name %>)</span></li>
+              <li><%= person.full_name %> <%= person_badges(person) %> <span class="text-gray-500">(<%= person.family.name %>)</span></li>
             <% end %>
           </ul>
         </details>

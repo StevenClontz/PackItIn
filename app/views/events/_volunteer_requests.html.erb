@@ -46,7 +46,7 @@
                 <% person = signup.person %>
                 <li class="flex flex-wrap items-start justify-between gap-2">
                   <span>
-                    <%= person.full_name %> <%= den_badge(person) %>
+                    <%= person.full_name %> <%= person_badges(person) %>
                     <% if current_family.admin? %><span class="text-gray-500">(<%= person.family.name %>)</span><% end %>
                     <% if signup.notes.present? %>
                       <span class="block text-gray-500"><%= signup.notes %></span>

@@ -108,6 +108,8 @@ class DensTest < ActionDispatch::IntegrationTest
 
     assert_select "#pack_leadership li", text: /Cubmaster: Sam Smith.*The Example Family/
     assert_select "#den_bear li.leader", text: /Den Leader: Tom Jones.*The Joneses/
+    assert_select "#pack_leadership li .badge-den", minimum: 1
+    assert_select "#den_bear li.leader .badge-den", "Adult (Bear)"
     assert_select "#den_lion", text: /No den leader assigned yet\./
   end
 
