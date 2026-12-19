@@ -1,0 +1,21 @@
+<%# Admin-only pages, grouped under one menu. In the mobile menu (mobile: true) it expands in place. %>
+<% mobile = local_assigns.fetch(:mobile, false) %>
+<% item_class = mobile ? "block py-1 text-white/90 hover:text-scout-yellow" : "block px-4 py-2 text-gray-800 hover:bg-gray-100 hover:text-scout-blue" %>
+<details class="admin-menu group relative" data-controller="dropdown" data-action="keydown->dropdown#closeOnEscape">
+  <summary class="<%= link_class %> inline-flex cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden">
+    Admin
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+      <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+    </svg>
+  </summary>
+  <div class="<%= mobile ? "mt-2 flex flex-col border-l-2 border-white/20 pl-4" : "absolute right-0 z-20 mt-2 w-48 rounded-md bg-white py-1 shadow-lg ring-1 ring-black/10" %>">
+    <%= link_to "Families", families_path, class: item_class %>
+    <% if can? :index, Fund %>
+      <%= link_to "Funds", funds_path, class: item_class %>
+      <%= link_to "Transactions", ledger_transactions_path, class: item_class %>
+    <% end %>
+    <% if can? :import, Person %>
+      <%= link_to "Import roster", new_roster_import_path, class: item_class %>
+    <% end %>
+  </div>
+</details>

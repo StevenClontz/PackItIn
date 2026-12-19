@@ -11,13 +11,7 @@
   <% end %>
 <% end %>
 <% if family_signed_in? %>
-  <% if current_family.admin? %>
-    <%= link_to "Families", families_path, class: link_class %>
-  <% end %>
   <%= link_to "Dens", dens_path, class: link_class %>
-  <% if can? :index, Fund %>
-    <%= link_to "Funds", funds_path, class: link_class %>
-  <% end %>
   <% pending_receipts = current_family.admin? ? pending_receipts_count : 0 %>
   <%= link_to receipts_path, class: "#{link_class} inline-flex items-center gap-1.5" do %>
     Receipts
@@ -29,6 +23,9 @@
     <% end %>
   <% end %>
   <%= link_to "My Family", family_path(current_family), class: link_class %>
+  <% if current_family.admin? %>
+    <%= render "layouts/admin_menu", link_class: link_class, mobile: local_assigns.fetch(:mobile, false) %>
+  <% end %>
   <%= button_to "Log out", destroy_family_session_path, method: :delete, class: "#{link_class} cursor-pointer" %>
 <% else %>
   <%= link_to "Log in", new_family_session_path, class: "rounded-md bg-scout-yellow px-4 py-2 font-semibold text-scout-blue hover:bg-scout-yellow-light" %>
