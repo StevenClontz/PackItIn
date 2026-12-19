@@ -32,6 +32,8 @@ en:
   people:
     unregistered: "Unregistered"
     inactive: "Inactive"
+    renewal_due: "%{label} due %{date}"
+    renewal_expired: "%{label} expired"
     genders:
       male: "Male"
       female: "Female"

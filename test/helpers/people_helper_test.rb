@@ -1,17 +1,19 @@
 require "test_helper"
 
 class PeopleHelperTest < ActionView::TestCase
-  BADGE_CLASSES = "rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700".freeze
+  GRAY_CLASSES = "rounded-full px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-700".freeze
 
   Person.dens.each_key do |den|
-    test "the badge for #{den} shows its label and unregistered status" do
-      assert_dom_equal %(<span class="#{BADGE_CLASSES}">#{I18n.t("people.dens.#{den}")} · #{I18n.t("people.unregistered")}</span>),
+    test "the badge for #{den} shows its label and a separate unregistered pill" do
+      assert_dom_equal %(<span class="badge-den #{GRAY_CLASSES}">#{I18n.t("people.dens.#{den}")}</span> ) +
+                       %(<span class="badge-unregistered #{GRAY_CLASSES}">#{I18n.t("people.unregistered")}</span>),
                        den_badge(Person.new(den: den))
     end
   end
 
   test "the badge uses the display label, not the raw den" do
-    assert_includes den_badge(Person.new(den: "aol")), ">AOL · Unregistered<"
+    assert_includes den_badge(Person.new(den: "aol")), ">AOL<"
+    assert_includes den_badge(Person.new(den: "aol")), ">Unregistered<"
     assert_includes den_badge(people(:smith_dad)), ">Adult (Lion)<"
   end
 
@@ -29,5 +31,37 @@ class PeopleHelperTest < ActionView::TestCase
   test "an other_youth sibling never appears in the parenthetical" do
     families(:two).people.create!(first_name: "Kit", last_name: "Jones", den: :other_youth)
     assert_includes den_badge(people(:jones_dad)), ">Adult (Bear)<"
+  end
+
+  test "an inactive person gets a separate Inactive pill" do
+    person = Person.new(den: :lion, scouting_america_id: "SA-1", active: false)
+    assert_dom_equal %(<span class="badge-den #{GRAY_CLASSES}">Lion</span> <span class="badge-inactive #{GRAY_CLASSES}">Inactive</span>),
+                     den_badge(person)
+  end
+
+  test "a registration expiring within 30 days gets an amber due pill" do
+    travel_to Date.new(2026, 12, 19) do
+      html = den_badge(Person.new(den: :lion, scouting_america_id: "SA-1", registration_expires_on: Date.new(2026, 12, 29)))
+      assert_includes html, ">Registration due Dec 29<"
+      assert_includes html, "bg-amber-100"
+      assert_includes html, %(title="December 29, 2026")
+    end
+  end
+
+  test "an SYT that has expired gets a red expired pill" do
+    travel_to Date.new(2026, 12, 19) do
+      html = den_badge(Person.new(den: :adult, scouting_america_id: "SA-1", syt_expires_on: Date.new(2026, 12, 18)))
+      assert_includes html, ">SYT expired<"
+      assert_includes html, "bg-red-100"
+    end
+  end
+
+  test "an expiry more than 30 days out gets no renewal pill" do
+    travel_to Date.new(2026, 12, 19) do
+      html = den_badge(Person.new(den: :lion, scouting_america_id: "SA-1",
+                                  registration_expires_on: Date.new(2027, 2, 2), syt_expires_on: Date.new(2027, 2, 2)))
+      assert_not_includes html, "badge-renewal"
+      assert_not_includes html, "badge-expired"
+    end
   end
 end
