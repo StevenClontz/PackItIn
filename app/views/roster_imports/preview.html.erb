@@ -3,14 +3,15 @@
   <p class="mb-6 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-amber-900">
     Nothing has been saved yet.
     <% if @import.roster_date %>This roster was generated <%= l(@import.roster_date, format: :long) %>.<% end %>
-    Review the changes below, then import.
+    Untick any change you don't want, then import.
   </p>
 
-  <%= render "report", import: @import %>
-
-  <%= form_with url: roster_import_path do |f| %>
+  <%# Not Turbo: the result is rendered in response to the POST (the roster is never stored to redirect to). %>
+  <%= form_with url: roster_import_path, data: { turbo: false } do |f| %>
     <%= hidden_field_tag :roster_csv, @roster_csv %>
     <%= hidden_field_tag :confirm, "1" %>
+
+    <%= render "report", import: @import, selectable: true %>
 
     <% if @import.missing_people.any? %>
       <fieldset class="mb-6">

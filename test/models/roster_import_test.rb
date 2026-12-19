@@ -47,7 +47,40 @@ class RosterImportTest < ActiveSupport::TestCase
     assert_nil sam.reload.middle_name
     assert_equal 2, result.counts[:people_created]
     assert_equal 1, result.counts[:families_created]
-    assert result.changes.any? { |change| change.name == "Sam Smith" && change.fields.include?("Middle name") }
+    sam_change = result.changes.find { |change| change.key == "person:#{sam.scouting_america_id}" }
+    assert_equal "Middle name: blank → Quinn", sam_change.description
+    assert_equal %W[leadership:SA-500001:den_leader person:SA-500001 person:SA-500002], result.listed_changes.map(&:key).sort - [ sam_change.key ]
+  end
+
+  test "only the selected changes are made" do
+    sam = people(:smith_dad)
+    text = roster(row(memberid: sam.scouting_america_id, firstname: "Sam", middlename: "Quinn", lastname: "Smith", positionname: "Cubmaster"),
+                  *new_family_rows, except: [ sam ])
+
+    result = import(text, selected: [ "person:SA-500002" ])
+
+    assert_nil sam.reload.middle_name, "Sam's update wasn't picked"
+    kit = Person.find_by!(scouting_america_id: "SA-500002")
+    assert_equal "Newton", kit.family.name, "a new family for the one picked member"
+    assert_not Person.exists?(scouting_america_id: "SA-500001"), "Pat wasn't picked"
+    assert_not Person.exists?(first_name: "Parent of Kit"), "the parent contact wasn't picked"
+    assert_equal [ "person:SA-500002" ], result.listed_changes.map(&:key)
+  end
+
+  test "a new person's leadership role is left out with them" do
+    result = import(roster(*new_family_rows), selected: [ "person:SA-500002", "leadership:SA-500001:den_leader" ])
+
+    assert_not Person.exists?(scouting_america_id: "SA-500001")
+    assert_equal 0, Leadership.where(role: :den_leader, den: :tiger).joins(:person).where(people: { last_name: "Newton" }).count
+    assert_equal 0, result.counts[:leaderships_created]
+  end
+
+  test "nothing selected changes nothing but the roster date of people already up to date" do
+    text = roster(*new_family_rows)
+
+    assert_no_difference [ "Person.count", "Family.count", "Leadership.count" ] do
+      import(text, selected: [])
+    end
   end
 
   test "Scouting America fields overwrite, contacts only fill blanks, and blank cells erase nothing" do
@@ -152,6 +185,10 @@ class RosterImportTest < ActiveSupport::TestCase
     assert_no_difference "Person.count" do
       import(text, dry_run: true)
     end
+    assert_no_difference "Person.count" do
+      import(text, selected: [ "person:SA-700001" ]) # the merge left out
+    end
+    assert Person.exists?(dupe.id)
 
     result = import(text)
 

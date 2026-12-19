@@ -1,4 +1,6 @@
-<%# The outcome of a RosterImport (a preview or the real thing): counts, merges, per-person changes and warnings. %>
+<%# The outcome of a RosterImport: counts, merges, changes and warnings. In the preview (selectable: true),
+    inside its form, every merge and change has a checkbox (changes[]), all ticked to start. %>
+<% selectable = local_assigns.fetch(:selectable, false) %>
 <% verb = import.dry_run? ? "will be" : "were" %>
 <% labels = {
      people_created: "people #{verb} added", people_updated: "people #{verb} updated", people_unchanged: "people already up to date",
@@ -6,6 +8,17 @@
      placeholder_parents: "placeholder parents #{verb} created", leaderships_created: "leadership roles #{verb} added",
      people_deactivated: "people #{verb} marked inactive"
    } %>
+<% check_all = lambda do |label| %>
+  <% if selectable %>
+    <input type="checkbox" class="mr-1 align-middle" aria-label="<%= label %>" data-check-all-target="all" data-action="check-all#toggle">
+  <% end %>
+<% end %>
+<% change_box = lambda do |key, label| %>
+  <% if selectable %>
+    <%= check_box_tag "changes[]", key, true, id: "change_#{key.parameterize(separator: "_")}", "aria-label": label,
+          data: { check_all_target: "item", action: "check-all#refresh" } %>
+  <% end %>
+<% end %>
 
 <ul class="mb-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
   <% labels.each do |key, label| %>
@@ -15,35 +28,49 @@
 </ul>
 
 <% if import.merges.any? %>
-  <section class="mb-6">
-    <h3 class="mb-2 text-lg font-semibold">Duplicates merged</h3>
+  <section class="mb-6" data-controller="check-all">
+    <h3 class="mb-2 text-lg font-semibold"><% check_all.call("Merge all duplicates") %>Duplicates <%= import.dry_run? ? "to merge" : "merged" %></h3>
     <p class="mb-2 text-sm text-gray-600">Their RSVPs, volunteer sign-ups and leadership roles move to the person kept.</p>
     <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white text-sm">
       <% import.merges.each do |merge| %>
-        <li class="px-3 py-2 <%= "bg-amber-50" if merge.cross_family %>">
-          Kept <%= merge.survivor %> ← <%= merge.others.join(", ") %>
-          <% if merge.cross_family %><span class="ml-1 font-medium text-amber-800">(different families)</span><% end %>
+        <li class="<%= "bg-amber-50" if merge.cross_family %>">
+          <label class="flex items-center gap-3 px-3 py-2">
+            <% change_box.call(merge.key, "Merge into #{merge.survivor}") %>
+            <span>
+              Keep <%= merge.survivor %> ← <%= merge.others.join(", ") %>
+              <% if merge.cross_family %><span class="ml-1 font-medium text-amber-800">(different families)</span><% end %>
+            </span>
+          </label>
         </li>
       <% end %>
     </ul>
   </section>
 <% end %>
 
-<% changed = import.changes.reject { |change| change.action == :unchanged } %>
-<% if changed.any? %>
-  <section class="mb-6">
+<% changes = import.listed_changes %>
+<% if changes.any? %>
+  <section class="mb-6" data-controller="check-all">
     <h3 class="mb-2 text-lg font-semibold">Changes</h3>
+    <% if selectable %>
+      <p class="mb-2 text-sm text-gray-600">Only ticked changes are made. Leaving out a new person also leaves out their roles and parent contacts.</p>
+    <% end %>
     <div class="overflow-x-auto rounded-md border border-gray-200 bg-white">
       <table class="w-full text-left text-sm">
         <thead class="bg-gray-50 text-gray-600">
-          <tr><th class="px-3 py-2 font-medium">Person</th><th class="px-3 py-2 font-medium">Family</th><th class="px-3 py-2 font-medium">Change</th></tr>
+          <tr>
+            <% if selectable %><th class="w-8 px-3 py-2"><% check_all.call("All changes") %></th><% end %>
+            <th class="px-3 py-2 font-medium">Person</th><th class="px-3 py-2 font-medium">Family</th><th class="px-3 py-2 font-medium">Change</th>
+          </tr>
         </thead>
         <tbody class="divide-y divide-gray-200">
-          <% changed.sort_by { |change| [ change.family_name.downcase, change.name.downcase ] }.each do |change| %>
+          <% changes.sort_by { |change| [ change.family_name.downcase, change.name.downcase, change.key ] }.each do |change| %>
             <tr>
-              <td class="px-3 py-2"><%= change.name %></td>
-              <td class="px-3 py-2"><%= change.family_name %></td>
-              <td class="px-3 py-2"><%= change.action == :created ? "New" : change.fields.join(", ") %></td>
+              <% if selectable %>
+                <td class="px-3 py-2 align-top"><% change_box.call(change.key, "#{change.name}: #{change.description}") %></td>
+              <% end %>
+              <td class="px-3 py-2 align-top"><%= change.name %></td>
+              <td class="px-3 py-2 align-top"><%= change.family_name %></td>
+              <td class="px-3 py-2 align-top"><%= change.description %></td>
             </tr>
           <% end %>
         </tbody>

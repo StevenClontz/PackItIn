@@ -1,5 +1,6 @@
 # Admins upload a Scouting America Roster Report (see RosterImport). The upload is previewed as a dry run;
-# the preview's form carries the roster text back, with whoever is ticked to be marked inactive, to import it.
+# the preview's form carries the roster text back, with the changes ticked to make and whoever is ticked to
+# be marked inactive, to import it.
 class RosterImportsController < ApplicationController
   before_action :authenticate_family!
   before_action { authorize! :import, Person }
@@ -9,7 +10,7 @@ class RosterImportsController < ApplicationController
 
   def create
     if params[:confirm].present?
-      @import = RosterImport.new(params[:roster_csv].to_s, deactivate_ids: params[:person_ids]).run
+      @import = RosterImport.new(params[:roster_csv].to_s, selected: Array(params[:changes]), deactivate_ids: params[:person_ids]).run
       render :show
     else
       file = params[:roster_file]

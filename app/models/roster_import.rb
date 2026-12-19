@@ -10,8 +10,12 @@ require "csv"
 #
 # Scouting America's fields (middle name, gender, age, grade and den, SYT, registration) overwrite what's
 # here, since the roster is their source, though a blank roster cell never erases anything; email and phone
-# only fill blanks. People missing from the roster
-# are listed (missing_people), and only those in deactivate_ids are marked inactive.
+# only fill blanks. People missing from the roster are listed (missing_people), and only those in
+# deactivate_ids are marked inactive.
+#
+# Every change has a key built from the roster's member IDs (see Change), the same in a preview and in the
+# import that follows it. With `selected`, only the changes with those keys are made; a change that needs
+# one left out (a new person's roles, say) is left out too.
 #
 # Everything runs in one transaction, so a dry run (the preview) is rolled back and leaves nothing behind.
 class RosterImport
@@ -97,11 +101,15 @@ class RosterImport
   # A person the roster doesn't list, captured as plain values so a preview can show them after the rollback.
   MissingPerson = Struct.new(:id, :name, :family_name, :den_label, :scouting_america_id, keyword_init: true)
 
-  # What happened to one person: :created, :updated or :unchanged, with the attributes that changed.
-  Change = Struct.new(:action, :name, :family_name, :fields, keyword_init: true)
+  # One change to a person, picked or left out by its key:
+  #   person:<memberid>            adding the member, or updating them (action :created / :updated / :unchanged)
+  #   leadership:<memberid>:<role> giving them a leadership role (:leadership)
+  #   parent:<memberid>            giving a youth's parent contacts to a family adult or a placeholder parent (:parent)
+  # Merges have their own key, merge:<memberid> (see Merge).
+  Change = Struct.new(:key, :action, :name, :family_name, :description, keyword_init: true)
 
   # "Kept #3 Sam Smith (The Example Family) ← merged #9 Sam Smith (The Joneses)".
-  Merge = Struct.new(:survivor, :others, :cross_family, keyword_init: true)
+  Merge = Struct.new(:key, :survivor, :others, :cross_family, keyword_init: true)
 
   attr_reader :counts, :warnings, :changes, :merges, :missing_people, :deactivated, :roster_date
 
@@ -110,9 +118,11 @@ class RosterImport
     bytes.to_s.dup.force_encoding(Encoding::UTF_8).scrub.delete_prefix("\uFEFF")
   end
 
-  def initialize(text, dry_run: false, deactivate_ids: [])
+  # selected: the keys of the changes to make (see Change and Merge); nil makes them all.
+  def initialize(text, dry_run: false, selected: nil, deactivate_ids: [])
     @text = text.to_s
     @dry_run = dry_run
+    @selected = selected&.map(&:to_s)&.to_set
     @deactivate_ids = Array(deactivate_ids).map(&:to_i)
     @counts = Hash.new(0)
     @warnings = Hash.new { |hash, key| hash[key] = [] }
@@ -120,10 +130,16 @@ class RosterImport
     @merges = []
     @missing_people = []
     @deactivated = []
+    @new_family_ids = Set.new
   end
 
   def dry_run?
     @dry_run
+  end
+
+  # The changes listed in the report, merges aside: everything but people already up to date.
+  def listed_changes
+    @changes.reject { |change| change.action == :unchanged }
   end
 
   def run
@@ -150,6 +166,10 @@ class RosterImport
   end
 
   private
+
+  def selected?(key)
+    @selected.nil? || @selected.include?(key)
+  end
 
   # --- Parsing -------------------------------------------------------------------------------------
 
@@ -218,7 +238,7 @@ class RosterImport
         [ person.scouting_america_id == member.id ? 0 : 1, placeholder?(person) ? 1 : 0, -roster_family_ids.fetch(person.family_id, 0), person.id ]
       end
       others = people - [ survivor ]
-      merge_people(survivor, others) if others.any?
+      merge_people(survivor, others, key: "merge:#{member.id}") if others.any? && selected?("merge:#{member.id}")
 
       claimed.merge(people.map(&:id))
       member.person = survivor
@@ -259,8 +279,8 @@ class RosterImport
   # Folds the duplicates into the survivor: their RSVPs, volunteer sign-ups, leadership roles and events
   # they're the contact for move over (where the survivor already has one for the same thing, the survivor's
   # is kept), and blank details are filled from them. Then the duplicates are deleted.
-  def merge_people(survivor, others)
-    record = Merge.new(survivor: describe(survivor), others: others.map { |other| describe(other) },
+  def merge_people(survivor, others, key:)
+    record = Merge.new(key: key, survivor: describe(survivor), others: others.map { |other| describe(other) },
                        cross_family: others.any? { |other| other.family_id != survivor.family_id })
 
     others.each do |other|
@@ -314,7 +334,15 @@ class RosterImport
                       @members.find { |other| other.family && other.youth? && contact_match?(other, member) }&.family
     end
 
-    group_unplaced(unplaced.reject(&:family)).each { |group| create_family(group) }
+    # A new family only for members who'll be added.
+    group_unplaced(unplaced.reject(&:family)).each do |group|
+      picked = group.select { |member| selected?(person_key(member)) }
+      create_family(picked) if picked.any?
+    end
+  end
+
+  def person_key(member)
+    "person:#{member.id}"
   end
 
   def family_with_contact(email, phone_number)
@@ -354,6 +382,7 @@ class RosterImport
 
     family = Family.create!(address.merge(name: name, username: unique_username(name), password: SecureRandom.hex(16)))
     @counts[:families_created] += 1
+    @new_family_ids << family.id
     members.each { |member| member.family = family }
   end
 
@@ -379,8 +408,12 @@ class RosterImport
 
   # --- People ------------------------------------------------------------------------------------------
 
+  # Each member's change is made only if picked. People already up to date still record the roster's date.
   def apply_people
     @members.each do |member|
+      key = person_key(member)
+      next if member.person.nil? && (!selected?(key) || member.family.nil?)
+
       person = member.person || member.family.people.build
       action = person.new_record? ? :created : :updated
 
@@ -397,14 +430,34 @@ class RosterImport
         fill_contact(person, :phone_number, phone(member))
       end
 
-      fields = person.changed - QUIET_ATTRIBUTES
-      action = :unchanged if action == :updated && fields.empty?
+      changes = person.changes.except(*QUIET_ATTRIBUTES)
+      action = :unchanged if action == :updated && changes.empty?
+      next person.restore_attributes if action == :updated && !selected?(key)
+
       person.save!
       member.person = person
-
       @counts[:"people_#{action}"] += 1
-      @changes << Change.new(action: action, name: person.full_name, family_name: person.family.name,
-                             fields: action == :updated ? fields.map { |field| Person.human_attribute_name(field) } : [])
+      @changes << Change.new(key: key, action: action, name: person.full_name, family_name: person.family.name,
+                             description: describe_person_change(action, person, changes))
+    end
+  end
+
+  def describe_person_change(action, person, changes)
+    case action
+    when :created then @new_family_ids.include?(person.family_id) ? "New, in a new family" : "New"
+    when :updated then changes.map { |attribute, (before, after)| "#{Person.human_attribute_name(attribute)}: #{format_value(attribute, before)} → #{format_value(attribute, after)}" }.join("; ")
+    end
+  end
+
+  def format_value(attribute, value)
+    return "blank" if value.blank?
+
+    case attribute
+    when "den" then I18n.t("people.dens.#{value}")
+    when "gender" then I18n.t("people.genders.#{value}")
+    when "grade" then Person.grade_label(value)
+    when "phone_number" then "(#{value[0..2]}) #{value[3..5]}-#{value[6..9]}"
+    else value.to_s
     end
   end
 
@@ -462,14 +515,12 @@ class RosterImport
     @members.select(&:youth?).each do |member|
       email = member.parent_email
       phone_number = parent_phone(member)
-      next if email.nil? && phone_number.nil?
-
       youth = member.person
+      next if youth.nil? || (email.nil? && phone_number.nil?)
+
       adults = youth.family.people.reload.select(&:adult?)
       parent = adults.find { |adult| (email && adult.email&.casecmp?(email)) || (phone_number && adult.phone_number == phone_number) }
-      parent ||= parent_named_in(email, adults)&.tap do |adult|
-        @warnings[:parent_contact_matched] << "#{email} → #{adult.full_name} (#{youth.family.name})"
-      end
+      named = parent.nil? && (parent = parent_named_in(email, adults))
 
       if parent.nil?
         if email && (owner = contact_owner(:email, email, except: youth))
@@ -478,15 +529,28 @@ class RosterImport
         end
         next if email.nil? && contact_owner(:phone_number, phone_number, except: youth) # nothing a placeholder could hold
 
-        parent = youth.family.people.build(first_name: "#{PLACEHOLDER_PREFIX}#{youth.preferred_first_name}", last_name: youth.last_name, den: :adult, active: true)
-        @warnings[:placeholder_parent] << "#{parent.full_name} (#{youth.family.name}): #{[ email, phone_number ].compact.join(", ")}"
-        @counts[:placeholder_parents] += 1
-        @changes << Change.new(action: :created, name: parent.full_name, family_name: youth.family.name, fields: [])
+        parent = Person.new(family: youth.family, first_name: "#{PLACEHOLDER_PREFIX}#{youth.preferred_first_name}", last_name: youth.last_name, den: :adult, active: true)
       end
 
       fill_contact(parent, :email, email)
       fill_contact(parent, :phone_number, phone_number)
+      next unless parent.new_record? || parent.changed?
+
+      key = "parent:#{member.id}"
+      next parent.restore_attributes unless selected?(key)
+
+      added = { "email" => parent.email_change&.last, "phone_number" => parent.phone_number_change&.last }.compact
+      added = added.map { |attribute, value| "#{Person.human_attribute_name(attribute).downcase} #{format_value(attribute, value)}" }
+      if parent.new_record?
+        @warnings[:placeholder_parent] << "#{parent.full_name} (#{youth.family.name}): #{[ email, phone_number ].compact.join(", ")}"
+        @counts[:placeholder_parents] += 1
+        description = "New placeholder parent of #{youth.full_name}, with #{added.to_sentence}"
+      else
+        @warnings[:parent_contact_matched] << "#{email} → #{parent.full_name} (#{youth.family.name})" if named
+        description = "Add #{youth.full_name}'s parent #{added.to_sentence}"
+      end
       parent.save!
+      @changes << Change.new(key: key, action: :parent, name: parent.full_name, family_name: youth.family.name, description: description)
     end
   end
 
@@ -503,17 +567,19 @@ class RosterImport
 
   def apply_leaderships
     @members.each do |member|
+      next if member.person.nil? # left out of the import
+
       member.positions.each do |position|
         role = POSITIONS[position.downcase]
         next @warnings[:unknown_position] << "#{member.full_name}: #{position}" unless role
 
-        create_leadership(member.person, role)
+        create_leadership(member.person, role, key: "leadership:#{member.id}:#{role}")
       end
     end
   end
 
   # Den roles need a den: the one regular den among the leader's family, if there's exactly one.
-  def create_leadership(person, role)
+  def create_leadership(person, role, key:)
     unless person.adult?
       @warnings[:leadership_skipped] << "#{person.full_name}: #{Leadership.role_label(role)} (not an adult)"
       return
@@ -531,8 +597,12 @@ class RosterImport
       den = family_dens.first
     end
 
-    leadership = Leadership.find_or_create_by!(person: person, role: role, den: den)
-    @counts[:leaderships_created] += 1 if leadership.previously_new_record?
+    return if Leadership.exists?(person: person, role: role, den: den) || !selected?(key)
+
+    Leadership.create!(person: person, role: role, den: den)
+    @counts[:leaderships_created] += 1
+    label = [ Leadership.role_label(role), (I18n.t("people.dens.#{den}") if den) ].compact.join(", ")
+    @changes << Change.new(key: key, action: :leadership, name: person.full_name, family_name: person.family.name, description: "Add role: #{label}")
   end
 
   # --- People missing from the roster ------------------------------------------------------------------

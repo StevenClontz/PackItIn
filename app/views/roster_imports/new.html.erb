@@ -6,7 +6,8 @@
     <p>Scouting America's details (grade and den, SYT, registration, and so on) are updated, and email and phone fill in only where they're missing. You'll see a preview, including who isn't on the roster, before anything is saved.</p>
   </div>
 
-  <%= form_with url: roster_import_path, html: { multipart: true } do |f| %>
+  <%# Not Turbo: the preview is rendered in response to the POST, and Turbo only follows redirects from forms. %>
+  <%= form_with url: roster_import_path, html: { multipart: true }, data: { turbo: false } do |f| %>
     <div class="mb-4">
       <%= f.label :roster_file, "Roster CSV", class: "mb-1 block font-medium" %>
       <%= f.file_field :roster_file, accept: ".csv,text/csv", required: true,
