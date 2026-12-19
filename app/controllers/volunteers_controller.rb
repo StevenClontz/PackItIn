@@ -8,8 +8,8 @@ class VolunteersController < ApplicationController
 
     return unless family_signed_in?
 
-    # Who each event's forms offer: the family's active people (anyone active, for admins), adults only where required.
-    people = current_family.admin? ? Person.active : current_family.people.active
-    @candidates_by_event = @events.to_h { |event| [ event.id, event.eligible_people(people).order(:last_name, :first_name).to_a ] }
+    # Who the forms offer: the family's active adults (any active adult, for admins). Only adults volunteer.
+    adults = (current_family.admin? ? Person.active : current_family.people.active).adult.order(:last_name, :first_name).to_a
+    @candidates_by_event = @events.to_h { |event| [ event.id, adults ] }
   end
 end

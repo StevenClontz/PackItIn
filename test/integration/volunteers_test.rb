@@ -40,19 +40,21 @@ class VolunteersTest < ActionDispatch::IntegrationTest
   end
 
   test "a family signs up from the page and comes back to it" do
+    pat = families(:one).people.create!(first_name: "Pat", last_name: "Smith", den: :adult)
     sign_in_as "examplefamily"
 
     get volunteer_path
     assert_select section_for(events(:weekend_trip)) do
       assert_select "input[type=hidden][name=return_to][value=volunteers]"
-      assert_select "option", text: "Lily Smith"
+      assert_select "option", text: "Pat Smith"
+      assert_select "option", text: "Lily Smith", count: 0
     end
 
     post event_volunteer_request_volunteer_signups_path(events(:weekend_trip), volunteer_requests(:snacks)),
-         params: { return_to: "volunteers", volunteer_signup: { person_id: people(:smith_lion).id } }
+         params: { return_to: "volunteers", volunteer_signup: { person_id: pat.id } }
     assert_redirected_to volunteer_path
     follow_redirect!
-    assert_match "Lily Smith is signed up for Bring snacks.", response.body
+    assert_match "Pat Smith is signed up for Bring snacks.", response.body
     assert_match "No volunteers needed right now.", response.body, "the last spot is taken"
   end
 

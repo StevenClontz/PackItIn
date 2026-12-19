@@ -55,7 +55,8 @@ class AdultsOnlyEventsTest < ActionDispatch::IntegrationTest
   test "making an event adults only removes its youth RSVPs and volunteer sign-ups" do
     trip = events(:weekend_trip)
     youth_rsvp_id = rsvps(:jones_bear_weekend_trip).id
-    VolunteerSignup.create!(volunteer_request: volunteer_requests(:setup), person: people(:smith_lion))
+    # A youth sign-up from before only adults could volunteer.
+    VolunteerSignup.new(volunteer_request: volunteer_requests(:setup), person: people(:smith_lion)).save!(validate: false)
     Rsvp.create!(event: trip, person: people(:smith_dad), status: "attending", rsvp_option: rsvp_options(:day_trip))
 
     assert_difference -> { trip.rsvps.count } => -1, -> { VolunteerSignup.count } => -1 do
@@ -78,7 +79,7 @@ class AdultsOnlyEventsTest < ActionDispatch::IntegrationTest
       post event_volunteer_request_volunteer_signups_path(events(:weekend_trip), volunteer_requests(:setup)), params: { volunteer_signup: { person_id: people(:smith_lion).id } }
     end
     follow_redirect!
-    assert_match "Weekend Trip is for pack adults only", response.body
+    assert_match "Only adults can volunteer", response.body
   end
 
   test "youth don't count toward payment blockers on adults-only events" do

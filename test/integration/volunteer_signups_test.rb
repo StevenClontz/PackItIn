@@ -26,8 +26,7 @@ class VolunteerSignupsTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_family_session_path
   end
 
-  test "the event page offers the family's own active people who haven't signed up yet" do
-    people(:smith_lion).update!(active: false)
+  test "the event page offers the family's own active adults who haven't signed up yet" do
     sign_in_as "examplefamily"
 
     get event_path(events(:weekend_trip))
@@ -44,26 +43,37 @@ class VolunteerSignupsTest < ActionDispatch::IntegrationTest
     sign_in_as "examplefamily"
 
     assert_difference "VolunteerSignup.count", 1 do
-      volunteer volunteer_requests(:setup), people(:smith_lion), notes: "Can help until noon"
+      volunteer volunteer_requests(:setup), people(:smith_dad), notes: "Can help until noon"
     end
     assert_redirected_to event_path(events(:weekend_trip))
     follow_redirect!
-    assert_match "Lily Smith is signed up for Set up campsite.", response.body
+    assert_match "Sam Smith is signed up for Set up campsite.", response.body
     assert_match "Can help until noon", response.body
-    assert_equal "Can help until noon", VolunteerSignup.find_by!(person: people(:smith_lion)).notes
+    assert_equal "Can help until noon", VolunteerSignup.find_by!(person: people(:smith_dad), volunteer_request: volunteer_requests(:setup)).notes
+  end
+
+  test "a family can't volunteer its youth" do
+    sign_in_as "examplefamily"
+
+    assert_no_difference "VolunteerSignup.count" do
+      volunteer volunteer_requests(:setup), people(:smith_lion)
+    end
+    follow_redirect!
+    assert_match "Lily Smith: Only adults can volunteer.", response.body
   end
 
   test "a family can't volunteer another family's person" do
     sign_in_as "examplefamily"
 
     assert_no_difference "VolunteerSignup.count" do
-      volunteer volunteer_requests(:setup), people(:jones_bear)
+      volunteer volunteer_requests(:setup), people(:garcia_mom)
     end
     assert_denied
   end
 
   test "a full request or a repeat sign-up is turned away with a reason" do
     VolunteerSignup.create!(volunteer_request: volunteer_requests(:snacks), person: people(:jones_dad))
+    pat = families(:one).people.create!(first_name: "Pat", last_name: "Smith", den: :adult)
     sign_in_as "examplefamily"
 
     get event_path(events(:weekend_trip))
@@ -71,7 +81,7 @@ class VolunteerSignupsTest < ActionDispatch::IntegrationTest
     assert_select "##{ActionView::RecordIdentifier.dom_id(volunteer_requests(:snacks))} select", count: 0
 
     assert_no_difference "VolunteerSignup.count" do
-      volunteer volunteer_requests(:snacks), people(:smith_lion)
+      volunteer volunteer_requests(:snacks), pat
       follow_redirect!
       assert_match "Bring snacks is already full", response.body
 
@@ -119,7 +129,7 @@ class VolunteerSignupsTest < ActionDispatch::IntegrationTest
       assert_select "button", text: "Withdraw", count: 0
 
       assert_no_difference "VolunteerSignup.count" do
-        volunteer volunteer_requests(:setup), people(:smith_lion)
+        volunteer volunteer_requests(:setup), people(:smith_dad)
         delete signup_path(volunteer_signups(:smith_dad_snacks))
       end
       patch signup_path(volunteer_signups(:smith_dad_snacks)), params: { volunteer_signup: { notes: "Late" } }
@@ -134,7 +144,7 @@ class VolunteerSignupsTest < ActionDispatch::IntegrationTest
 
     travel_to events(:weekend_trip).ends_at + 1.minute do
       assert_difference "VolunteerSignup.count", 1 do
-        volunteer volunteer_requests(:setup), people(:jones_bear)
+        volunteer volunteer_requests(:setup), people(:garcia_mom)
       end
       assert_difference "VolunteerSignup.count", -1 do
         delete signup_path(volunteer_signups(:smith_dad_snacks))

@@ -1,4 +1,4 @@
-# One person volunteering for a VolunteerRequest, with optional notes for context ("Can stay until 3pm").
+# One adult volunteering for a VolunteerRequest, with optional notes for context ("Can stay until 3pm").
 class VolunteerSignup < ApplicationRecord
   belongs_to :volunteer_request
   belongs_to :person
@@ -9,7 +9,7 @@ class VolunteerSignup < ApplicationRecord
   validates :notes, length: { maximum: 1000 }
   validate :request_has_room, on: :create
   validate :person_is_active, on: :create
-  validate :adult_for_adults_only_event
+  validate :person_is_adult, on: :create
 
   delegate :event, to: :volunteer_request, allow_nil: true
 
@@ -21,8 +21,9 @@ class VolunteerSignup < ApplicationRecord
     errors.add(:base, "#{volunteer_request.name} is already full") if volunteer_request.volunteer_signups.count >= volunteer_request.slots
   end
 
-  def adult_for_adults_only_event
-    errors.add(:base, "#{event.title} is for pack adults only") if event && person && !event.open_to?(person)
+  # Only adults volunteer (which also covers pack-adults-only events).
+  def person_is_adult
+    errors.add(:base, "Only adults can volunteer") if person && !person.adult?
   end
 
   def person_is_active

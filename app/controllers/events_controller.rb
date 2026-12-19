@@ -24,8 +24,8 @@ class EventsController < ApplicationController
       @people = @event.eligible_people(current_family.people.where(active: true).or(current_family.people.where(id: responded))).order(:last_name, :first_name)
       @rsvps = @event.rsvps.where(person: @people).includes(:rsvp_option).index_by(&:person_id)
       @payment = EventPayment.new(event: @event, family: current_family)
-      # Who can be picked in the volunteer forms: a family's own active people; anyone active, for admins.
-      @volunteer_candidates = @event.eligible_people(current_family.admin? ? Person.active : current_family.people.active).order(:last_name, :first_name).to_a
+      # Who can be picked in the volunteer forms: a family's own active adults; any active adult, for admins.
+      @volunteer_candidates = (current_family.admin? ? Person.active : current_family.people.active).adult.order(:last_name, :first_name).to_a
 
       if current_family.admin?
         @everyone = @event.eligible_people(Person.active.or(Person.where(id: responded))).includes(:family).order(:last_name, :first_name)
