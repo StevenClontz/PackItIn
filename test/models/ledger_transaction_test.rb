@@ -50,7 +50,13 @@ class LedgerTransactionTest < ActiveSupport::TestCase
     assert_equal Money.new(95_00), funds(:general).balance
     assert_equal Money.new(5_00), funds(:campout).balance
     assert_equal Money.new(200_00), Ledger.total_held, "transfers don't change what the pack holds"
-    assert_equal Money.new(100_00), Ledger.total_pack_funds, "only funds and events, not Scout Accounts"
+    assert_equal Money.new(100_00), Ledger.uncommitted_balance, "what Scout Accounts hold is committed"
+
+    # Families one and two hold $100; once family two owes $20, only family one's $90 is committed.
+    transact from: families(:two), to: funds(:general), dollars: 30
+    assert_equal Money.new(-20_00), families(:two).balance
+    assert_equal Money.new(200_00), Ledger.total_held
+    assert_equal Money.new(110_00), Ledger.uncommitted_balance, "a family owing money doesn't make more uncommitted"
     assert_ledger_balanced
   end
 

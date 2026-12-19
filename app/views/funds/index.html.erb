@@ -15,13 +15,15 @@
   </div>
 
   <dl class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-    <div id="total_pack_funds" class="rounded-md border border-gray-200 bg-white px-4 py-3">
-      <dt class="text-sm text-gray-700">Total pack funds (funds and events, not Scout Accounts)</dt>
-      <dd class="text-xl font-semibold"><%= money(@total_pack_funds) %></dd>
+    <div id="bank_balance" class="rounded-md border border-gray-200 bg-white px-4 py-3">
+      <dt class="font-medium">Bank balance</dt>
+      <dd class="text-2xl font-semibold"><%= money(@bank_balance) %></dd>
+      <dd class="text-sm text-gray-500">Everything the pack holds: Scout Accounts, funds and Event Accounts.</dd>
     </div>
-    <div id="total_held" class="rounded-md border border-gray-200 bg-white px-4 py-3">
-      <dt class="text-sm text-gray-700">Total held by the pack (Scout Accounts, funds and events)</dt>
-      <dd class="text-xl font-semibold"><%= money(@total_held) %></dd>
+    <div id="uncommitted_balance" class="rounded-md border border-gray-200 bg-white px-4 py-3">
+      <dt class="font-medium">Uncommitted</dt>
+      <dd class="text-2xl font-semibold"><%= money(@uncommitted_balance) %></dd>
+      <dd class="text-sm text-gray-500">The bank balance less what families hold in their Scout Accounts (money families owe isn’t counted).</dd>
     </div>
   </dl>
 
@@ -55,7 +57,7 @@
 
   <%= render layout: "shared/inactive", locals: { label: "Archived funds", count: @archived_funds.size } do %>
     <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
-      <%= render partial: "funds/fund", collection: @archived_funds, locals: { with_year: true } %>
+      <%= render partial: "funds/fund", collection: @archived_funds %>
     </ul>
   <% end %>
 

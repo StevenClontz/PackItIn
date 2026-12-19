@@ -8,14 +8,16 @@ class Ledger
     DoubleEntry.account(:external)
   end
 
-  # All the money the pack holds. Deposits make :external more negative, so this is its opposite.
+  # All the money the pack holds: what should be in its bank account. Deposits make :external more negative,
+  # so this is its opposite.
   def self.total_held
     -external.balance
   end
 
-  # What the pack holds for itself: funds and Event Accounts, leaving out what families hold in their Scout Accounts.
-  def self.total_pack_funds
-    total_held - balances(:family).values.sum(Money.new(0))
+  # How much of the bank balance isn't committed to Scout Accounts. Only positive Scout Account balances are
+  # committed; a negative one (a family owing the pack) isn't counted, since it may never be paid back.
+  def self.uncommitted_balance
+    total_held - balances(:family).values.select(&:positive?).sum(Money.new(0))
   end
 
   # The balance of every `kind` account (:family, :fund or :event) that has activity, by record id, in one query:

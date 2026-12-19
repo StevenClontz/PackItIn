@@ -1,6 +1,9 @@
 <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
   <span>
-    <%= link_to local_assigns[:with_year] ? fund.display_name : fund.name, fund_path(fund), class: "font-medium text-scout-blue hover:underline" %>
+    <%= link_to fund.name, fund_path(fund), class: "font-medium text-scout-blue hover:underline" %>
+    <% if fund.program_year %>
+      <span class="fund-year rounded-full bg-scout-blue/10 px-2 py-0.5 text-xs font-medium text-scout-blue"><%= fund.program_year.name %></span>
+    <% end %>
     <% if fund.archived? %>
       <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">Archived</span>
     <% end %>

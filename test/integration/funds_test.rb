@@ -225,22 +225,34 @@ class FundsTest < ActionDispatch::IntegrationTest
     assert_equal Event.order(starts_at: :desc).pluck(:title), titles
   end
 
-  test "the pack total covers every kind of account" do
+  test "the bank balance covers every kind of account, and what isn't in Scout Accounts is uncommitted" do
     transact from: :outside, to: families(:one), dollars: 10
     transact from: :outside, to: funds(:general), dollars: 20
     transact from: :outside, to: events(:campout), dollars: 30
     sign_in_as "adminfamily"
 
     get funds_path
-    assert_select "#total_held", text: /Total held by the pack \(Scout Accounts, funds and events\)\s*\$60\.00/
-    assert_select "#total_pack_funds", text: /Total pack funds \(funds and events, not Scout Accounts\)\s*\$50\.00/
+    assert_select "#bank_balance", text: /Bank balance\s*\$60\.00/
+    assert_select "#uncommitted_balance", text: /Uncommitted\s*\$50\.00/
   end
 
   test "the totals come before the fund lists" do
     sign_in_as "adminfamily"
 
     get funds_path
-    assert_operator response.body.index("total_held"), :<, response.body.index("Pack-wide funds")
+    assert_operator response.body.index("bank_balance"), :<, response.body.index("Pack-wide funds")
+  end
+
+  test "funds that belong to a program year carry its badge" do
+    sign_in_as "adminfamily"
+
+    get funds_path
+    assert_select "li", text: /Campout Fund/ do
+      assert_select "span.fund-year", text: funds(:campout).program_year.name
+    end
+    assert_select "li", text: /General/ do
+      assert_select "span.fund-year", count: 0
+    end
   end
 
   test "the lists show a message when empty" do

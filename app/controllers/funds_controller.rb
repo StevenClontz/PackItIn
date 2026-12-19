@@ -8,8 +8,8 @@ class FundsController < ApplicationController
     @pack_funds, year_funds = active.partition { |fund| fund.program_year.nil? }
     @funds_by_year = year_funds.group_by(&:program_year).sort_by { |year, _funds| -year.start_year }
     @current_start_year = ProgramYear.start_year_for(Time.current)
-    @total_held = Ledger.total_held
-    @total_pack_funds = Ledger.total_pack_funds
+    @bank_balance = Ledger.total_held
+    @uncommitted_balance = Ledger.uncommitted_balance
     # Scout Accounts and Event Accounts are admin-only, pending a future transparency dashboard.
     @families, @inactive_families = Family.partition_by_active(Family.accessible_by(current_ability, :view_account).order(:name))
     @events = Event.accessible_by(current_ability, :view_account).order(starts_at: :desc)
