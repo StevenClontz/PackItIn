@@ -6,6 +6,7 @@
     <% position, total = @event.series_position %>
     <p id="series" class="-mt-3 mb-4 flex flex-wrap items-center gap-x-3 text-sm text-gray-700">
       <span>Repeats: <%= @event.event_series.summary %> · event <%= position %> of <%= total %></span>
+      <%= link_to "All dates", event_series_path(@event.event_series), class: "text-scout-blue hover:underline" %>
       <% if (previous_event = @event.previous_in_series) %>
         <%= link_to "← Previous", event_path(previous_event), class: "text-scout-blue hover:underline" %>
       <% end %>

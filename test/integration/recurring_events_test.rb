@@ -25,6 +25,34 @@ class RecurringEventsTest < ActionDispatch::IntegrationTest
     event.event_series.events.to_a
   end
 
+  test "the Recurring Event badge links to a public page listing every date in the series" do
+    events = create_series
+    other = Event.create!(title: "Hike", program_year: year, starts_at: Time.zone.local(2026, 10, 10, 9), ends_at: Time.zone.local(2026, 10, 10, 12))
+
+    get events_path
+    assert_select "a.repeats[href=?]", event_series_path(events.first.event_series), text: "Recurring Event"
+
+    get event_series_path(events.first.event_series)
+    assert_response :success
+    assert_select "h2", "Den Meeting"
+    assert_match "Every week until Oct 26, 2026", response.body
+    assert_select "#upcoming_dates li.event-line", count: 4
+    events.each { |event| assert_select "#upcoming_dates a[href=?]", event_path(event) }
+    assert_select "a[href=?]", event_path(other), count: 0
+    assert_select "#past_dates", count: 0
+
+    travel_to Time.zone.local(2026, 10, 15, 12)
+    get event_series_path(events.first.event_series)
+    assert_select "#upcoming_dates li.event-line", count: 2
+    assert_select "#past_dates li.event-line", count: 2
+  end
+
+  test "an event's page links to all dates in its series" do
+    events = create_series
+    get event_path(events.second)
+    assert_select "#series a[href=?]", event_series_path(events.first.event_series), text: "All dates"
+  end
+
   test "admin creates a weekly event from the form" do
     sign_in_as "adminfamily"
 

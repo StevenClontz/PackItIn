@@ -1,4 +1,5 @@
 <%= render "events/adults_only_badge", event: event %>
 <% if event.in_series? %>
-  <span class="repeats rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">Recurring Event</span>
+  <%= link_to "Recurring Event", event_series_path(event.event_series_id), title: "All dates in this series",
+        class: "repeats rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700 hover:bg-gray-200" %>
 <% end %>

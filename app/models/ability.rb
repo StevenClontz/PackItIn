@@ -8,6 +8,7 @@ class Ability
     can :read, Event
     can :read, RsvpOption
     can :read, VolunteerRequest
+    can :read, EventSeries
 
     # Guests (no signed-in family) have no further abilities.
     return unless family.present?

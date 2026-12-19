@@ -36,6 +36,8 @@ Rails.application.routes.draw do
       resources :volunteer_signups, only: %i[create update destroy]
     end
   end
+  # Every date of a recurring event (EventSeries); editing goes through each date's event.
+  resources :event_series, only: :show
   # Card payments through Stripe Checkout: Scout Account reloads and event payments (OnlinePayment).
   resources :online_payments, only: %i[new create show]
   # Families asking to be paid back for pack purchases; admins accept, decline and reimburse them.

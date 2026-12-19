@@ -1,0 +1,21 @@
+<% first = @upcoming.first || @past.first %>
+<div class="mx-auto w-full max-w-5xl">
+  <h2 class="mb-1 text-2xl font-bold"><%= first&.title || "Recurring event" %></h2>
+  <p class="mb-6 text-gray-700">Repeats: <%= @event_series.summary %> · <%= pluralize(@upcoming.size + @past.size, "date") %></p>
+
+  <% { "Upcoming" => @upcoming, "Past" => @past }.each do |heading, events| %>
+    <% next if heading == "Past" && events.empty? %>
+    <section id="<%= heading.downcase %>_dates">
+      <h3 class="mb-2 mt-6 text-lg font-semibold"><%= heading %></h3>
+      <% if events.empty? %>
+        <p class="text-gray-700">No upcoming dates.</p>
+      <% else %>
+        <ul class="space-y-2">
+          <%= render partial: "events/line", collection: events, as: :event, locals: { controls: true } %>
+        </ul>
+      <% end %>
+    </section>
+  <% end %>
+
+  <p class="mt-6 text-sm"><%= link_to "All events", events_path, class: "text-scout-blue hover:underline" %></p>
+</div>
