@@ -80,7 +80,7 @@ class AccountsTest < ActionDispatch::IntegrationTest
     get family_account_path(families(:two))
     assert_response :success
     assert_select "strong", text: "$80.00"
-    assert_select "a[href=?]", new_ledger_transaction_path, text: "New transaction"
+    assert_select "a[href=?]", new_ledger_transaction_path(to: ledger_ref(families(:two))), text: "New transaction"
   end
 
   test "a non-admin's statement has no transaction link" do
@@ -208,7 +208,7 @@ class AccountsTest < ActionDispatch::IntegrationTest
   test "an admin gets a New transaction link on an event account" do
     sign_in_as "adminfamily"
     get event_account_path(events(:campout))
-    assert_select "a[href=?]", new_ledger_transaction_path, text: "New transaction"
+    assert_select "a[href=?]", new_ledger_transaction_path(to: ledger_ref(events(:campout))), text: "New transaction"
   end
 
   test "an event that doesn't exist is a 404" do

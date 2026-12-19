@@ -94,7 +94,7 @@
       <%= form_with scope: :reimbursement, url: reimburse_receipt_path(@receipt), method: :post do |f| %>
         <div class="mb-4">
           <%= f.label :from, "From", class: "mb-1 block font-medium" %>
-          <%= f.select :from, Receipt.source_options, { prompt: "Select a fund or Event Account", selected: form[:from] }, class: input_class %>
+          <%= f.select :from, Receipt.source_options(include: form[:from]), { prompt: "Select a fund or Event Account", selected: form[:from] }, class: input_class %>
         </div>
         <fieldset class="mb-4">
           <legend class="mb-1 font-medium">How</legend>

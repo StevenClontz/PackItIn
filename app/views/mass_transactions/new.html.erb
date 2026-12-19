@@ -22,7 +22,7 @@
 
     <div class="mb-4">
       <%= f.label :counterparty, "Fund or Event Account", class: "mb-1 block font-medium" %>
-      <%= f.select :counterparty, MassTransaction.counterparty_options, { prompt: "Select an account" }, class: input_class %>
+      <%= f.select :counterparty, MassTransaction.counterparty_options(include: @mass_transaction.counterparty), { prompt: "Select an account" }, class: input_class %>
     </div>
 
     <fieldset class="mb-4">

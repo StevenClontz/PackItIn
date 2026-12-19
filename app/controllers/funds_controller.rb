@@ -12,7 +12,9 @@ class FundsController < ApplicationController
     @uncommitted_balance = Ledger.uncommitted_balance
     # Scout Accounts and Event Accounts are admin-only, pending a future transparency dashboard.
     @families, @inactive_families = Family.partition_by_active(Family.accessible_by(current_ability, :view_account).order(:name))
-    @events = Event.accessible_by(current_ability, :view_account).order(starts_at: :desc)
+    # Only Event Accounts with a non-zero balance; the rest are reached from their events.
+    nonzero_event_ids = Ledger.balances(:event).reject { |_id, balance| balance.zero? }.keys
+    @events = Event.accessible_by(current_ability, :view_account).where(id: nonzero_event_ids).order(starts_at: :desc)
   end
 
   def show

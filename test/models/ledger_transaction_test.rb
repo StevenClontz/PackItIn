@@ -162,13 +162,19 @@ class LedgerTransactionTest < ActiveSupport::TestCase
     assert_equal funds(:general), build(from: funds(:general), to: :outside).subject
   end
 
-  test "account options list outside, every family and every fund" do
+  test "account options list outside, every family, every fund and Event Accounts with a balance" do
     options = LedgerTransaction.account_options
     assert_equal [ "Outside the pack (money in or out)", "outside" ], options.first
     assert_includes options, [ "Scout Account: The Joneses — $0.00", ledger_ref(families(:two)) ]
     assert_includes options, [ "Fund: Campout Fund (#{funds(:campout).program_year.name}) — $0.00", ledger_ref(funds(:campout)) ]
-    assert_includes options, [ "Event Account: Fall Campout — $0.00", ledger_ref(events(:campout)) ]
-    assert_equal 1 + Family.count + Fund.count + Event.count, options.size
+    assert_equal 1 + Family.count + Fund.count, options.size, "no Event Account has a balance"
+
+    assert_includes LedgerTransaction.account_options(include: ledger_ref(events(:campout))),
+                    [ "Event Account: Fall Campout — $0.00", ledger_ref(events(:campout)) ]
+
+    transact from: :outside, to: events(:campout), dollars: 5
+    transact from: events(:campout), to: :outside, dollars: 5
+    assert_not_includes LedgerTransaction.account_options.map(&:last), ledger_ref(events(:campout)), "back to $0"
   end
 
   test "account options show each account's balance, negative ones with a minus sign" do
@@ -234,8 +240,9 @@ class LedgerTransactionTest < ActiveSupport::TestCase
 
   test "recurring events have no Event Account to list or transfer to" do
     make_recurring(events(:campout))
-    assert_not_includes LedgerTransaction.account_options.map(&:last), "event:#{events(:campout).id}"
-    assert_includes LedgerTransaction.account_options.map(&:last), "event:#{events(:weekend_trip).id}"
+    chosen = [ ledger_ref(events(:campout)), ledger_ref(events(:weekend_trip)) ]
+    assert_not_includes LedgerTransaction.account_options(include: chosen).map(&:last), "event:#{events(:campout).id}"
+    assert_includes LedgerTransaction.account_options(include: chosen).map(&:last), "event:#{events(:weekend_trip).id}"
 
     transaction = build(to: events(:campout))
     assert_not transaction.valid?

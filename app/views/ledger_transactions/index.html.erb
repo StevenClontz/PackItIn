@@ -10,7 +10,7 @@
   <%= form_with(url: ledger_transactions_path, method: :get, class: "mb-4 flex flex-wrap items-end gap-3") do %>
     <div>
       <%= label_tag :account, "Account", class: "mb-1 block text-sm font-medium" %>
-      <%= select_tag :account, options_for_select(LedgerTransaction.account_options, @account_reference),
+      <%= select_tag :account, options_for_select(LedgerTransaction.account_options(include: @account_reference), @account_reference),
             include_blank: "All accounts", class: "rounded-md border border-gray-300 px-2 py-1" %>
     </div>
     <%= submit_tag "Filter", name: nil, class: "rounded-md border border-gray-300 px-3 py-1 cursor-pointer" %>

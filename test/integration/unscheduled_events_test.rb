@@ -88,6 +88,7 @@ class UnscheduledEventsTest < ActionDispatch::IntegrationTest
 
     assert_no_enqueued_emails { EventNotifier.send_reminders }
 
+    transact from: :outside, to: events(:unscheduled_campout), dollars: 5
     sign_in_as "adminfamily"
     get funds_path
     assert_select "li", text: /Spring Campout\s*Date to be announced/

@@ -13,9 +13,10 @@ class LedgerTransaction
   validates :memo, length: { maximum: 200 }
   validate :accounts_are_valid, :accounts_differ, :amount_is_valid, :date_is_valid
 
-  # [[label, value], ...] for the From and To selects, each account with its balance.
-  def self.account_options
-    [ [ "Outside the pack (money in or out)", OUTSIDE ] ] + family_options + fund_options + event_options
+  # [[label, value], ...] for the From and To selects, each account with its balance. `include` is the account
+  # references already chosen (see .event_options).
+  def self.account_options(include: [])
+    [ [ "Outside the pack (money in or out)", OUTSIDE ] ] + family_options + fund_options + event_options(include: include)
   end
 
   # Inactive families' Scout Accounts come after the active ones (a <select> can't tuck them away).
@@ -36,10 +37,14 @@ class LedgerTransaction
     end
   end
 
-  # Events with an Event Account: not recurring ones, unless they moved money before they lost their accounts.
-  def self.event_options
+  # Event Accounts with a non-zero balance; the rest are kept out of the way. An account in `include` (references
+  # already chosen, e.g. "event:3" from an Event Account's "New transaction" link) is listed whatever its balance,
+  # as long as it has an Event Account (isn't recurring).
+  def self.event_options(include: [])
     balances = Ledger.balances(:event)
-    Event.where(event_series_id: nil).or(Event.where(id: balances.keys)).order(:starts_at).map do |event|
+    included_ids = Array(include).filter_map { |reference| reference.to_s[/\Aevent:(\d+)\z/, 1]&.to_i }
+    Event.where(id: balances.reject { |_id, balance| balance.zero? }.keys)
+         .or(Event.where(id: included_ids, event_series_id: nil)).order(:starts_at).map do |event|
       [ Ledger.option_label("Event Account: #{event.title}", balances.fetch(event.id, Money.new(0))), "event:#{event.id}" ]
     end
   end

@@ -29,8 +29,8 @@ class MassTransaction < ApplicationRecord
   scope :newest_first, -> { order(id: :desc) }
 
   # [[label, value], ...] of the accounts a batch can charge into or credit from: active funds and Event Accounts.
-  def self.counterparty_options
-    LedgerTransaction.fund_options + LedgerTransaction.event_options
+  def self.counterparty_options(include: [])
+    LedgerTransaction.fund_options + LedgerTransaction.event_options(include: include)
   end
 
   # The credit line of every entry of these batches still standing (not voided); a replacement for a changed

@@ -22,7 +22,7 @@
   <%= render "ledger/statement", lines: @lines %>
 
   <% if can? :create, LedgerTransaction %>
-    <p class="mt-6 text-sm"><%= link_to "New transaction", new_ledger_transaction_path, class: "text-scout-blue hover:underline" %></p>
+    <p class="mt-6 text-sm"><%= link_to "New transaction", new_ledger_transaction_path(to: "#{@owner.class.name.underscore}:#{@owner.id}"), class: "text-scout-blue hover:underline" %></p>
   <% end %>
   <p class="mt-2 text-sm">
     <% if @owner.is_a?(Family) %>

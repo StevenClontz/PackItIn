@@ -22,7 +22,8 @@ class LedgerTransactionsController < ApplicationController
   end
 
   def new
-    @ledger_transaction = LedgerTransaction.new(date: Time.zone.today)
+    # An account's "New transaction" link passes it as `to`.
+    @ledger_transaction = LedgerTransaction.new(date: Time.zone.today, to: params[:to].presence)
   end
 
   def create

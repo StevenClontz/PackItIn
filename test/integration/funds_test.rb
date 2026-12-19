@@ -205,24 +205,24 @@ class FundsTest < ActionDispatch::IntegrationTest
     assert_select "li", text: /The Joneses\s*\$25\.00/
   end
 
-  test "an admin sees every event's account, with its date and balance" do
+  test "an admin sees Event Accounts with a non-zero balance, with date and balance" do
     transact from: :outside, to: events(:campout), dollars: 60
+    transact from: events(:past_hike), to: :outside, dollars: 5
     sign_in_as "adminfamily"
 
     get funds_path
-    Event.find_each do |event|
-      assert_select "a[href=?]", event_account_path(event), text: event.title
-    end
     assert_select "li", text: /Fall Campout.*\$60\.00/m
-    assert_select "li", text: /Trail Hike/, minimum: 1
+    assert_select "li", text: /Trail Hike.*\(-\$5\.00\)/m
+    assert_select "a[href=?]", event_account_path(events(:pack_meeting)), count: 0
   end
 
   test "events are listed newest first" do
+    Event.find_each { |event| transact from: :outside, to: event, dollars: 1 unless event.event_series_id }
     sign_in_as "adminfamily"
 
     get funds_path
     titles = css_select("a[href*='/account']").map(&:text) & Event.pluck(:title)
-    assert_equal Event.order(starts_at: :desc).pluck(:title), titles
+    assert_equal Event.where(event_series_id: nil).order(starts_at: :desc).pluck(:title), titles
   end
 
   test "the bank balance covers every kind of account, and what isn't in Scout Accounts is uncommitted" do
@@ -262,7 +262,7 @@ class FundsTest < ActionDispatch::IntegrationTest
 
     get funds_path
     assert_match "No funds yet.", response.body
-    assert_match "No events yet.", response.body
+    assert_match "No Event Accounts with a balance.", response.body
   end
 
   test "admin archives a $0 fund, which becomes read-only and tucked away" do

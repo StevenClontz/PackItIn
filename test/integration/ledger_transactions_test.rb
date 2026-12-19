@@ -153,13 +153,19 @@ class LedgerTransactionsTest < ActionDispatch::IntegrationTest
 
   # --- event accounts ---
 
-  test "the form lists every event's account" do
+  test "the form lists Event Accounts with a balance, and a $0 one only when chosen" do
+    transact from: :outside, to: events(:weekend_trip), dollars: 5
     sign_in_as "adminfamily"
 
     get new_ledger_transaction_path
     %w[from to].each do |field|
-      assert_select "select[name=?] option[value=?]", "ledger_transaction[#{field}]", ledger_ref(events(:campout)), text: "Event Account: Fall Campout — $0.00"
+      assert_select "select[name=?] option[value=?]", "ledger_transaction[#{field}]", ledger_ref(events(:weekend_trip))
+      assert_select "select[name=?] option[value=?]", "ledger_transaction[#{field}]", ledger_ref(events(:campout)), count: 0
     end
+
+    get new_ledger_transaction_path(to: ledger_ref(events(:campout)))
+    assert_select "select[name=?] option[value=?][selected]", "ledger_transaction[to]", ledger_ref(events(:campout)),
+                  text: "Event Account: Fall Campout — $0.00"
   end
 
   test "admin deposits into an event's account and lands on its account page" do

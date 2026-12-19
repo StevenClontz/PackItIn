@@ -42,8 +42,8 @@ class Receipt < ApplicationRecord
   end
 
   # [[label, value], ...] of the accounts a reimbursement can come from: active funds and Event Accounts, with balances.
-  def self.source_options
-    LedgerTransaction.fund_options + LedgerTransaction.event_options
+  def self.source_options(include: [])
+    LedgerTransaction.fund_options + LedgerTransaction.event_options(include: include)
   end
 
   # The transfer that paid this receipt back, or nil (also when it was voided).
