@@ -232,8 +232,15 @@ class FundsTest < ActionDispatch::IntegrationTest
     sign_in_as "adminfamily"
 
     get funds_path
-    assert_match "Total held by the pack (Scout Accounts, funds and events)", response.body
-    assert_select "strong", text: "$60.00"
+    assert_select "#total_held", text: /Total held by the pack \(Scout Accounts, funds and events\)\s*\$60\.00/
+    assert_select "#total_pack_funds", text: /Total pack funds \(funds and events, not Scout Accounts\)\s*\$50\.00/
+  end
+
+  test "the totals come before the fund lists" do
+    sign_in_as "adminfamily"
+
+    get funds_path
+    assert_operator response.body.index("total_held"), :<, response.body.index("Pack-wide funds")
   end
 
   test "the lists show a message when empty" do

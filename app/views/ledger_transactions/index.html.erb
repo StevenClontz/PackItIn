@@ -1,7 +1,10 @@
 <div class="mx-auto w-full max-w-7xl">
   <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
     <h2 class="text-2xl font-bold">Transactions</h2>
-    <%= link_to "New transaction", new_ledger_transaction_path, class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light" %>
+    <div class="flex flex-wrap gap-3">
+      <%= link_to "Mass transaction", new_mass_transaction_path, class: "rounded-md border border-scout-blue px-4 py-2 font-medium text-scout-blue hover:bg-scout-blue/10" %>
+      <%= link_to "New transaction", new_ledger_transaction_path, class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light" %>
+    </div>
   </div>
 
   <%= form_with(url: ledger_transactions_path, method: :get, class: "mb-4 flex flex-wrap items-end gap-3") do %>

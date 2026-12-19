@@ -106,7 +106,7 @@ class LedgerTransactionsTest < ActionDispatch::IntegrationTest
     assert_equal Money.new(-15_00), families(:one).balance
 
     get family_account_path(families(:one))
-    assert_select "span.text-red-600", text: "-$15.00", minimum: 1
+    assert_select "span.text-red-600", text: "(-$15.00)", minimum: 1
   end
 
   test "invalid input re-renders the form and records nothing" do

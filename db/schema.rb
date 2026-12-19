@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_130000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -151,6 +151,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
     t.datetime "updated_at", null: false
     t.index ["person_id", "role", "den"], name: "index_leaderships_on_person_id_and_role_and_den", unique: true
     t.index ["person_id"], name: "index_leaderships_on_person_id"
+  end
+
+  create_table "mass_transactions", force: :cascade do |t|
+    t.string "direction", null: false
+    t.string "basis", null: false
+    t.bigint "rate_cents", null: false
+    t.string "counterparty", null: false
+    t.string "memo"
+    t.date "recorded_on", null: false
+    t.integer "admin_id"
+    t.datetime "voided_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["admin_id"], name: "index_mass_transactions_on_admin_id"
   end
 
   create_table "online_payments", force: :cascade do |t|
@@ -378,6 +392,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
   add_foreign_key "events", "program_years"
   add_foreign_key "funds", "program_years"
   add_foreign_key "leaderships", "people"
+  add_foreign_key "mass_transactions", "families", column: "admin_id", on_delete: :nullify
   add_foreign_key "online_payments", "events"
   add_foreign_key "online_payments", "families"
   add_foreign_key "pay_charges", "pay_customers", column: "customer_id"

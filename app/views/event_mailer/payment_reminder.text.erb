@@ -5,8 +5,8 @@
 - <%= item.person.full_name %>, <%= item.option.name %>: <%= item.cost.format %>
 <% end %>
 <% unless @payment.paid.zero? %>
-- Already paid: -<%= @payment.paid.format %>
+- Already paid: <%= Ledger.format(-@payment.paid) %>
 <% end %>
 
-Pay from your Scout Account on the event page (your balance is <%= @person.family.balance.format %>):
+Pay from your Scout Account on the event page (your balance is <%= Ledger.format(@person.family.balance) %>):
 <%= event_url(@event) %>

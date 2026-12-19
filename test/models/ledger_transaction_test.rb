@@ -50,6 +50,7 @@ class LedgerTransactionTest < ActiveSupport::TestCase
     assert_equal Money.new(95_00), funds(:general).balance
     assert_equal Money.new(5_00), funds(:campout).balance
     assert_equal Money.new(200_00), Ledger.total_held, "transfers don't change what the pack holds"
+    assert_equal Money.new(100_00), Ledger.total_pack_funds, "only funds and events, not Scout Accounts"
     assert_ledger_balanced
   end
 
@@ -171,7 +172,7 @@ class LedgerTransactionTest < ActiveSupport::TestCase
 
     options = LedgerTransaction.account_options.to_h(&:reverse)
     assert_equal "Fund: General — $1,260.50", options[ledger_ref(funds(:general))]
-    assert_equal "Scout Account: The Example Family — -$5.00", options[ledger_ref(families(:one))]
+    assert_equal "Scout Account: The Example Family — (-$5.00)", options[ledger_ref(families(:one))]
     assert_equal "Event Account: Fall Campout — $5.00", options[ledger_ref(events(:campout))]
     assert_equal "Scout Account: The Joneses — $0.00", options[ledger_ref(families(:two))]
   end

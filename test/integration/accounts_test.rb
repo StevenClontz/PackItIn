@@ -130,12 +130,12 @@ class AccountsTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "h3", "Recent activity"
     assert_match "$95.00", response.body
-    assert_match "-$4.00", response.body
+    assert_match "(-$4.00)", response.body
     assert_match "Transfer from The Joneses", response.body.squish
     assert_no_match "$100.00", response.body # the oldest of six drops off
     assert_no_match "$77.00", response.body # another family's activity
     body = response.body
-    assert_operator body.index("$5.00"), :<, body.index("-$4.00")
+    assert_operator body.index("$5.00"), :<, body.index("(-$4.00)")
   end
 
   test "the home page shows no activity yet for a new Scout Account" do

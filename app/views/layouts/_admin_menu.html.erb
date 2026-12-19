@@ -13,6 +13,7 @@
     <% if can? :index, Fund %>
       <%= link_to "Funds", funds_path, class: item_class %>
       <%= link_to "Transactions", ledger_transactions_path, class: item_class %>
+      <%= link_to "Mass transactions", mass_transactions_path, class: item_class %>
     <% end %>
     <% if can? :import, Person %>
       <%= link_to "Import roster", new_roster_import_path, class: item_class %>

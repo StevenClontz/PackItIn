@@ -1,0 +1,57 @@
+<% mt = @mass_transaction %>
+<div class="mx-auto w-full max-w-3xl">
+  <h2 class="mb-2 text-2xl font-bold">Preview: <%= mt.charge? ? "charge" : "credit" %> <%= mt.rate_label %></h2>
+  <p class="mb-6 text-gray-700">
+    <%= mt.charge? ? "From each Scout Account to" : "To each Scout Account from" %> <%= ledger_owner_link(mt.counterparty_record) %>,
+    dated <%= ledger_date(mt.recorded_on) %><% if mt.memo.present? %>, memo “<%= mt.memo %>”<% end %>. Nothing is recorded until you confirm.
+  </p>
+
+  <%= form_with(url: mass_transactions_path, data: { controller: "check-all", turbo: false }) do %>
+    <%= render "devise/shared/error_messages", resource: mt %>
+    <%= hidden_field_tag :confirm, "1" %>
+    <% %i[direction basis rate_dollars counterparty memo recorded_on].each do |field| %>
+      <%= hidden_field_tag "mass_transaction[#{field}]", mt.public_send(field) %>
+    <% end %>
+
+    <% if @lines.empty? %>
+      <p class="mb-6 text-gray-700">No active family has anyone to count <%= mt.basis_label %>.</p>
+    <% else %>
+      <div class="mb-4 overflow-x-auto rounded-md border border-gray-200 bg-white">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-gray-50 text-gray-700">
+            <tr>
+              <th class="w-8 px-3 py-2">
+                <input type="checkbox" aria-label="All families" data-check-all-target="all" data-action="check-all#toggle">
+              </th>
+              <th class="px-3 py-2 font-medium">Family</th>
+              <th class="px-3 py-2 text-right font-medium">Count</th>
+              <th class="px-3 py-2 text-right font-medium">Amount</th>
+              <th class="px-3 py-2 text-right font-medium">Current balance</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            <% balances = Ledger.balances(:family) %>
+            <% @lines.each do |line| %>
+              <tr id="family_<%= line.family.id %>">
+                <td class="px-3 py-2">
+                  <%= check_box_tag "family_ids[]", line.family.id, @selected_ids.include?(line.family.id), id: "family_ids_#{line.family.id}",
+                        "aria-label": line.family.name, data: { check_all_target: "item", action: "check-all#refresh" } %>
+                </td>
+                <td class="px-3 py-2"><label for="family_ids_<%= line.family.id %>"><%= line.family.name %></label></td>
+                <td class="px-3 py-2 text-right"><%= line.count %></td>
+                <td class="whitespace-nowrap px-3 py-2 text-right"><%= money(line.amount) %></td>
+                <td class="whitespace-nowrap px-3 py-2 text-right"><%= money(balances.fetch(line.family.id, Money.new(0))) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <p class="mb-4 text-sm text-gray-500">
+        <%= pluralize(@lines.size, "family") %>, <%= money(@lines.sum(Money.new(0), &:amount)) %> in all if every family is included.
+      </p>
+      <%= submit_tag "Record transactions", class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
+    <% end %>
+  <% end %>
+
+  <p class="mt-6 text-sm"><%= link_to "Start over", new_mass_transaction_path, class: "text-scout-blue hover:underline" %></p>
+</div>

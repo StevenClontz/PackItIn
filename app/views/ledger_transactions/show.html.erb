@@ -41,6 +41,10 @@
       <dt class="font-medium">Receipt</dt>
       <dd><%= link_to receipt.purpose, receipt_path(receipt), class: "text-scout-blue hover:underline" %> (<%= receipt.family.name %>)</dd>
     <% end %>
+    <% if @entry.credit.detail_type == "MassTransaction" && (batch = MassTransaction.find_by(id: @entry.credit.detail_id)) %>
+      <dt class="font-medium">Mass transaction</dt>
+      <dd><%= link_to "#{batch.charge? ? 'Charge' : 'Credit'} of #{batch.rate_label}", mass_transaction_path(batch), class: "text-scout-blue hover:underline" %></dd>
+    <% end %>
     <dt class="font-medium">Recorded by</dt>
     <dd><%= @entry.recorded_by&.name || "—" %></dd>
   </dl>

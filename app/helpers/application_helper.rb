@@ -15,11 +15,9 @@ module ApplicationHelper
     @pending_receipts_count ||= Receipt.pending.count
   end
 
-  # A Money amount, e.g. $12.50, with negatives (money owed) in red.
+  # A Money amount, e.g. $12.50, with negatives (money owed) as (-$12.50) in red.
   def money(amount)
-    # Money formats a negative as "$-5.00"; write it the usual way, "-$5.00".
-    text = "#{'-' if amount.negative?}#{amount.abs.format}"
-    tag.span(text, class: ("text-red-600" if amount.negative?))
+    tag.span(Ledger.format(amount), class: ("text-red-600" if amount.negative?))
   end
 
   def format_ledger_time(time)

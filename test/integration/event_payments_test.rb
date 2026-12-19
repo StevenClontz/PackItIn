@@ -152,7 +152,7 @@ class EventPaymentsTest < ActionDispatch::IntegrationTest
 
     get family_account_path(families(:one))
     assert_select "td", text: /Payment to Weekend Trip\s*Payment for Weekend Trip RSVPs/
-    assert_select "span.text-red-600", text: "-$60.00", minimum: 1
+    assert_select "span.text-red-600", text: "(-$60.00)", minimum: 1
 
     get event_path(trip)
     assert_select "a[href=?]", event_account_path(trip), count: 0 # event accounts are admin-only

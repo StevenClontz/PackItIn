@@ -23,6 +23,8 @@ Rails.application.routes.draw do
   end
   # Destroying a transaction voids it (see LedgerEntry#void).
   resources :ledger_transactions
+  # Charging or crediting many Scout Accounts at once, e.g. dues; destroying a batch voids its transactions.
+  resources :mass_transactions, only: %i[index new create show destroy]
   resources :events do
     member do
       post :copy_extras_to_series

@@ -13,6 +13,11 @@ class Ledger
     -external.balance
   end
 
+  # What the pack holds for itself: funds and Event Accounts, leaving out what families hold in their Scout Accounts.
+  def self.total_pack_funds
+    total_held - balances(:family).values.sum(Money.new(0))
+  end
+
   # The balance of every `kind` account (:family, :fund or :event) that has activity, by record id, in one query:
   # each account's newest line carries its running balance (how DoubleEntry::Account#balance reads it too).
   def self.balances(kind)
@@ -20,9 +25,14 @@ class Ledger
     DoubleEntry::Line.where(id: newest).pluck(:scope, :balance).to_h { |scope, cents| [ scope.to_i, Money.new(cents) ] }
   end
 
-  # "Fund: General — $457.50": an account as account selects list it, with its balance ("-$5.00" when negative).
+  # "$5.00", or "(-$5.00)" when negative: how the app writes every amount of money. (Money itself would write "$-5.00".)
+  def self.format(amount)
+    amount.negative? ? "(-#{amount.abs.format})" : amount.format
+  end
+
+  # "Fund: General — $457.50": an account as account selects list it, with its balance ("(-$5.00)" when negative).
   def self.option_label(label, balance)
-    "#{label} — #{'-' if balance.negative?}#{balance.abs.format}"
+    "#{label} — #{format(balance)}"
   end
 
   # Typed dollars ("25", "$1,250.50") as Money, or nil when blank or not a dollar amount.

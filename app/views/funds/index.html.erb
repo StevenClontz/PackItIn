@@ -14,6 +14,17 @@
     </span>
   </div>
 
+  <dl class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div id="total_pack_funds" class="rounded-md border border-gray-200 bg-white px-4 py-3">
+      <dt class="text-sm text-gray-700">Total pack funds (funds and events, not Scout Accounts)</dt>
+      <dd class="text-xl font-semibold"><%= money(@total_pack_funds) %></dd>
+    </div>
+    <div id="total_held" class="rounded-md border border-gray-200 bg-white px-4 py-3">
+      <dt class="text-sm text-gray-700">Total held by the pack (Scout Accounts, funds and events)</dt>
+      <dd class="text-xl font-semibold"><%= money(@total_held) %></dd>
+    </div>
+  </dl>
+
   <% if @pack_funds.empty? && @funds_by_year.empty? && @archived_funds.empty? %>
     <p class="text-gray-700">No funds yet.</p>
   <% end %>
@@ -79,8 +90,6 @@
       <% end %>
     </ul>
   <% end %>
-
-  <p class="mt-4 text-sm text-gray-700">Total held by the pack (Scout Accounts, funds and events): <strong><%= money(@total_held) %></strong></p>
 
   <p class="mt-6 text-sm"><%= link_to "Back", root_path, class: "text-scout-blue hover:underline" %></p>
 </div>

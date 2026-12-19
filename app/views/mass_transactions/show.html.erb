@@ -1,0 +1,60 @@
+<% mt = @mass_transaction %>
+<% standing = @entries.reject(&:voided?) %>
+<div class="mx-auto w-full max-w-5xl">
+  <h2 class="mb-2 text-2xl font-bold"><%= mt.charge? ? "Charge" : "Credit" %> of <%= mt.rate_label %></h2>
+
+  <% if mt.voided? %>
+    <p id="voided" class="mb-4 rounded-md bg-gray-100 px-4 py-2 text-sm text-gray-700">Voided <%= ledger_date(mt.voided_at) %>.</p>
+  <% end %>
+
+  <dl class="mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+    <dt class="font-medium">Date</dt>
+    <dd><%= ledger_date(mt.recorded_on) %></dd>
+    <dt class="font-medium"><%= mt.charge? ? "Into" : "From" %></dt>
+    <dd><%= ledger_owner_link(mt.counterparty_record) %></dd>
+    <dt class="font-medium">Memo</dt>
+    <dd><%= mt.memo.presence || "—" %></dd>
+    <dt class="font-medium">Standing</dt>
+    <dd><%= pluralize(standing.size, "transaction") %>, <%= money(standing.sum(Money.new(0), &:money)) %></dd>
+    <dt class="font-medium">Recorded by</dt>
+    <dd><%= mt.admin&.name || "—" %></dd>
+  </dl>
+
+  <% if @entries.any? %>
+    <div class="mb-6 overflow-x-auto rounded-md border border-gray-200 bg-white">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-gray-50 text-gray-700">
+          <tr>
+            <th class="px-3 py-2 font-medium">Date</th>
+            <th class="px-3 py-2 font-medium">Scout Account</th>
+            <th class="px-3 py-2 text-right font-medium">Amount</th>
+            <th class="px-3 py-2 font-medium">Memo</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          <% @entries.each do |entry| %>
+            <tr class="<%= 'text-gray-400 line-through' if entry.voided? %>" id="ledger_entry_<%= entry.id %>">
+              <td class="whitespace-nowrap px-3 py-2">
+                <%= link_to ledger_date(entry.recorded_at), ledger_transaction_path(entry), class: "text-scout-blue hover:underline" %>
+              </td>
+              <td class="px-3 py-2"><%= ledger_owner_link(mt.charge? ? entry.from_owner : entry.to_owner) %></td>
+              <td class="whitespace-nowrap px-3 py-2 text-right"><%= money(entry.money) %></td>
+              <td class="px-3 py-2">
+                <%= entry.memo %>
+                <% if entry.voided? %><span class="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs no-underline">Voided</span><% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <% if standing.any? %>
+    <%= button_to "Void all", mass_transaction_path(mt), method: :delete,
+          data: { turbo_confirm: "Void all #{standing.size} standing transactions? Reversing transactions will be recorded; nothing is erased." },
+          class: "text-red-600 hover:underline cursor-pointer" %>
+  <% end %>
+
+  <p class="mt-6 text-sm"><%= link_to "All mass transactions", mass_transactions_path, class: "text-scout-blue hover:underline" %> · <%= link_to "All transactions", ledger_transactions_path, class: "text-scout-blue hover:underline" %></p>
+</div>

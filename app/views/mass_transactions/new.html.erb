@@ -1,0 +1,61 @@
+<% input_class = "block w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:border-scout-blue focus:outline-none focus:ring-2 focus:ring-scout-blue/30" %>
+<div class="mx-auto w-full max-w-2xl">
+  <h2 class="mb-6 text-2xl font-bold">New mass transaction</h2>
+
+  <%= form_with(model: @mass_transaction, url: mass_transactions_path, data: { turbo: false }) do |f| %>
+    <%= render "devise/shared/error_messages", resource: @mass_transaction %>
+
+    <p class="mb-4 text-sm text-gray-500">
+      Charge or credit every active family's Scout Account at once, e.g. dues. You'll see each family's amount,
+      and can leave families out, before anything is recorded.
+    </p>
+
+    <fieldset class="mb-4">
+      <legend class="mb-1 font-medium">Direction</legend>
+      <label class="mr-6 inline-flex items-center gap-2">
+        <%= f.radio_button :direction, "charge", class: "accent-scout-blue" %> Charge Scout Accounts (money into the account below)
+      </label>
+      <label class="inline-flex items-center gap-2">
+        <%= f.radio_button :direction, "credit", class: "accent-scout-blue" %> Credit Scout Accounts (money out of the account below)
+      </label>
+    </fieldset>
+
+    <div class="mb-4">
+      <%= f.label :counterparty, "Fund or Event Account", class: "mb-1 block font-medium" %>
+      <%= f.select :counterparty, MassTransaction.counterparty_options, { prompt: "Select an account" }, class: input_class %>
+    </div>
+
+    <fieldset class="mb-4">
+      <legend class="mb-1 font-medium">Amount is</legend>
+      <% MassTransaction::BASES.each do |basis| %>
+        <label class="mr-6 inline-flex items-center gap-2">
+          <%= f.radio_button :basis, basis, class: "accent-scout-blue" %> <%= MassTransaction.basis_label(basis) %>
+        </label>
+      <% end %>
+      <p class="mt-1 text-sm text-gray-500">
+        Active members are active scouts in a den and active unit leaders; active youth are active scouts in a den.
+      </p>
+    </fieldset>
+
+    <div class="mb-4">
+      <%= f.label :rate_dollars, "Amount (dollars)", class: "mb-1 block font-medium" %>
+      <%= f.text_field :rate_dollars, inputmode: "decimal", placeholder: "200.00", autocomplete: "off", class: input_class %>
+    </div>
+
+    <div class="mb-4">
+      <%= f.label :recorded_on, "Date", class: "mb-1 block font-medium" %>
+      <p class="mb-1 text-sm text-gray-500">Today records it now; an earlier date backdates it.</p>
+      <%= f.date_field :recorded_on, class: input_class %>
+    </div>
+
+    <div class="mb-4">
+      <%= f.label :memo, class: "mb-1 block font-medium" %>
+      <p class="mb-1 text-sm text-gray-500">Optional, e.g. "Dues 2026-2027". Shown on statements, with each family's count.</p>
+      <%= f.text_field :memo, maxlength: 200, class: input_class %>
+    </div>
+
+    <%= f.submit "Preview", class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
+  <% end %>
+
+  <p class="mt-6 text-sm"><%= link_to "All mass transactions", mass_transactions_path, class: "text-scout-blue hover:underline" %> · <%= link_to "All transactions", ledger_transactions_path, class: "text-scout-blue hover:underline" %></p>
+</div>
