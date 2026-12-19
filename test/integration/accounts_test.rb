@@ -97,14 +97,17 @@ class AccountsTest < ActionDispatch::IntegrationTest
     assert_denied
 
     get family_path(families(:one))
-    assert_select "dt", "Scout Account"
-    assert_select "a[href=?]", family_account_path(families(:one))
+    assert_select "#scout-account h2", "Scout Account"
+    assert_select "#scout-account a[href=?]", family_account_path(families(:one)), text: "View full statement"
+    assert_match "No activity yet.", response.body
 
     delete destroy_family_session_path
     sign_in_as "adminfamily"
     get family_path(families(:two))
-    assert_select "dt", "Scout Account"
+    assert_select "#scout-account h2", "Scout Account"
+    assert_select "#scout-account h3", "Recent activity"
     assert_match "$80.00", response.body
+    assert_select "#scout-account a", text: "Reload funds with Stripe", count: 0 # only for the family's own account
   end
 
   test "the home page links to the family's own Scout Account, but not to funds for a non-admin" do

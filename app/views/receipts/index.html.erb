@@ -8,6 +8,17 @@
     Bought something for the pack? Submit a photo or scan of the receipt to be paid back, into our Scout Account or by check.
   </p>
 
+  <% if current_family.admin? %>
+    <%= form_with(url: receipts_path, method: :get, class: "mb-4 flex flex-wrap items-end gap-3") do %>
+      <div>
+        <%= label_tag :family_id, "Family", class: "mb-1 block text-sm font-medium" %>
+        <%= select_tag :family_id, options_from_collection_for_select(Family.order(:name), :id, :name, @family&.id),
+              include_blank: "All families", class: "rounded-md border border-gray-300 px-2 py-1" %>
+      </div>
+      <%= submit_tag "Filter", name: nil, class: "rounded-md border border-gray-300 px-3 py-1 cursor-pointer" %>
+    <% end %>
+  <% end %>
+
   <% if @receipts.empty? %>
     <p class="text-gray-700">No receipts yet.</p>
   <% end %>

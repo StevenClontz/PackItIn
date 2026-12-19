@@ -8,6 +8,7 @@ class FamiliesController < ApplicationController
 
   def show
     @people, @inactive_people = @family.people.order(:last_name, :first_name).partition(&:active?)
+    @recent_lines = @family.ledger_lines.limit(Family::RECENT_ACTIVITY).to_a if can?(:view_account, @family)
   end
 
   def new

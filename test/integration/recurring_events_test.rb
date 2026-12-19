@@ -47,7 +47,7 @@ class RecurringEventsTest < ActionDispatch::IntegrationTest
     assert_select "#series a", text: "Next →"
 
     get events_path
-    assert_select "li", text: /Den Meeting.*Repeats/m, count: 4
+    assert_select "li", text: /Den Meeting.*Recurring Event/m, count: 4
   end
 
   test "a bad repeat setting re-renders the form and creates nothing" do

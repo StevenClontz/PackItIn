@@ -88,6 +88,9 @@ class Family < ApplicationRecord
     I18n.t("families.states.#{state}") if state
   end
 
+  # How many of the latest Scout Account lines its digest shows (home page and family page).
+  RECENT_ACTIVITY = 5
+
   # A family's money account is called its Scout Account in the UI.
   def ledger_account_label
     "Scout Account"

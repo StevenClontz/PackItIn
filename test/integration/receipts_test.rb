@@ -146,8 +146,17 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     assert_select ".receipts-badge", text: /2/
     assert_select "#pending_receipts li", count: 2
 
+    assert_select "select[name=family_id] option[selected]", count: 0
+
     get receipts_path(family_id: families(:two).id)
     assert_select "#pending_receipts li", count: 1
+    assert_select "select[name=family_id] option[selected][value=?]", families(:two).id.to_s
+  end
+
+  test "families get no family picker on the receipts page" do
+    sign_in_as "examplefamily"
+    get receipts_path
+    assert_select "select[name=family_id]", count: 0
   end
 
   test "an admin submits a receipt for a family" do
