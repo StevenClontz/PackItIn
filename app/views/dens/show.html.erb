@@ -1,9 +1,11 @@
 <div class="mx-auto w-full max-w-5xl">
-  <h2 class="text-2xl font-bold">Dens</h2>
-  <p id="scout_count" class="mb-6 text-sm text-gray-600"><%= pluralize(@den_groups.sum { |group| group.youth.size }, "active scout") %> in dens</p>
+  <div class="mb-6">
+    <h2 class="text-2xl font-bold">Dens</h2>
+    <p id="scout_count" class="text-sm text-gray-600"><%= pluralize(@den_groups.sum { |group| group.youth.size }, "active scout") %> in dens</p>
+  </div>
 
-  <div id="pack_leadership">
-    <h3 class="mt-8 text-lg font-semibold">Pack Leadership</h3>
+  <section id="pack_leadership" class="rounded-md border border-gray-200 bg-white px-4 py-3">
+    <h3 class="mb-2 text-lg font-semibold">Pack Leadership</h3>
     <% if @pack_leaders.empty? %>
       <p class="text-sm text-gray-500">No pack leaders assigned yet.</p>
     <% else %>
@@ -13,51 +15,58 @@
         <% end %>
       </ul>
     <% end %>
-  </div>
+  </section>
 
   <% @den_groups.each do |group| %>
-    <div id="den_<%= group.den %>">
-      <h3 class="mt-8 text-lg font-semibold"><%= Person.new(den: group.den).den_label %> Den</h3>
+    <section id="den_<%= group.den %>" class="mt-6 rounded-md border border-gray-200 bg-white px-4 py-3">
+      <div class="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+        <h3 class="text-lg font-semibold"><%= den_emoji(group.den) %> <%= Person.new(den: group.den).den_label %> Den</h3>
 
-      <p class="mt-3 font-medium">Leaders</p>
-      <% if group.leaders.empty? %>
-        <p class="text-sm text-gray-500">No den leader assigned yet.</p>
-      <% else %>
-        <ul class="list-disc pl-5 text-sm text-gray-700">
-          <% group.leaders.each do |leadership| %>
-            <li class="leader"><span class="font-medium"><%= Leadership.role_label(leadership.role) %></span>: <%= person_name_or_link(leadership.person) %> <span class="text-gray-500">(<%= family_name_or_link(leadership.person.family) %>)</span></li>
+        <div>
+          <% if group.leaders.empty? %>
+            <p class="text-sm text-gray-500">No den leader assigned yet.</p>
+          <% else %>
+            <ul class="text-sm text-gray-700">
+              <% group.leaders.each do |leadership| %>
+                <li class="leader"><span class="font-medium"><%= Leadership.role_label(leadership.role) %></span>: <%= person_name_or_link(leadership.person) %> <span class="text-gray-500">(<%= family_name_or_link(leadership.person.family) %>)</span></li>
+              <% end %>
+            </ul>
           <% end %>
-        </ul>
-      <% end %>
+        </div>
 
-      <p class="mt-3 font-medium">Youth (<%= group.youth.size %>)</p>
-      <% if group.youth.empty? %>
-        <p class="text-sm text-gray-500">No youth in this den yet.</p>
-      <% else %>
-        <ul class="list-disc pl-5 text-sm text-gray-700">
-          <% group.youth.each do |person| %>
-            <li><%= person_name_or_link(person) %> <%= den_badge(person) %> <span class="text-gray-500">(<%= family_name_or_link(person.family) %>)</span></li>
+        <div>
+          <p class="mt-3 font-medium">Youth (<%= group.youth.size %>)</p>
+          <% if group.youth.empty? %>
+            <p class="text-sm text-gray-500">No youth in this den yet.</p>
+          <% else %>
+            <ul class="list-disc pl-5 text-sm text-gray-700">
+              <% group.youth.each do |person| %>
+                <li><%= person_name_or_link(person) %> <%= den_badge(person) %> <span class="text-gray-500">(<%= family_name_or_link(person.family) %>)</span></li>
+              <% end %>
+            </ul>
           <% end %>
-        </ul>
-      <% end %>
+        </div>
 
-      <p class="mt-3 font-medium">Adults (<%= group.adults.size %>)</p>
-      <% if group.adults.empty? %>
-        <p class="text-sm text-gray-500">No adults linked to this den yet.</p>
-      <% else %>
-        <ul class="list-disc pl-5 text-sm text-gray-700">
-          <% group.adults.each do |person| %>
-            <li><%= person_name_or_link(person) %> <%= den_badge(person) %> <span class="text-gray-500">(<%= family_name_or_link(person.family) %>)</span></li>
+        <div>
+          <p class="mt-3 font-medium">Adults (<%= group.adults.size %>)</p>
+          <% if group.adults.empty? %>
+            <p class="text-sm text-gray-500">No adults linked to this den yet.</p>
+          <% else %>
+            <ul class="list-disc pl-5 text-sm text-gray-700">
+              <% group.adults.each do |person| %>
+                <li><%= person_name_or_link(person) %> <%= den_badge(person) %> <span class="text-gray-500">(<%= family_name_or_link(person.family) %>)</span></li>
+              <% end %>
+            </ul>
           <% end %>
-        </ul>
-      <% end %>
-    </div>
+        </div>
+      </div>
+    </section>
   <% end %>
 
   <% if @other_personnel.any? %>
-    <details id="other_personnel" class="mt-8">
-      <summary class="cursor-pointer text-lg font-semibold">Other Personnel (<%= @other_personnel.size %>)</summary>
-      <ul class="mt-2 list-disc pl-5 text-sm text-gray-700">
+    <details id="other_personnel" class="mt-6">
+      <summary class="mb-2 cursor-pointer text-lg font-semibold">Other Personnel (<%= @other_personnel.size %>)</summary>
+      <ul class="list-disc rounded-md border border-gray-200 bg-white py-3 pl-9 pr-4 text-sm text-gray-700">
         <% @other_personnel.each do |person| %>
           <li><%= person_name_or_link(person) %> <%= den_badge(person) %> <span class="text-gray-500">(<%= family_name_or_link(person.family) %>)</span></li>
         <% end %>
@@ -67,11 +76,13 @@
 
   <div id="inactive">
     <%= render layout: "shared/inactive", locals: { label: "Inactive people", count: @inactive_people.size } do %>
-      <ul class="list-disc pl-5 text-sm text-gray-700">
+      <ul class="list-disc rounded-md border border-gray-200 bg-white py-3 pl-9 pr-4 text-sm text-gray-700">
         <% @inactive_people.each do |person| %>
           <li><%= person_name_or_link(person) %> <%= den_badge(person) %> <span class="text-gray-500">(<%= family_name_or_link(person.family) %>)</span></li>
         <% end %>
       </ul>
     <% end %>
   </div>
+
+  <p class="mt-6 text-sm"><%= link_to "Back", root_path, class: "text-scout-blue hover:underline" %></p>
 </div>

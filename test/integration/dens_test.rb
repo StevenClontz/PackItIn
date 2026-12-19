@@ -28,11 +28,11 @@ class DensTest < ActionDispatch::IntegrationTest
     sign_in_as "examplefamily"
     get dens_path
 
-    assert_select "#den_lion h3", "Lion Den"
+    assert_select "#den_lion h3", "🦁 Lion Den"
     assert_select "#den_lion li", text: /Lily Smith.*Lion.*The Example Family/
     assert_select "#den_lion li", text: /Sam Smith.*Adult \(Lion\).*The Example Family/
 
-    assert_select "#den_bear h3", "Bear Den"
+    assert_select "#den_bear h3", "🐻 Bear Den"
     assert_select "#den_bear li", text: /Ben Jones.*Bear.*The Joneses/
   end
 
@@ -59,7 +59,7 @@ class DensTest < ActionDispatch::IntegrationTest
     sign_in_as "examplefamily"
     get dens_path
 
-    assert_select "#den_tiger h3", "Tiger Den"
+    assert_select "#den_tiger h3", "🐯 Tiger Den"
     assert_select "#den_tiger", text: /No youth in this den yet\./
     assert_select "#den_tiger", text: /No adults linked to this den yet\./
   end
