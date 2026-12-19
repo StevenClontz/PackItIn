@@ -42,5 +42,5 @@
 /config/master.key
 /config/credentials/*.key
 
-# Pack data exports (personal information; see lib/troop_track_import.rb)
+# Pack data exports such as Scouting America rosters (personal information; import them at /roster_import/new)
 /data/

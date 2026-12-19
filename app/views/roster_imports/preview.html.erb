@@ -1,0 +1,38 @@
+<div class="mx-auto w-full max-w-5xl">
+  <h2 class="mb-4 text-2xl font-bold">Preview roster import</h2>
+  <p class="mb-6 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-amber-900">
+    Nothing has been saved yet.
+    <% if @import.roster_date %>This roster was generated <%= l(@import.roster_date, format: :long) %>.<% end %>
+    Review the changes below, then import.
+  </p>
+
+  <%= render "report", import: @import %>
+
+  <%= form_with url: roster_import_path do |f| %>
+    <%= hidden_field_tag :roster_csv, @roster_csv %>
+    <%= hidden_field_tag :confirm, "1" %>
+
+    <% if @import.missing_people.any? %>
+      <fieldset class="mb-6">
+        <legend class="mb-1 text-lg font-semibold">Not on this roster (<%= @import.missing_people.size %>)</legend>
+        <p class="mb-2 text-sm text-gray-600">Active scouts, leaders and registered members the roster doesn't list. Tick anyone to mark inactive.</p>
+        <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white text-sm">
+          <% @import.missing_people.each do |person| %>
+            <li>
+              <label class="flex items-center gap-3 px-3 py-2">
+                <%= check_box_tag "person_ids[]", person.id, false, id: "person_#{person.id}" %>
+                <span class="font-medium"><%= person.name %></span>
+                <span class="text-gray-600"><%= person.family_name %> · <%= person.den_label %><%= " · SA #{person.scouting_america_id}" if person.scouting_america_id.present? %></span>
+              </label>
+            </li>
+          <% end %>
+        </ul>
+      </fieldset>
+    <% end %>
+
+    <div class="flex items-center gap-4">
+      <%= f.submit "Import roster", class: "cursor-pointer rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light" %>
+      <%= link_to "Cancel", new_roster_import_path, class: "text-scout-blue hover:underline" %>
+    </div>
+  <% end %>
+</div>

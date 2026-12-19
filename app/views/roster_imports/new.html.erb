@@ -1,0 +1,20 @@
+<div class="mx-auto w-full max-w-2xl">
+  <h2 class="mb-4 text-2xl font-bold">Import roster</h2>
+
+  <div class="mb-6 space-y-2 text-gray-700">
+    <p>Upload the pack's <strong>Roster Report</strong> CSV from Scouting America. Members are matched to the people already here by Scouting America ID or name; new members join the family their parent email or phone points to, or a new family.</p>
+    <p>Scouting America's details (grade and den, SYT, registration, and so on) are updated, and email and phone fill in only where they're missing. You'll see a preview, including who isn't on the roster, before anything is saved.</p>
+  </div>
+
+  <%= form_with url: roster_import_path, html: { multipart: true } do |f| %>
+    <div class="mb-4">
+      <%= f.label :roster_file, "Roster CSV", class: "mb-1 block font-medium" %>
+      <%= f.file_field :roster_file, accept: ".csv,text/csv", required: true,
+            class: "block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-scout-blue/10 file:px-3 file:py-1 file:text-scout-blue" %>
+    </div>
+    <div class="flex items-center gap-4">
+      <%= f.submit "Preview import", class: "cursor-pointer rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light" %>
+      <%= link_to "Cancel", families_path, class: "text-scout-blue hover:underline" %>
+    </div>
+  <% end %>
+</div>

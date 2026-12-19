@@ -1,0 +1,18 @@
+<div class="mx-auto w-full max-w-5xl">
+  <h2 class="mb-4 text-2xl font-bold">Roster imported</h2>
+
+  <%= render "report", import: @import %>
+
+  <% if @import.deactivated.any? %>
+    <section class="mb-6">
+      <h3 class="mb-2 text-lg font-semibold">Marked inactive</h3>
+      <ul class="list-disc space-y-1 pl-6 text-sm text-gray-700">
+        <% @import.deactivated.each do |person| %>
+          <li><%= person.name %> (<%= person.family_name %>)</li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <p class="text-sm"><%= link_to "Families", families_path, class: "text-scout-blue hover:underline" %></p>
+</div>

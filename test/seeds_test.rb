@@ -18,24 +18,6 @@ class SeedsTest < ActiveSupport::TestCase
     Leadership.joins(:person).order("people.first_name", :role).pluck("people.first_name", :role, :den)
   end
 
-  # Point the seeds at a folder with no exports, so they load the fixtures even when data/ holds real exports.
-  def with_import_dir(dir)
-    original = ENV["TROOPTRACK_DATA_DIR"]
-    ENV["TROOPTRACK_DATA_DIR"] = dir.to_s
-    yield
-  ensure
-    ENV["TROOPTRACK_DATA_DIR"] = original
-  end
-
-  setup do
-    @original_import_dir = ENV["TROOPTRACK_DATA_DIR"]
-    ENV["TROOPTRACK_DATA_DIR"] = Rails.root.join("tmp/no-trooptrack-exports").to_s
-  end
-
-  teardown do
-    ENV["TROOPTRACK_DATA_DIR"] = @original_import_dir
-  end
-
   setup do
     @family_usernames = Family.order(:username).pluck(:username)
     @people = Person.order(:first_name).pluck(:first_name, :last_name, :den)
@@ -148,24 +130,5 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal 0, Rsvp.count
     assert_equal 0, Fund.count
     assert_equal 0, DoubleEntry::Line.count
-  end
-
-  test "with the exports present, seeds run the TroopTrack import instead of loading sample data" do
-    with_import_dir(Rails.root.join("test/fixtures/files/trooptrack")) do
-      assert_output(/TroopTrack import complete/) { run_dev_seeds }
-    end
-
-    assert_equal [ "Example (Lee)", "Gone", "Rivera", "Testerson" ], Family.order(:name).pluck(:name)
-    assert_not Family.exists?(username: "examplefamily"), "no sample families"
-    assert_equal [ "Pack | 2025-26 | Den Supplies", "Pack | 2026-27 | Popcorn" ], Fund.order(:name).pluck(:name)
-    assert_equal 0, Event.count
-  end
-
-  test "with the exports present, seeds import them outside development too" do
-    with_import_dir(Rails.root.join("test/fixtures/files/trooptrack")) do
-      assert_output(/TroopTrack import complete/) { load Rails.root.join("db/seeds.rb") }
-    end
-
-    assert Family.exists?(name: "Testerson")
   end
 end

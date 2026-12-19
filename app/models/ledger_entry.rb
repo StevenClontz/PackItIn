@@ -8,7 +8,7 @@ class LedgerEntry
   include ActiveModel::Model
 
   DETAILS = %w[memo payee check_number tender_type categories stripe_charge reconciled].freeze
-  TENDER_TYPES = [ "Cash", "Check", "Credit Card", "Stripe", "TroopTrack Deposit" ].freeze
+  TENDER_TYPES = [ "Cash", "Check", "Credit Card", "Stripe" ].freeze
 
   # The code of the transfer that undoes one with this code (see config/initializers/double_entry.rb).
   REVERSE_CODES = {

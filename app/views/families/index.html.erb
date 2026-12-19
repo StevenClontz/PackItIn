@@ -1,9 +1,14 @@
 <div class="mx-auto w-full max-w-5xl">
   <div class="mb-6 flex items-center justify-between">
     <h2 class="text-2xl font-bold">Families</h2>
-    <% if can? :create, Family %>
-      <%= link_to "New family", new_family_path, class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light" %>
-    <% end %>
+    <div class="flex items-center gap-3">
+      <% if can? :import, Person %>
+        <%= link_to "Import roster", new_roster_import_path, class: "rounded-md border border-scout-blue px-4 py-2 font-medium text-scout-blue hover:bg-scout-blue/5" %>
+      <% end %>
+      <% if can? :create, Family %>
+        <%= link_to "New family", new_family_path, class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light" %>
+      <% end %>
+    </div>
   </div>
 
   <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
