@@ -3,13 +3,12 @@
 <li class="event-line flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md border border-gray-200 bg-white px-4 py-2">
   <span class="flex min-w-0 items-center gap-x-4">
     <% if event.in_series? %>
-      <%# Centered in a full-size tile's width, so the text lines up with featured cards. %>
-      <span class="flex w-14 shrink-0 justify-center"><%= render "events/date_tile", event: event, small: true %></span>
+      <%= render "events/date_tile", event: event, small: true %>
       <span class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <%= link_to event.title, event_path(event), class: "font-medium text-scout-blue hover:underline" %>
         <%= render "events/badges", event: event %>
         <% if event.scheduled? %>
-          <span class="text-sm text-gray-500"><%= event.starts_at.strftime("%-I:%M %p") %></span>
+          <span class="text-sm text-gray-500"><%= event.starts_at.strftime("%a %-I:%M %p") %></span>
         <% end %>
       </span>
     <% else %>
