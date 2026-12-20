@@ -7,9 +7,7 @@
     <%= render "events/badges", event: event %>
     <p class="text-sm text-gray-500"><%= event_time_range(event) %></p>
     <%= render "events/location", event: event %>
-    <% if !event.scheduled? %>
-      <p class="mt-1 text-sm text-gray-500">RSVPs open once a date is set</p>
-    <% elsif event.rsvp_deadline_at && event.rsvp_open? %>
+    <% if event.scheduled? && event.rsvp_deadline_at && event.rsvp_open? %>
       <p class="mt-1 text-sm font-medium text-amber-700">RSVP by <%= format_event_time(event.rsvp_deadline_at) %></p>
     <% end %>
     <% if summary.present? %>

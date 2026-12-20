@@ -36,7 +36,7 @@ class UnscheduledEventsTest < ActionDispatch::IntegrationTest
     get root_path
     body = response.body
     assert_select ".date-tbd", "TBD"
-    assert_match "RSVPs open once a date is set", body
+    assert_no_match "RSVPs open once a date is set", body
     assert body.index("Pack Meeting") < body.index("Spring Campout"), "after the scheduled events"
   end
 
@@ -46,7 +46,7 @@ class UnscheduledEventsTest < ActionDispatch::IntegrationTest
       get event_path(event)
       assert_response :success
       assert_match "Date to be announced", response.body
-      assert_match "RSVPs open once this event is scheduled.", response.body
+      assert_no_match "RSVPs open once this event is scheduled.", response.body
       assert_select "form[action=?]", event_rsvp_path(event), count: 0
       assert_select "h3", text: "All responses", count: 0
       delete destroy_family_session_path

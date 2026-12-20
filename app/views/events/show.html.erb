@@ -92,14 +92,14 @@
       <% if @event.adults_only? %>
         This event is for pack adults only.
       <% end %>
-      <% if !@event.scheduled? %>
-        RSVPs open once this event is scheduled.
-      <% elsif !@event.rsvp_ready? %>
-        RSVPs aren't open yet.
-      <% elsif @event.rsvp_open? %>
-        RSVP by <%= format_event_time(@event.rsvp_closes_at) %>.
-      <% else %>
-        RSVPs closed <%= format_event_time(@event.rsvp_closes_at) %>.
+      <% if @event.scheduled? %>
+        <% if !@event.rsvp_ready? %>
+          RSVPs aren't open yet.
+        <% elsif @event.rsvp_open? %>
+          RSVP by <%= format_event_time(@event.rsvp_closes_at) %>.
+        <% else %>
+          RSVPs closed <%= format_event_time(@event.rsvp_closes_at) %>.
+        <% end %>
       <% end %>
     </p>
 
