@@ -51,6 +51,7 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     assert_select "img[src=?]", file_receipt_path(receipt, receipt.files.first.id)
     assert_select "#review", count: 0
     assert_select "#reimburse", count: 0
+    assert_select "a[href=?]", family_path(families(:one), anchor: "receipts"), text: "View my family's receipts"
 
     get family_path(families(:one))
     assert_select "#receipts a[href=?]", new_receipt_path, text: "Submit a receipt"
