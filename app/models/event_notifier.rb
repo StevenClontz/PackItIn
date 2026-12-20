@@ -24,10 +24,11 @@ class EventNotifier
     end
   end
 
-  # Events with a cost, starting within the lead time.
+  # Events with a cost that can be paid (an Event Account: not a recurring event, which may still have an option
+  # priced before that rule), starting within the lead time.
   def self.payment_reminder_events(now)
     Event.where(payment_reminder_sent_at: nil, starts_at: now..(now + PAYMENT_REMINDER_LEAD))
-         .select { |event| event.rsvp_options.any?(&:costed?) }
+         .select { |event| event.event_account? && event.rsvp_options.any?(&:costed?) }
   end
 
   # Marks the reminder sent, returning false if another run already did.

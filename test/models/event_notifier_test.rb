@@ -88,6 +88,15 @@ class EventNotifierTest < ActiveSupport::TestCase
     assert_not_includes recipients, "tom@example.com"
   end
 
+  test "events that can't take payment (recurring, with a legacy priced option) get no payment reminder" do
+    event = make_recurring(events(:weekend_trip))
+    assert EventPayment.new(event:, family: families(:two)).outstanding.positive?, "a cost is still owed on paper"
+
+    EventNotifier.send_reminders(now: event.starts_at - 1.day)
+    assert_empty recipients
+    assert_not_includes EventNotifier.payment_reminder_events(event.starts_at - 1.day), event
+  end
+
   test "free events get no payment reminder" do
     assert_not_includes EventNotifier.payment_reminder_events(events(:pack_meeting).starts_at - 1.day), events(:pack_meeting)
   end
