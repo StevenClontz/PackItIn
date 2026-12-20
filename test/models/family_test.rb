@@ -152,6 +152,12 @@ class FamilyTest < ActiveSupport::TestCase
     assert_empty Family.email_login_eligible
   end
 
+  test "non-numeric input never matches a person with a blank phone number" do
+    people(:smith_dad).update_column(:phone_number, "") # as an import that skipped normalization might
+    assert_nil Family.find_for_database_authentication(login: "not-a-user")
+    assert_equal families(:one), Family.find_for_database_authentication(login: "sam@example.com")
+  end
+
   test "an inactive person's email or phone doesn't identify the family" do
     people(:smith_dad).update!(active: false)
     assert_nil Family.find_for_database_authentication(login: "sam@example.com")

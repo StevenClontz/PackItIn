@@ -77,9 +77,12 @@ class Family < ApplicationRecord
     login = warden_conditions[:login].to_s.strip
     return nil if login.blank?
 
+    # Non-numeric input has no phone number: never look up a blank one, whatever rows hold.
+    phone_number = Person.normalize_phone_number(login).presence
+
     find_by("lower(username) = ?", login.downcase) ||
       Person.active.find_by("lower(email) = ?", login.downcase)&.family ||
-      Person.active.find_by(phone_number: Person.normalize_phone_number(login))&.family
+      (Person.active.find_by(phone_number: phone_number)&.family if phone_number)
   end
 
   # Computed from people (works on preloaded people), so it never drifts from them. See .active.
