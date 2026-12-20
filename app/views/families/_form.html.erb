@@ -10,22 +10,24 @@
 
   <%= render "families/address_fields", f: f %>
 
-  <hr class="text-gray-400 my-5">
-  <h3 class="mb-6 text-xl font-bold">Security</h3>
+  <% if sets_password?(family) %>
+    <hr class="text-gray-400 my-5">
+    <h3 class="mb-6 text-xl font-bold">Security</h3>
 
-  <div class="mb-4">
-    <%= f.label :password, class: "mb-1 block font-medium" %>
-    <% if family.persisted? %>
-      <p class="mb-1 text-sm text-gray-500">Leave blank to keep the current password.</p>
-    <% end %>
-    <p class="mb-1 text-sm text-gray-500"><%= Devise.password_length.min %> characters minimum</p>
-    <%= f.password_field :password, autocomplete: "new-password", class: input_class %>
-  </div>
+    <div class="mb-4">
+      <%= f.label :password, class: "mb-1 block font-medium" %>
+      <% if family.persisted? %>
+        <p class="mb-1 text-sm text-gray-500">Leave blank to keep the current password.</p>
+      <% end %>
+      <p class="mb-1 text-sm text-gray-500"><%= Devise.password_length.min %> characters minimum</p>
+      <%= f.password_field :password, autocomplete: "new-password", class: input_class %>
+    </div>
 
-  <div class="mb-4">
-    <%= f.label :password_confirmation, class: "mb-1 block font-medium" %>
-    <%= f.password_field :password_confirmation, autocomplete: "new-password", class: input_class %>
-  </div>
+    <div class="mb-4">
+      <%= f.label :password_confirmation, class: "mb-1 block font-medium" %>
+      <%= f.password_field :password_confirmation, autocomplete: "new-password", class: input_class %>
+    </div>
+  <% end %>
 
   <% if current_family.admin? && family != current_family %>
     <div class="mb-4 flex items-center gap-2">

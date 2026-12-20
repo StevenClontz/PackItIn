@@ -18,11 +18,18 @@
     <dd><%= @family.admin? ? "Yes" : "No" %></dd>
   </dl>
 
-  <div class="flex items-center gap-4">
+  <div class="flex flex-wrap items-center gap-4">
     <% if can? :update, @family %>
       <%= link_to "Edit", edit_family_path(@family), class: "text-scout-blue hover:underline" %>
     <% end %>
+    <% if @family == current_family %>
+      <%= button_to "Email me a link to change our password", password_reset_family_path(@family),
+            class: "text-scout-blue hover:underline cursor-pointer" %>
+    <% end %>
   </div>
+  <% if @family == current_family %>
+    <p class="mt-2 text-sm text-gray-500">The link goes to the email addresses of the family's adults.</p>
+  <% end %>
 
   <% if @recent_lines %>
     <div class="mt-8">

@@ -11,6 +11,9 @@ Rails.application.routes.draw do
   end
   # Families are never deleted: one with no active scout or leader is simply inactive.
   resources :families, except: :destroy do
+    member do
+      post :password_reset
+    end
     resources :people, shallow: true, except: :index do
       resources :leaderships, only: %i[create destroy]
     end

@@ -233,15 +233,68 @@ class FamiliesTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", edit_family_path(families(:one)), text: "Edit"
   end
 
-  test "changing your own password keeps you signed in" do
+  # --- changing your own password: only through an emailed link ---
+
+  test "a family can't set its own password directly, admin or not" do
+    { "examplefamily" => :one, "adminfamily" => :admin }.each do |username, fixture|
+      sign_in_as username
+      get edit_family_path(families(fixture))
+      assert_select "input[name=?]", "family[password]", count: 0
+
+      patch family_path(families(fixture)), params: { family: { name: "Renamed", password: "newpassword1", password_confirmation: "newpassword1" } }
+      assert_redirected_to family_path(families(fixture))
+      assert_equal "Renamed", families(fixture).reload.name
+      assert families(fixture).valid_password?("password123"), "#{username}'s password unchanged"
+      delete destroy_family_session_path
+    end
+  end
+
+  test "an admin editing another family still sees the password fields" do
+    sign_in_as "adminfamily"
+    get edit_family_path(families(:two))
+    assert_select "input[name=?]", "family[password]"
+    get family_path(families(:two))
+    assert_select "form[action=?]", password_reset_family_path(families(:two)), count: 0
+  end
+
+  test "your own family page emails your adults a link to change the password" do
     sign_in_as "examplefamily"
+    get family_path(families(:one))
+    assert_select "form[action=?] button", password_reset_family_path(families(:one)), text: /Email me a link/
 
-    patch family_path(families(:one)), params: { family: { password: "newpassword1", password_confirmation: "newpassword1" } }
+    assert_enqueued_emails 1 do
+      post password_reset_family_path(families(:one))
+    end
     assert_redirected_to family_path(families(:one))
-    assert families(:one).reload.valid_password?("newpassword1")
+    follow_redirect!
+    assert_match "emailed a link to change your password", response.body
+    assert_not_nil families(:one).reload.reset_password_token
 
-    get families_path
-    assert_response :success, "should still be signed in after changing password"
+    perform_enqueued_jobs
+    assert_equal [ "sam@example.com" ], ActionMailer::Base.deliveries.last.to
+  end
+
+  test "a family with no adult email is told to add one" do
+    sign_in_as "joneses"
+    assert_no_enqueued_emails do
+      post password_reset_family_path(families(:two))
+    end
+    assert_redirected_to family_path(families(:two))
+    follow_redirect!
+    assert_match "Add an adult", response.body
+  end
+
+  test "nobody can email another family's password link, not even an admin" do
+    people(:jones_dad).update!(email: "tom@example.com")
+    [ "examplefamily", "adminfamily" ].each do |username|
+      sign_in_as username
+      assert_no_enqueued_emails do
+        post password_reset_family_path(families(:two))
+      end
+      assert_redirected_to root_path
+      delete destroy_family_session_path
+    end
+    assert_nil families(:two).reload.reset_password_token
   end
 
   # --- the admin flag ---
