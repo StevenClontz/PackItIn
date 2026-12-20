@@ -162,6 +162,25 @@ class OnlinePaymentTest < ActiveSupport::TestCase
     assert_match "Void: Stripe payment failed", LedgerEntry.find(credit.voided_by_id).memo
   end
 
+  test "a refused void raises and changes nothing, so the reversal can be retried" do
+    payment = started(OnlinePayment.for_reload(family, dollars(40)))
+    session = FakeStripeGateway.paid_session(payment, payment_status: "unpaid")
+    payment.fulfill(session)
+    # The app never archives its own fund (Fund#archivable); force it, to stand in for any refused void.
+    Fund.online_payments.update_column(:archived_at, Time.current)
+
+    error = assert_raises(OnlinePayment::ReversalFailed) { payment.reverse_failed(session) }
+    assert_match "archived", error.message
+    assert payment.reload.completed?
+    assert_equal dollars(40), family.balance
+    assert_not payment.ledger_entries.any?(&:voided?)
+
+    Fund.online_payments.update_column(:archived_at, nil)
+    assert payment.reverse_failed(session)
+    assert payment.failed?
+    assert_equal dollars(0), family.balance
+  end
+
   test "a failed event payment voids the event payment too, so the event is owed again" do
     sam_attends
     transact from: :outside, to: family, dollars: 25

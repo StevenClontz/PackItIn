@@ -17,6 +17,9 @@ class OnlinePayment < ApplicationRecord
   MIN_FEE = Money.new(100)
   MAX_AMOUNT = Money.new(5_000_00)
 
+  # A ledger entry #reverse_failed had to void refused (e.g. its fund is archived).
+  class ReversalFailed < StandardError; end
+
   # Talks to Stripe through the Pay gem; tests swap in a fake.
   class_attribute :gateway, default: "OnlinePayment::StripeGateway"
 
@@ -164,7 +167,8 @@ class OnlinePayment < ApplicationRecord
   # Undoes a payment whose money never arrived (a bank debit that failed after Checkout completed): voids the
   # Scout Account credit and any event payment made from it, so the event shows as owed again. One transaction,
   # with every account involved locked. A payment never credited is just marked failed, so it can't be credited
-  # later. Returns true when this call did it.
+  # later. Returns true when this call did it. Raises ReversalFailed (and changes nothing, so it can be retried once
+  # the cause is fixed) if a void is refused.
   def reverse_failed(session)
     return false unless session_matches?(session)
 
@@ -175,7 +179,12 @@ class OnlinePayment < ApplicationRecord
                     .update_all(status: self.class.statuses[:failed], updated_at: Time.current)
       next unless claimed == 1
 
-      ledger_entries.reject(&:voided?).each { |entry| entry.void(admin: nil, note: "Stripe payment failed") }
+      ledger_entries.reject(&:voided?).each do |entry|
+        next if entry.void(admin: nil, note: "Stripe payment failed")
+
+        # Rolls back the whole transaction, the status claim included.
+        raise ReversalFailed, "Couldn't void ledger entry #{entry.id} for online payment #{id}: #{entry.errors.full_messages.to_sentence}"
+      end
       reversed = true
     end
     reload
