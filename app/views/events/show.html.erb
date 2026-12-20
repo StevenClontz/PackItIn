@@ -1,6 +1,7 @@
 <div class="mx-auto w-full max-w-5xl">
   <h2 class="mb-1 flex flex-wrap items-center gap-2 text-2xl font-bold"><%= @event.title %> <%= render "events/adults_only_badge", event: @event %></h2>
   <p class="text-gray-700"><%= event_time_range(@event) %></p>
+  <%= render "events/location", event: @event, css: "text-gray-700" %>
   <p class="mb-4 text-sm text-gray-500"><%= @event.program_year.name %> program year</p>
   <% if @event.in_series? %>
     <% position, total = @event.series_position %>

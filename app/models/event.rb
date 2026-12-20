@@ -25,6 +25,13 @@ class Event < ApplicationRecord
 
   normalizes :packing_list_url, with: ->(url) { url.strip.presence }
 
+  # Where it happens, and an optional Google Maps link for directions.
+  GOOGLE_MAPS_HOSTS = %w[maps.google.com maps.app.goo.gl].freeze
+  GOOGLE_MAPS_PATH_HOSTS = %w[google.com www.google.com goo.gl].freeze # only under /maps
+  validates :location, length: { maximum: 200 }
+  validate :maps_link_is_google_maps
+  normalizes :location, :maps_link, with: ->(value) { value.strip.presence }
+
   before_save :attach_description_files, if: :description_changed?
   after_save :remove_youth_responses, if: -> { saved_change_to_adults_only? && adults_only? }
 
@@ -130,6 +137,18 @@ class Event < ApplicationRecord
     youth = Person.where.not(den: :adult)
     rsvps.where(person: youth).destroy_all
     VolunteerSignup.where(volunteer_request: volunteer_requests, person: youth).destroy_all
+  end
+
+  def maps_link_is_google_maps
+    return if maps_link.nil?
+
+    uri = URI.parse(maps_link)
+    host = uri.host.to_s.downcase
+    ok = uri.is_a?(URI::HTTP) && !maps_link.match?(/\s/) &&
+         (GOOGLE_MAPS_HOSTS.include?(host) || (GOOGLE_MAPS_PATH_HOSTS.include?(host) && uri.path.start_with?("/maps")))
+    errors.add(:maps_link, "must be a Google Maps link") unless ok
+  rescue URI::InvalidURIError
+    errors.add(:maps_link, "must be a Google Maps link")
   end
 
   def times_both_or_neither

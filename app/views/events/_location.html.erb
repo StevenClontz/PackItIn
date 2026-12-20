@@ -1,0 +1,11 @@
+<%# An event's location, linked to its Google Maps link when it has one ("Map" when there's only the link). %>
+<% if event.location || event.maps_link %>
+  <p class="<%= local_assigns.fetch(:css, "text-sm text-gray-500") %>">
+    📍
+    <% if event.maps_link %>
+      <%= link_to event.location || "Map", event.maps_link, target: "_blank", rel: "noopener noreferrer", class: "text-scout-blue hover:underline" %>
+    <% else %>
+      <%= event.location %>
+    <% end %>
+  </p>
+<% end %>

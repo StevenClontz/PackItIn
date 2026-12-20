@@ -28,6 +28,16 @@ class CalendarTest < ActionDispatch::IntegrationTest
     assert_includes cal.events.map(&:summary), "Trail Hike"
   end
 
+  test "the feed gives an event's location and map link" do
+    meeting = events(:pack_meeting)
+    meeting.update!(location: "Zilker Park", maps_link: "https://maps.app.goo.gl/abc123")
+    get calendar_path
+
+    entry = Icalendar::Calendar.parse(response.body).first.events.find { |e| e.uid == "event-#{meeting.id}@www.example.com" }
+    assert_equal "Zilker Park", entry.location.to_s
+    assert_equal "#{event_url(meeting)}\n\nMap: https://maps.app.goo.gl/abc123", entry.description.to_s
+  end
+
   test "multi-day events are all-day across their days, with the times in the notes" do
     travel_to Time.zone.local(2026, 10, 1, 12)
     campout = Event.create!(title: "River Campout", starts_at: Time.zone.local(2026, 10, 16, 16), ends_at: Time.zone.local(2026, 10, 18, 10),

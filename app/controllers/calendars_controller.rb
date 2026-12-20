@@ -35,16 +35,19 @@ class CalendarsController < ApplicationController
         e.last_modified = Icalendar::Values::DateTime.new(event.updated_at.utc, "tzid" => "UTC")
         e.summary = event.title
         e.url = event_url(event)
+        place = event.location || event.maps_link
+        e.location = place if place
+        map = "\n\nMap: #{event.maps_link}" if event.maps_link
 
         if multi_day?(event)
           # All-day across the days it covers (iCal's all-day DTEND is exclusive), with the real times in the notes.
           e.dtstart = Icalendar::Values::Date.new(event.starts_at.to_date)
           e.dtend = Icalendar::Values::Date.new(event.ends_at.to_date + 1)
-          e.description = "Starts #{feed_time(event.starts_at)} · Ends #{feed_time(event.ends_at)}\n\n#{event_url(event)}"
+          e.description = "Starts #{feed_time(event.starts_at)} · Ends #{feed_time(event.ends_at)}\n\n#{event_url(event)}#{map}"
         else
           e.dtstart = Icalendar::Values::DateTime.new(event.starts_at.utc, "tzid" => "UTC")
           e.dtend = Icalendar::Values::DateTime.new(event.ends_at.utc, "tzid" => "UTC")
-          e.description = event_url(event)
+          e.description = "#{event_url(event)}#{map}"
         end
       end
     end

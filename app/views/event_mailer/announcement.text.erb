@@ -1,6 +1,12 @@
 <%= render "footer" %>
 <%= @event.title %>
 <%= event_time_range(@event) %>
+<% if @event.location %>
+Location: <%= @event.location %>
+<% end %>
+<% if @event.maps_link %>
+Map: <%= @event.maps_link %>
+<% end %>
 <% if @note.present? %>
 
 <%= @note %>

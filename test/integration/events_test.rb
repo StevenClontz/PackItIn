@@ -221,6 +221,31 @@ class EventsTest < ActionDispatch::IntegrationTest
     assert_nil events(:campout).reload.contact
   end
 
+  test "admin sets an event's location and Google Maps link, shown on its page" do
+    sign_in_as "adminfamily"
+    get edit_event_path(events(:campout))
+    assert_select "input[name=?]", "event[location]"
+    assert_select "input[type=url][name=?]", "event[maps_link]"
+
+    patch event_path(events(:campout)), params: { event: { location: "Zilker Park", maps_link: "https://maps.app.goo.gl/abc123" } }
+    assert_redirected_to event_path(events(:campout))
+    follow_redirect!
+    assert_select "a[href=?][target=_blank]", "https://maps.app.goo.gl/abc123", text: "Zilker Park"
+
+    events(:campout).reload.update!(maps_link: nil)
+    get event_path(events(:campout))
+    assert_match "Zilker Park", response.body
+    assert_select "a[href=?]", "https://maps.app.goo.gl/abc123", count: 0
+  end
+
+  test "a map link that isn't Google Maps is rejected" do
+    sign_in_as "adminfamily"
+    patch event_path(events(:campout)), params: { event: { location: "Park", maps_link: "https://example.com/map" } }
+    assert_response :unprocessable_content
+    assert_match "must be a Google Maps link", response.body
+    assert_nil events(:campout).reload.maps_link
+  end
+
   test "guests see the contact's name only; signed-in families also see their email and phone" do
     events(:campout).update!(contact: people(:smith_dad), packing_list_url: "https://example.com/packing")
 

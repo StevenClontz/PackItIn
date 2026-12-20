@@ -306,6 +306,31 @@ class EventTest < ActiveSupport::TestCase
     assert_equal Time.zone.local(2026, 10, 25, 12), fourth.rsvp_deadline_at
   end
 
+  test "a location is optional and its map link must be a Google Maps link" do
+    event = build_event(location: "  ", maps_link: "  ")
+    assert event.valid?
+    assert_nil event.location
+    assert_nil event.maps_link
+
+    [ "https://maps.app.goo.gl/abc123", "https://www.google.com/maps/place/Zilker+Park", "https://goo.gl/maps/xyz",
+      "https://maps.google.com/?q=Zilker", "https://google.com/maps?q=park" ].each do |url|
+      assert build_event(maps_link: url).valid?, url
+    end
+    [ "https://example.com/maps", "https://www.google.com/search?q=park", "javascript:alert(1)", "Zilker Park",
+      "https://maps.app.goo.gl/a b", "https://evil.com/?maps.app.goo.gl" ].each do |url|
+      event = build_event(maps_link: url)
+      assert_not event.valid?, url
+      assert_includes event.errors[:maps_link], "must be a Google Maps link"
+    end
+    assert_not build_event(location: "x" * 201).valid?
+  end
+
+  test "a series edit carries the location and map link to later events" do
+    _first, second, third = weekly_series
+    second.update_with_later_events(location: "Zilker Park", maps_link: "https://maps.app.goo.gl/abc123")
+    assert_equal [ "Zilker Park", "https://maps.app.goo.gl/abc123" ], [ third.reload.location, third.maps_link ]
+  end
+
   test "only changed attributes carry forward, so later events keep their own edits" do
     _first, second, third = weekly_series
     third.update!(packing_list_url: "https://example.com/third")

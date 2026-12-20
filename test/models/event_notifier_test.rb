@@ -54,7 +54,8 @@ class EventNotifierTest < ActiveSupport::TestCase
 
   test "announcements include the contact and packing list, and say when RSVPs aren't open yet" do
     event = events(:campout)
-    event.update!(rsvp_ready: false, contact: people(:smith_dad), packing_list_url: "https://example.com/packing")
+    event.update!(rsvp_ready: false, contact: people(:smith_dad), packing_list_url: "https://example.com/packing",
+                  location: "Zilker Park", maps_link: "https://maps.app.goo.gl/abc123")
     EventNotifier.announce(event)
     perform_enqueued_jobs
 
@@ -66,6 +67,8 @@ class EventNotifierTest < ActiveSupport::TestCase
       assert_match "sam@example.com", body
       assert_match "(512) 555-1234", body
       assert_match "https://example.com/packing", body
+      assert_match "Zilker Park", body
+      assert_match "https://maps.app.goo.gl/abc123", body
     end
   end
 

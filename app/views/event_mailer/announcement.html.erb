@@ -1,6 +1,11 @@
 <%= render "footer" %>
 <h1 style="margin: 0 0 4px; font-size: 22px;"><%= @event.title %></h1>
 <p style="margin: 0 0 16px; color: #374151;"><%= event_time_range(@event) %></p>
+<% if @event.location || @event.maps_link %>
+  <p style="margin: -12px 0 16px; color: #374151;">
+    <% if @event.maps_link %><%= link_to @event.location || "Map", @event.maps_link %><% else %><%= @event.location %><% end %>
+  </p>
+<% end %>
 
 <% if @note.present? %>
   <div style="margin: 0 0 16px; padding: 12px; background: #eff6ff; border-radius: 6px;"><%= simple_format(@note, {}, wrapper_tag: "p") %></div>

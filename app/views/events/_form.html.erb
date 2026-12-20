@@ -47,6 +47,18 @@
   <% end %>
 
   <div class="mb-4">
+    <%= f.label :location, class: "mb-1 block font-medium" %>
+    <p class="mb-1 text-sm text-gray-500">Optional. Where to meet, e.g. a park or address.</p>
+    <%= f.text_field :location, maxlength: 200, class: input_class %>
+  </div>
+
+  <div class="mb-4">
+    <%= f.label :maps_link, "Google Maps link", class: "mb-1 block font-medium" %>
+    <p class="mb-1 text-sm text-gray-500">Optional. In Google Maps, choose Share → Copy link.</p>
+    <%= f.url_field :maps_link, placeholder: "https://maps.app.goo.gl/…", class: input_class %>
+  </div>
+
+  <div class="mb-4">
     <%= f.label :packing_list_url, "Packing list URL", class: "mb-1 block font-medium" %>
     <p class="mb-1 text-sm text-gray-500">Optional. A link to the packing list, e.g. a Google Doc.</p>
     <%= f.url_field :packing_list_url, placeholder: "https://", class: input_class %>

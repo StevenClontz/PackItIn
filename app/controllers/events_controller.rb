@@ -88,7 +88,7 @@ class EventsController < ApplicationController
 
   private
 
-  EVENT_FIELDS = %i[title description starts_at ends_at packing_list_url contact_id rsvp_ready rsvp_deadline_at adults_only featured program_year_id].freeze
+  EVENT_FIELDS = %i[title description starts_at ends_at location maps_link packing_list_url contact_id rsvp_ready rsvp_deadline_at adults_only featured program_year_id].freeze
 
   def event_params
     params.expect(event: EVENT_FIELDS)
