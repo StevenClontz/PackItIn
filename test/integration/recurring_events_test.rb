@@ -29,6 +29,8 @@ class RecurringEventsTest < ActionDispatch::IntegrationTest
     events = create_series
     assert events.all?(&:rsvp_open?)
 
+    # The home page lists one-line events only a few weeks ahead: get all four dates in that window.
+    travel_to Time.zone.local(2026, 10, 1, 12)
     get root_path
     assert_select "li.event-line", text: /Den Meeting/, count: 4
     assert_select "li.event-line .rsvps-open", count: 1

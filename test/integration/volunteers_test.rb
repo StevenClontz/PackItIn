@@ -29,7 +29,7 @@ class VolunteersTest < ActionDispatch::IntegrationTest
     VolunteerSignup.create!(volunteer_request: volunteer_requests(:snacks), person: people(:jones_dad)) # now full
 
     get volunteer_path
-    titles = css_select("section h3 a").map(&:text)
+    titles = css_select("section h3 > a:first-child").map(&:text) # the title, not the badges after it
     assert_equal [ "Pack Meeting", "Spring Campout" ], titles
   end
 
