@@ -179,6 +179,51 @@ class FamilyTest < ActiveSupport::TestCase
     assert_not family.verify_login_code(code)
   end
 
+  test "a family gets at most MAX_LOGIN_CODES_PER_WINDOW codes an hour" do
+    family = families(:one)
+    Family::MAX_LOGIN_CODES_PER_WINDOW.times do
+      assert_not family.login_codes_exhausted?
+      family.start_email_login!
+    end
+    assert family.login_codes_exhausted?
+
+    travel Family::LOGIN_CODE_WINDOW + 1.second do
+      assert_not family.login_codes_exhausted?
+      family.start_email_login!
+      assert_equal 1, family.reload.login_codes_sent_in_window
+    end
+  end
+
+  test "wrong codes add up across new codes, and too many lock out codes for the hour" do
+    family = families(:one)
+    code = nil
+    2.times do
+      code = family.start_email_login!
+      wrong = code == "000000" ? "111111" : "000000"
+      (Family::MAX_LOGIN_CODE_FAILURES_PER_WINDOW / 2).times { assert_not family.verify_login_code(wrong) }
+    end
+    code = family.start_email_login!
+    assert family.login_code_guesses_exhausted?
+    assert_not family.verify_login_code(code), "even the right code is refused"
+
+    travel Family::LOGIN_CODE_WINDOW + 1.second do
+      assert_not family.login_code_guesses_exhausted?
+      code = family.start_email_login!
+      assert family.verify_login_code(code)
+    end
+  end
+
+  test "signing in by email clears the per-family limits" do
+    family = families(:one)
+    code = family.start_email_login!
+    family.verify_login_code(code == "000000" ? "111111" : "000000")
+    family.finish_email_login!
+    family.reload
+    assert_nil family.login_code_window_started_at
+    assert_equal 0, family.login_codes_sent_in_window
+    assert_equal 0, family.login_code_failures_in_window
+  end
+
   test "a login code expires" do
     family = families(:one)
     code = family.start_email_login!

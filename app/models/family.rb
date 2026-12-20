@@ -54,6 +54,11 @@ class Family < ApplicationRecord
   LOGIN_CODE_TTL = 15.minutes
   MAX_LOGIN_CODE_ATTEMPTS = 5
   LOGIN_CODE_RESEND_WAIT = 1.minute
+  # Per-family limits, whatever IPs the requests come from: how many codes a family is sent, and how many
+  # wrong codes (across all of them) are tried, in an hour. A new code doesn't reset either count.
+  LOGIN_CODE_WINDOW = 1.hour
+  MAX_LOGIN_CODES_PER_WINDOW = 5
+  MAX_LOGIN_CODE_FAILURES_PER_WINDOW = 10
 
   # Families with somewhere to send the code: an active adult with an email address (see #email_addresses).
   scope :email_login_eligible, -> { where(id: Person.active.adult.where.not(email: nil).select(:family_id)) }
@@ -124,8 +129,24 @@ class Family < ApplicationRecord
   def start_email_login!
     code = format("%06d", SecureRandom.random_number(1_000_000))
     # floor(6): the DB keeps microseconds, and the link token must match the reloaded value.
-    update_columns(login_code_digest: login_code_digest_for(code), login_code_sent_at: Time.current.floor(6), login_code_attempts: 0)
+    now = Time.current.floor(6)
+    window = if login_code_window_current?
+      { login_codes_sent_in_window: login_codes_sent_in_window + 1 }
+    else
+      { login_code_window_started_at: now, login_codes_sent_in_window: 1, login_code_failures_in_window: 0 }
+    end
+    update_columns(login_code_digest: login_code_digest_for(code), login_code_sent_at: now, login_code_attempts: 0, **window)
     code
+  end
+
+  # This family has been sent as many codes as it may get this hour.
+  def login_codes_exhausted?
+    login_code_window_current? && login_codes_sent_in_window >= MAX_LOGIN_CODES_PER_WINDOW
+  end
+
+  # Too many wrong codes this hour: no code works until the hour is up (the emailed link still does).
+  def login_code_guesses_exhausted?
+    login_code_window_current? && login_code_failures_in_window >= MAX_LOGIN_CODE_FAILURES_PER_WINDOW
   end
 
   def login_code_pending?
@@ -136,23 +157,26 @@ class Family < ApplicationRecord
     login_code_sent_at.present? && login_code_sent_at.after?(LOGIN_CODE_RESEND_WAIT.ago)
   end
 
-  # True (and the code is used up) on a match. A miss counts toward MAX_LOGIN_CODE_ATTEMPTS.
+  # True (and the code is used up) on a match. A miss counts toward MAX_LOGIN_CODE_ATTEMPTS for this code
+  # and MAX_LOGIN_CODE_FAILURES_PER_WINDOW for the family.
   def verify_login_code(code)
-    return false unless login_code_pending?
+    return false unless login_code_pending? && !login_code_guesses_exhausted?
 
     if ActiveSupport::SecurityUtils.secure_compare(login_code_digest, login_code_digest_for(code.to_s.gsub(/\D/, "")))
       finish_email_login!
       true
     else
-      increment!(:login_code_attempts, touch: false)
+      update_columns(login_code_attempts: login_code_attempts + 1, login_code_failures_in_window: login_code_failures_in_window + 1)
       false
     end
   end
 
   # Uses up the pending code and link. Getting in by email proves control of the family's mailbox, so it
-  # also clears any password lockout.
+  # also clears the per-family email limits and any password lockout.
   def finish_email_login!
-    update_columns(login_code_digest: nil, login_code_sent_at: nil, login_code_attempts: 0, failed_attempts: 0, locked_at: nil)
+    update_columns(login_code_digest: nil, login_code_sent_at: nil, login_code_attempts: 0,
+                   login_code_window_started_at: nil, login_codes_sent_in_window: 0, login_code_failures_in_window: 0,
+                   failed_attempts: 0, locked_at: nil)
   end
 
   # Usernames are public, so anyone can lock a family's password sign-in on purpose. The lock therefore
@@ -163,6 +187,10 @@ class Family < ApplicationRecord
   end
 
   private
+
+  def login_code_window_current?
+    login_code_window_started_at.present? && login_code_window_started_at.after?(LOGIN_CODE_WINDOW.ago)
+  end
 
   # Keyed per family, so the same code for two families never has the same digest.
   def login_code_digest_for(code)

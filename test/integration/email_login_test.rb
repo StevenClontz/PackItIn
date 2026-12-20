@@ -136,6 +136,34 @@ class EmailLoginTest < ActionDispatch::IntegrationTest
     assert_not_signed_in
   end
 
+  test "a family gets at most a few codes an hour, whatever the IP" do
+    Family::MAX_LOGIN_CODES_PER_WINDOW.times do
+      request_code families(:one)
+      travel Family::LOGIN_CODE_RESEND_WAIT + 1.second
+    end
+    assert_equal Family::MAX_LOGIN_CODES_PER_WINDOW, ActionMailer::Base.deliveries.size
+
+    request_code families(:one)
+    assert_redirected_to email_login_code_path
+    assert_match "sent several codes recently", flash[:notice]
+    assert_equal Family::MAX_LOGIN_CODES_PER_WINDOW, ActionMailer::Base.deliveries.size
+  end
+
+  test "too many wrong codes stop code entry for the family, but the emailed link still works" do
+    request_code families(:one)
+    link = sent_link
+    families(:one).update_columns(login_code_failures_in_window: Family::MAX_LOGIN_CODE_FAILURES_PER_WINDOW)
+
+    post email_login_code_path, params: { code: sent_code }
+    assert_response :unprocessable_content
+    assert_select "p", /Too many wrong codes/
+    assert_not_signed_in
+
+    post link
+    assert_redirected_to root_path
+    assert_signed_in_as "examplefamily"
+  end
+
   test "a blank code signs in only in development" do
     request_code families(:one)
 

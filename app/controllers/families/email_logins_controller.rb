@@ -21,12 +21,18 @@ class Families::EmailLoginsController < ApplicationController
       return
     end
 
+    session[SESSION_KEY] = family.id
+
+    if family.login_codes_exhausted?
+      redirect_to email_login_code_path, notice: "We've sent several codes recently. Use the most recent email, or try again in an hour."
+      return
+    end
+
     unless family.recently_sent_login_code?
       code = family.start_email_login!
       LoginMailer.sign_in(family, code, family.generate_token_for(:email_login)).deliver_later
     end
 
-    session[SESSION_KEY] = family.id
     redirect_to email_login_code_path
   end
 
@@ -45,7 +51,11 @@ class Families::EmailLoginsController < ApplicationController
       session.delete(SESSION_KEY)
       sign_in_family(@family)
     else
-      flash.now[:alert] = "That code is wrong or has expired."
+      flash.now[:alert] = if @family.login_code_guesses_exhausted?
+        "Too many wrong codes. Use the link in the email, or try again later."
+      else
+        "That code is wrong or has expired."
+      end
       render :code, status: :unprocessable_content
     end
   end
