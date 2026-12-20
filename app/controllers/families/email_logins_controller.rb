@@ -60,14 +60,14 @@ class Families::EmailLoginsController < ApplicationController
     end
   end
 
-  # GET /account/sign_in/email/:token
+  # GET /account/sign_in/link?token=…
   # Only shows a button: mail scanners prefetch links, and must not use up the one-time link.
   def link
     @family = Family.find_by_token_for(:email_login, params[:token])
     redirect_to new_family_session_path, alert: "That sign-in link has expired or was already used." unless @family
   end
 
-  # POST /account/sign_in/email/:token
+  # POST /account/sign_in/link (token in the form body)
   def use_link
     family = Family.find_by_token_for(:email_login, params[:token])
     return redirect_to(new_family_session_path, alert: "That sign-in link has expired or was already used.") unless family

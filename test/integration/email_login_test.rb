@@ -16,7 +16,7 @@ class EmailLoginTest < ActionDispatch::IntegrationTest
   end
 
   def sent_link
-    sent_mail.text_part.body.to_s[%r{http://\S+/account/sign_in/email/\S+}]
+    sent_mail.text_part.body.to_s[%r{http://\S+/account/sign_in/link\?token=\S+}]
   end
 
   def assert_signed_in_as(username)

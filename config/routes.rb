@@ -6,8 +6,9 @@ Rails.application.routes.draw do
     post "account/sign_in/email", to: "families/email_logins#create", as: :email_login
     get "account/sign_in/code", to: "families/email_logins#code", as: :email_login_code
     post "account/sign_in/code", to: "families/email_logins#verify_code"
-    get "account/sign_in/email/:token", to: "families/email_logins#link", as: :email_login_link
-    post "account/sign_in/email/:token", to: "families/email_logins#use_link"
+    # The token rides in the query string (GET) or form body (POST), never the path, so logs filter it.
+    get "account/sign_in/link", to: "families/email_logins#link", as: :email_login_link
+    post "account/sign_in/link", to: "families/email_logins#use_link"
   end
   # Families are never deleted: one with no active scout or leader is simply inactive.
   resources :families, except: :destroy do
