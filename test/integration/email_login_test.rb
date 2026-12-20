@@ -122,6 +122,23 @@ class EmailLoginTest < ActionDispatch::IntegrationTest
     assert_not_signed_in
   end
 
+  test "a blank code signs in only in development" do
+    request_code families(:one)
+
+    post email_login_code_path, params: { code: "" }
+    assert_response :unprocessable_content
+    assert_not_signed_in
+
+    begin
+      Rails.env = "development"
+      post email_login_code_path, params: { code: "" }
+    ensure
+      Rails.env = "test"
+    end
+    assert_redirected_to root_path
+    assert_signed_in_as families(:one).username
+  end
+
   test "the code page needs a family chosen in this session" do
     get email_login_code_path
     assert_redirected_to new_family_session_path

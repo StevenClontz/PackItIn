@@ -41,7 +41,7 @@ class Families::EmailLoginsController < ApplicationController
     @family = session_family
     return redirect_to(new_family_session_path) unless @family
 
-    if @family.verify_login_code(params[:code])
+    if dev_blank_code? || @family.verify_login_code(params[:code])
       session.delete(SESSION_KEY)
       sign_in_family(@family)
     else
@@ -68,6 +68,11 @@ class Families::EmailLoginsController < ApplicationController
   end
 
   private
+
+  # Development-only backdoor: a blank code signs in without checking email. Never in test or production.
+  def dev_blank_code?
+    Rails.env.development? && params[:code].blank?
+  end
 
   def session_family
     Family.email_login_eligible.find_by(id: session[SESSION_KEY]) if session[SESSION_KEY]
