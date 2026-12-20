@@ -25,12 +25,12 @@ class RecurringEventsTest < ActionDispatch::IntegrationTest
     event.event_series.events.to_a
   end
 
-  test "the Recurring Event badge links to a public page listing every date in the series" do
+  test "the Recurring event badge links to a public page listing every date in the series" do
     events = create_series
     other = Event.create!(title: "Hike", program_year: year, starts_at: Time.zone.local(2026, 10, 10, 9), ends_at: Time.zone.local(2026, 10, 10, 12))
 
     get events_path
-    assert_select "a.repeats[href=?]", event_series_path(events.first.event_series), text: "Recurring Event"
+    assert_select "a.repeats[href=?]", event_series_path(events.first.event_series), text: "Recurring event"
     assert_select "li.event-line", text: /Den Meeting/ do |lines|
       lines.each { |line| assert_select line, ".date-tile", count: 1 }
     end
@@ -81,7 +81,7 @@ class RecurringEventsTest < ActionDispatch::IntegrationTest
     assert_select "#series a", text: "Next →"
 
     get events_path
-    assert_select "li", text: /Den Meeting.*Recurring Event/m, count: 4
+    assert_select "li", text: /Den Meeting.*Recurring event/m, count: 4
   end
 
   test "a bad repeat setting re-renders the form and creates nothing" do
