@@ -25,6 +25,17 @@ class EventUploadsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "the stock direct upload endpoint is refused, even for admins" do
+    assert_no_difference "ActiveStorage::Blob.count" do
+      post rails_direct_uploads_path, params: blob_params, as: :json
+      assert_response :forbidden
+
+      sign_in_as "adminfamily"
+      post rails_direct_uploads_path, params: blob_params, as: :json
+      assert_response :forbidden
+    end
+  end
+
   test "admins get a blob ready for direct upload" do
     sign_in_as "adminfamily"
     assert_difference "ActiveStorage::Blob.count", 1 do
