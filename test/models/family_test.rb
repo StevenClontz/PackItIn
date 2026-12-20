@@ -138,6 +138,22 @@ class FamilyTest < ActiveSupport::TestCase
     assert_equal [ "examplefamily", "joneses" ], Family.email_login_eligible.order(:username).pluck(:username)
   end
 
+  test "inactive adults get no account mail and don't make a family eligible for email login" do
+    families(:one).people.create!(first_name: "Former", last_name: "Guardian", den: :adult, email: "former@example.com", active: false)
+    assert_equal [ "sam@example.com" ], families(:one).reload.email_addresses
+
+    people(:jones_dad).update!(email: "tom@example.com", active: false)
+    assert_equal [ "examplefamily" ], Family.email_login_eligible.pluck(:username)
+    assert_empty families(:two).email_addresses
+  end
+
+  test "an inactive person's email or phone doesn't identify the family" do
+    people(:smith_dad).update!(active: false)
+    assert_nil Family.find_for_database_authentication(login: "sam@example.com")
+    assert_nil Family.find_for_database_authentication(login: "5125551234")
+    assert_equal families(:one), Family.find_for_database_authentication(login: "examplefamily")
+  end
+
   test "a login code is 6 digits, stored only as a digest, and works once" do
     family = families(:one)
     code = family.start_email_login!

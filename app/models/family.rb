@@ -55,8 +55,8 @@ class Family < ApplicationRecord
   MAX_LOGIN_CODE_ATTEMPTS = 5
   LOGIN_CODE_RESEND_WAIT = 1.minute
 
-  # Families with somewhere to send the code: an adult with an email address (see #email_addresses).
-  scope :email_login_eligible, -> { where(id: Person.adult.where.not(email: nil).select(:family_id)) }
+  # Families with somewhere to send the code: an active adult with an email address (see #email_addresses).
+  scope :email_login_eligible, -> { where(id: Person.active.adult.where.not(email: nil).select(:family_id)) }
 
   # Tied to login_code_sent_at, so the link dies once it's used, a newer code is sent, or it expires.
   generates_token_for :email_login, expires_in: LOGIN_CODE_TTL do
@@ -65,14 +65,15 @@ class Family < ApplicationRecord
 
   # Devise calls this to look up the resource being signed in. It's overridden (rather than just
   # listing :email/:phone_number in config.authentication_keys) because those fields live on
-  # Person, not Family: a match resolves to that person's family.
+  # Person, not Family: a match resolves to that person's family. Only active people count: a former
+  # guardian's email or phone no longer identifies the family.
   def self.find_for_database_authentication(warden_conditions)
     login = warden_conditions[:login].to_s.strip
     return nil if login.blank?
 
     find_by("lower(username) = ?", login.downcase) ||
-      Person.find_by("lower(email) = ?", login.downcase)&.family ||
-      Person.find_by(phone_number: Person.normalize_phone_number(login))&.family
+      Person.active.find_by("lower(email) = ?", login.downcase)&.family ||
+      Person.active.find_by(phone_number: Person.normalize_phone_number(login))&.family
   end
 
   # Computed from people (works on preloaded people), so it never drifts from them. See .active.
@@ -97,9 +98,10 @@ class Family < ApplicationRecord
     "Scout Account"
   end
 
-  # Where the family's mail goes: its adults' email addresses. Youth emails never get account mail.
+  # Where the family's account mail (sign-in codes, password resets, Stripe receipts) goes: its active adults'
+  # email addresses. Youth and inactive (former) adults never get account mail.
   def email_addresses
-    people.select { |person| person.adult? && person.email.present? }.map(&:email)
+    people.select { |person| person.active? && person.adult? && person.email.present? }.map(&:email)
   end
 
   # Stripe's receipt address for the family's Stripe customer (Pay calls this); families have no email of their own.

@@ -40,6 +40,18 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "inactive adults never receive reset links" do
+    families(:one).people.create!(first_name: "Former", last_name: "Guardian", den: :adult, email: "former@example.com", active: false)
+
+    assert_no_enqueued_emails do
+      post family_password_path, params: { family: { login: "former@example.com" } }
+    end
+    assert_redirected_to new_family_session_path
+
+    perform_enqueued_jobs { post family_password_path, params: { family: { login: "examplefamily" } } }
+    assert_equal [ "sam@example.com" ], ActionMailer::Base.deliveries.last.to
+  end
+
   test "youth email addresses never receive account mail" do
     people(:smith_lion).update!(email: "lily@example.com")
     assert_equal [ "sam@example.com" ], families(:one).email_addresses

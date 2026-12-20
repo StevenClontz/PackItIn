@@ -47,6 +47,20 @@ class EmailLoginTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "inactive adults never get the code" do
+    families(:one).people.create!(first_name: "Former", last_name: "Guardian", den: :adult, email: "former@example.com", active: false)
+    request_code families(:one)
+    assert_equal [ "sam@example.com" ], sent_mail.to
+  end
+
+  test "a family whose only adult with an email is inactive can't request a code" do
+    people(:smith_dad).update!(active: false)
+    request_code families(:one)
+    assert_redirected_to new_family_session_path
+    assert_equal "Choose your family.", flash[:alert]
+    assert_empty ActionMailer::Base.deliveries
+  end
+
   test "one message with a code and a link goes to all of the family's adults, never its youth" do
     families(:one).people.create!(first_name: "Pat", last_name: "Smith", den: :adult, email: "pat@example.com")
     people(:smith_lion).update!(email: "lily@example.com")
