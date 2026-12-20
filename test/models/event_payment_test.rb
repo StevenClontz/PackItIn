@@ -94,6 +94,37 @@ class EventPaymentTest < ActiveSupport::TestCase
     assert_equal Money.new(20_00), payment_for.paid, "deposits and other families' payments don't count"
   end
 
+  test "a receipt reimbursed from the Event Account, and its void, don't change what was paid" do
+    everyone_attends
+    transact from: families(:one), to: trip, dollars: 50
+    transact from: :outside, to: trip, dollars: 500
+
+    receipt = create_receipt(families(:one), dollars: "30")
+    receipt.accept(families(:admin))
+    assert receipt.reimburse(admin: families(:admin), from: "event:#{trip.id}", method: "account"), receipt.errors.full_messages.to_sentence
+    assert_equal Money.new(50_00), payment_for.paid
+    assert_equal Money.new(35_00), payment_for.outstanding
+    assert payment_for.paid?
+
+    assert receipt.reimbursement_entry.void(admin: families(:admin))
+    assert_equal Money.new(50_00), payment_for.paid, "the void doesn't count either"
+  end
+
+  test "batch credits and charges with the Event Account, and their voids, don't change what was paid" do
+    transact from: families(:one), to: trip, dollars: 50
+    transact from: :outside, to: trip, dollars: 500
+
+    %w[credit charge].each do |direction|
+      batch = MassTransaction.new(direction: direction, basis: "family", rate_dollars: "20", counterparty: ledger_ref(trip),
+                                  recorded_on: Time.zone.today, admin: families(:admin))
+      assert batch.record(family_ids: [ families(:one).id ]), batch.errors.full_messages.to_sentence
+      assert_equal Money.new(50_00), payment_for.paid, "after a batch #{direction}"
+
+      assert batch.void(admin: families(:admin)), batch.errors.full_messages.to_sentence
+      assert_equal Money.new(50_00), payment_for.paid, "after voiding a batch #{direction}"
+    end
+  end
+
   test "outstanding is the cost less what has been paid" do
     everyone_attends
     transact from: families(:one), to: trip, dollars: 30

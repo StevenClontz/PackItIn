@@ -4,9 +4,14 @@
 # Only attending people whose option has a cost are charged. Paying is blocked until every person in the
 # family is marked attending or not attending, and a Scout Account can't pay more than it holds (a family short of
 # funds can pay the rest through Stripe; see OnlinePayment). What is owed is the total cost minus what the family has
-# already paid this event: the net of every ledger line between the family's account and the event's
-# (payments, refunds and corrections alike), so an RSVP change after paying just changes the next amount.
+# already paid this event: the net of the ledger lines between the family's account and the event's (payments,
+# refunds and corrections alike), so an RSVP change after paying just changes the next amount. Receipt
+# reimbursements and batch charges or credits (MassTransaction) between them aren't about RSVPs and don't count.
 class EventPayment
+  # Ledger lines between a family and an Event Account that aren't about its RSVPs. Neither they nor their
+  # voids count toward #paid.
+  NOT_RSVP_DETAILS = %w[Receipt MassTransaction].freeze
+
   Item = Data.define(:person, :option, :cost)
 
   # Someone who still needs an answer of attending or not attending; `to_s` is e.g. "Sam Smith (maybe)".
@@ -38,9 +43,13 @@ class EventPayment
     line_items.sum(Money.new(0), &:cost)
   end
 
-  # Net money this family has put into the event's account.
+  # Net money this family has put into the event's account for its RSVPs (see NOT_RSVP_DETAILS).
   def paid
-    cents = family.ledger_lines.where(partner_account: "event", partner_scope: event.id.to_s).sum(:amount)
+    lines = family.ledger_lines.where(partner_account: "event", partner_scope: event.id.to_s)
+                  .pluck(:id, :partner_id, :amount, :detail_type, Arel.sql("json_extract(metadata, '$.voids_id')"))
+    # A void carries no detail, only voids_id: the voided LedgerEntry's id, which is its credit (negative) line's id.
+    excluded = lines.filter_map { |id, partner_id, amount, type, _| (amount.negative? ? id : partner_id) if type.in?(NOT_RSVP_DETAILS) }.to_set
+    cents = lines.sum { |_, _, amount, type, voids_id| type.in?(NOT_RSVP_DETAILS) || excluded.include?(voids_id&.to_i) ? 0 : amount }
     Money.new(-cents)
   end
 
