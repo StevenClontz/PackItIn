@@ -297,6 +297,27 @@ class FamiliesTest < ActionDispatch::IntegrationTest
     assert_nil families(:two).reload.reset_password_token
   end
 
+  # --- hiding from the login page list ---
+
+  test "a family can hide itself from the login list, and an admin can hide another family" do
+    sign_in_as "examplefamily"
+    get edit_family_path(families(:one))
+    assert_select "input[type=checkbox][name=?]", "family[hidden_from_login_list]"
+    patch family_path(families(:one)), params: { family: { hidden_from_login_list: "1" } }
+    assert families(:one).reload.hidden_from_login_list?
+    follow_redirect!
+    assert_select "dd", "Hidden (password only)"
+    delete destroy_family_session_path
+
+    sign_in_as "adminfamily"
+    patch family_path(families(:two)), params: { family: { hidden_from_login_list: "1" } }
+    assert families(:two).reload.hidden_from_login_list?
+    get family_path(families(:one))
+    assert_select "dd", "Hidden (password only)"
+    get family_path(families(:admin))
+    assert_select "dd", "Listed"
+  end
+
   # --- the admin flag ---
 
   test "non-admin cannot grant themselves admin" do

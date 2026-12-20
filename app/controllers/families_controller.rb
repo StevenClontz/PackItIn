@@ -62,7 +62,7 @@ class FamiliesController < ApplicationController
   # Passwords are set when a family is created, or by an admin for another family; a family changes
   # its own through the emailed link (#password_reset).
   def family_params
-    permitted = %i[username name street_address city state zip]
+    permitted = %i[username name street_address city state zip hidden_from_login_list]
     permitted.push(:password, :password_confirmation) if sets_password?(@family)
     permitted << :admin if current_family.admin? && @family != current_family
     params.expect(family: permitted)

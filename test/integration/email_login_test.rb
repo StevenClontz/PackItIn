@@ -47,6 +47,25 @@ class EmailLoginTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "a family hidden from the login list isn't listed, can't get a code, and still signs in by password" do
+    families(:one).update!(hidden_from_login_list: true)
+
+    get new_family_session_path
+    assert_select "#email_login select[name=family_id] option", text: "The Example Family", count: 0
+
+    request_code families(:one)
+    assert_redirected_to new_family_session_path
+    assert_equal "Choose your family.", flash[:alert]
+    assert_empty ActionMailer::Base.deliveries
+
+    perform_enqueued_jobs { post family_password_path, params: { family: { login: "examplefamily" } } }
+    assert_equal [ "sam@example.com" ], sent_mail.to, "forgot-password still works"
+
+    post family_session_path, params: { family: { login: "sam@example.com", password: "password123" } }
+    assert_redirected_to root_path
+    assert_signed_in_as "examplefamily"
+  end
+
   test "inactive adults never get the code" do
     families(:one).people.create!(first_name: "Former", last_name: "Guardian", den: :adult, email: "former@example.com", active: false)
     request_code families(:one)

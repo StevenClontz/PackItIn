@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_211134) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_215725) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -133,6 +133,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_211134) do
     t.datetime "login_code_window_started_at"
     t.integer "login_codes_sent_in_window", default: 0, null: false
     t.integer "login_code_failures_in_window", default: 0, null: false
+    t.boolean "hidden_from_login_list", default: false, null: false
     t.index ["reset_password_token"], name: "index_families_on_reset_password_token", unique: true
     t.index ["username"], name: "index_families_on_username", unique: true
   end

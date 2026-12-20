@@ -29,6 +29,20 @@
     </div>
   <% end %>
 
+  <hr class="text-gray-400 my-5">
+  <h3 class="mb-4 text-xl font-bold">Sign-in</h3>
+
+  <div class="mb-4">
+    <div class="flex items-center gap-2">
+      <%= f.check_box :hidden_from_login_list %>
+      <%= f.label :hidden_from_login_list, "Hide our family from the login page list", class: "font-medium" %>
+    </div>
+    <p class="mt-1 text-sm text-gray-500">
+      Your family won't appear on the login page, and you'll log in with your username
+      and password instead of an emailed code.
+    </p>
+  </div>
+
   <% if current_family.admin? && family != current_family %>
     <div class="mb-4 flex items-center gap-2">
       <%= f.check_box :admin %>

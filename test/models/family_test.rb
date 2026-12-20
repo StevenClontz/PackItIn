@@ -147,6 +147,11 @@ class FamilyTest < ActiveSupport::TestCase
     assert_empty families(:two).email_addresses
   end
 
+  test "email_login_eligible leaves out families hidden from the login list" do
+    families(:one).update!(hidden_from_login_list: true)
+    assert_empty Family.email_login_eligible
+  end
+
   test "an inactive person's email or phone doesn't identify the family" do
     people(:smith_dad).update!(active: false)
     assert_nil Family.find_for_database_authentication(login: "sam@example.com")

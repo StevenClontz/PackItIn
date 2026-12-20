@@ -60,8 +60,9 @@ class Family < ApplicationRecord
   MAX_LOGIN_CODES_PER_WINDOW = 5
   MAX_LOGIN_CODE_FAILURES_PER_WINDOW = 10
 
-  # Families with somewhere to send the code: an active adult with an email address (see #email_addresses).
-  scope :email_login_eligible, -> { where(id: Person.active.adult.where.not(email: nil).select(:family_id)) }
+  # Families listed on the login page that can be sent a code: an active adult with an email address
+  # (see #email_addresses), and not hidden from the list by choice (those sign in with a password).
+  scope :email_login_eligible, -> { where(hidden_from_login_list: false, id: Person.active.adult.where.not(email: nil).select(:family_id)) }
 
   # Tied to login_code_sent_at, so the link dies once it's used, a newer code is sent, or it expires.
   generates_token_for :email_login, expires_in: LOGIN_CODE_TTL do
