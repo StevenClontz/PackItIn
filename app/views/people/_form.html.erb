@@ -47,13 +47,13 @@
 
     <div class="mb-4">
       <%= f.label :den, class: "mb-1 block font-medium" %>
-      <%= f.select :den, Person.den_options, { prompt: "Select a den" }, class: input_class %>
+      <%= f.select :den, Person.den_options, { prompt: "Select a den" }, class: input_class, data: { controller: "combobox" } %>
     </div>
 
     <div class="mb-4 grid grid-cols-3 gap-3">
       <div>
         <%= f.label :gender, class: "mb-1 block font-medium" %>
-        <%= f.select :gender, Person.gender_options, { include_blank: "—" }, class: input_class %>
+        <%= f.select :gender, Person.gender_options, { include_blank: "—" }, class: input_class, data: { controller: "combobox" } %>
       </div>
       <div>
         <%= f.label :age, class: "mb-1 block font-medium" %>
@@ -61,7 +61,7 @@
       </div>
       <div>
         <%= f.label :grade, class: "mb-1 block font-medium" %>
-        <%= f.select :grade, Person.grade_options, { include_blank: "—" }, class: input_class %>
+        <%= f.select :grade, Person.grade_options, { include_blank: "—" }, class: input_class, data: { controller: "combobox" } %>
       </div>
     </div>
 

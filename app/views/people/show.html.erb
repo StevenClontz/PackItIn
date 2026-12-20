@@ -98,11 +98,11 @@
         <div class="flex flex-wrap items-end gap-3">
           <div>
             <%= f.label :role, class: "mb-1 block text-sm font-medium" %>
-            <%= f.select :role, Leadership.role_options, { prompt: "Select a role" }, class: select_class %>
+            <%= f.select :role, Leadership.role_options, { prompt: "Select a role" }, class: select_class, data: { controller: "combobox" } %>
           </div>
           <div>
             <%= f.label :den, class: "mb-1 block text-sm font-medium" %>
-            <%= f.select :den, Leadership.den_options, { include_blank: "—" }, class: select_class %>
+            <%= f.select :den, Leadership.den_options, { include_blank: "—" }, class: select_class, data: { controller: "combobox" } %>
           </div>
           <%= f.submit "Add", class: "rounded-md bg-scout-blue px-4 py-1.5 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
         </div>

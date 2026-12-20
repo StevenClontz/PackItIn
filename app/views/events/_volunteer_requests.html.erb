@@ -80,7 +80,7 @@
               <%= form_with(model: VolunteerSignup.new, url: event_volunteer_request_volunteer_signups_path(event, request), class: "mt-2 flex flex-wrap items-center gap-2 text-sm") do |f| %>
                 <%= hidden_field_tag :return_to, return_to if return_to %>
                 <%= f.label :person_id, "Volunteer for #{request.name}", class: "sr-only", for: "#{dom_id(request)}_person_id" %>
-                <%= f.select :person_id, available.map { |person| [ person.full_name, person.id ] }, {}, id: "#{dom_id(request)}_person_id", class: input_class %>
+                <%= f.select :person_id, available.map { |person| [ person.full_name, person.id ] }, {}, id: "#{dom_id(request)}_person_id", class: input_class, data: { controller: "combobox" } %>
                 <%= f.label :notes, "Note", class: "sr-only", for: "#{dom_id(request)}_notes" %>
                 <%= f.text_field :notes, id: "#{dom_id(request)}_notes", placeholder: "Note (optional)", class: input_class %>
                 <%= f.submit "Volunteer", class: "rounded-md bg-scout-blue px-3 py-1 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>

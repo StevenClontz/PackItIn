@@ -7,7 +7,7 @@
     <div class="mb-4">
       <%= f.label :family_id, "Family", class: "mb-1 block font-medium" %>
       <p class="mb-1 text-sm text-gray-500">Submitting for another family? Choose it here.</p>
-      <%= f.collection_select :family_id, Family.order(:name), :id, :name, { selected: receipt.family_id || current_family.id }, class: input_class %>
+      <%= f.collection_select :family_id, Family.order(:name), :id, :name, { selected: receipt.family_id || current_family.id }, class: input_class, data: { controller: "combobox" } %>
     </div>
   <% end %>
 

@@ -12,7 +12,7 @@
     <div>
       <%= label_tag :family_id, "Family", class: "mb-1 block text-sm font-medium" %>
       <%= select_tag :family_id, options_from_collection_for_select(Family.order(:name), :id, :name, @family&.id),
-            include_blank: "All families", class: "rounded-md border border-gray-300 px-2 py-1" %>
+            include_blank: "All families", class: "rounded-md border border-gray-300 px-2 py-1", data: { controller: "combobox" } %>
     </div>
     <%= submit_tag "Filter", name: nil, class: "rounded-md border border-gray-300 px-3 py-1 cursor-pointer" %>
   <% end %>

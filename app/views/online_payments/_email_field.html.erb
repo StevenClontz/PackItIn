@@ -3,7 +3,7 @@
 <% if addresses.many? %>
   <div class="mb-4">
     <%= label_tag :email, "Send the Stripe receipt to", class: "mb-1 block text-sm font-medium" %>
-    <%= select_tag :email, options_for_select(addresses, selected), class: "rounded-md border border-gray-300 bg-white px-2 py-1 text-sm" %>
+    <%= select_tag :email, options_for_select(addresses, selected), class: "rounded-md border border-gray-300 bg-white px-2 py-1 text-sm", data: { controller: "combobox" } %>
   </div>
 <% elsif addresses.one? %>
   <%= hidden_field_tag :email, addresses.first %>

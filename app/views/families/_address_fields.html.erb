@@ -17,7 +17,7 @@
 
 <div class="mb-4">
   <%= f.label :state, class: "mb-1 block font-medium" %>
-  <%= f.select :state, Family.state_options, { prompt: "Select a state" }, autocomplete: "address-level1", class: input_class %>
+  <%= f.select :state, Family.state_options, { prompt: "Select a state" }, autocomplete: "address-level1", class: input_class, data: { controller: "combobox" } %>
 </div>
 
 <div class="mb-4">
