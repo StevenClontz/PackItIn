@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_215725) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_221845) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -72,6 +72,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_215725) do
     t.string "partner_scope"
     t.string "scope"
     t.datetime "updated_at", null: false
+    t.date "effective_date", null: false
     t.index ["account", "code", "created_at"], name: "lines_account_code_created_at_idx"
     t.index ["account", "created_at"], name: "lines_account_created_at_idx"
     t.index ["scope", "account", "created_at"], name: "lines_scope_account_created_at_idx"

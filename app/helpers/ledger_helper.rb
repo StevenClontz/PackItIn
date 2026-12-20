@@ -11,7 +11,8 @@ module LedgerHelper
     end
   end
 
-  def ledger_date(time)
-    time.strftime("%b %-d, %Y")
+  # A Date (a ledger line's effective_date) or a time, e.g. "Dec 3, 2026".
+  def ledger_date(date)
+    date.strftime("%b %-d, %Y")
   end
 end

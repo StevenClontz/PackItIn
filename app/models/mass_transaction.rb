@@ -93,7 +93,7 @@ class MassTransaction < ApplicationRecord
       lines.each do |line|
         family_account = line.family.ledger_account
         from, to = charge? ? [ family_account, party ] : [ party, family_account ]
-        LedgerEntry.record(line.amount, from: from, to: to, code: :transfer, metadata: line_metadata(line), at: recorded_at, detail: self)
+        LedgerEntry.record(line.amount, from: from, to: to, code: :transfer, metadata: line_metadata(line), effective_date: recorded_on, detail: self)
       end
     end
     true
@@ -164,11 +164,6 @@ class MassTransaction < ApplicationRecord
     end
     label = memo.to_s.strip.presence || (charge? ? "Mass charge" : "Mass credit")
     { "memo" => [ label, ("(#{breakdown})" if breakdown) ].compact.join(" "), "admin_id" => admin&.id }
-  end
-
-  # A past date backdates the transfers to the start of that day; today means now.
-  def recorded_at
-    recorded_on.beginning_of_day.in_time_zone if recorded_on && recorded_on != Time.zone.today
   end
 
   def counterparty_is_valid

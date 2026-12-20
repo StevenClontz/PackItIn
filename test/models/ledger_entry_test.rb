@@ -29,8 +29,9 @@ class LedgerEntryTest < ActiveSupport::TestCase
     assert entry.update(date: "2026-01-15", amount: "25.00", memo: "Dues", payee: "Sam", check_number: "", tender_type: "Cash", reconciled: "1")
 
     reloaded = LedgerEntry.find(entry.id)
-    assert_equal Date.new(2026, 1, 15), reloaded.recorded_at.to_date
-    assert_equal Date.new(2026, 1, 15), reloaded.debit.created_at.to_date
+    assert_equal Date.new(2026, 1, 15), reloaded.effective_date
+    assert_equal Date.new(2026, 1, 15), reloaded.debit.effective_date
+    assert_equal Time.zone.today, reloaded.recorded_at.to_date, "created_at stays the insertion time"
     assert_equal [ "Dues", "Sam", "Cash" ], [ reloaded.memo, reloaded.payee, reloaded.tender_type ]
     assert_nil reloaded.check_number
     assert_equal reloaded.credit.metadata, reloaded.debit.metadata
@@ -175,7 +176,8 @@ class LedgerEntryTest < ActiveSupport::TestCase
       unless interleaved
         interleaved = true
         now = Time.current
-        row = { account: "fund", scope: "1", partner_account: "family", partner_scope: "2", code: "transfer", balance: 0, created_at: now, updated_at: now }
+        row = { account: "fund", scope: "1", partner_account: "family", partner_scope: "2", code: "transfer", balance: 0, effective_date: now.to_date,
+                created_at: now, updated_at: now }
         DoubleEntry::Line.insert_all!([ row.merge(amount: -777), row.merge(amount: 777) ])
       end
       lines
@@ -191,5 +193,32 @@ class LedgerEntryTest < ActiveSupport::TestCase
     assert_equal Money.new(25_00), entry.money
     assert_equal families(:one), entry.to_owner
     assert_equal "Mine", LedgerEntry.find(entry.id).memo
+  end
+
+  test "backdating sets effective_date and leaves created_at and running balances in insertion order" do
+    record(from: :outside, to: families(:one), dollars: 10)
+    backdated = record(from: :outside, to: families(:one), dollars: 5, date: 1.month.ago.to_date.iso8601)
+
+    assert_equal 1.month.ago.to_date, backdated.effective_date
+    assert_equal 1.month.ago.to_date, backdated.debit.reload.effective_date
+    assert_in_delta Time.current, backdated.debit.created_at, 1.minute
+    assert_equal Money.new(15_00), backdated.debit.balance, "the running balance follows insertion order"
+
+    assert backdated.update(date: 2.months.ago.to_date.iso8601, amount: "5.00")
+    assert_equal 2.months.ago.to_date, backdated.debit.reload.effective_date
+    assert_in_delta Time.current, backdated.debit.created_at, 1.minute
+  end
+
+  test "an amount change keeps the entry's effective date" do
+    entry = record(from: :outside, to: families(:one), dollars: 10, date: "2026-03-02")
+    assert entry.update(date: "2026-03-02", amount: "12.00")
+    assert_equal Date.new(2026, 3, 2), entry.replacement.effective_date
+  end
+
+  test "lines recorded without LedgerEntry count on the day they're written" do
+    DoubleEntry.lock_accounts(Ledger.external, families(:one).ledger_account) do
+      DoubleEntry.transfer(Money.new(1_00), from: Ledger.external, to: families(:one).ledger_account, code: :deposit)
+    end
+    assert_equal Time.zone.today, families(:one).ledger_lines.first.effective_date
   end
 end

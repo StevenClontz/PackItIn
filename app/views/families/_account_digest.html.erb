@@ -19,7 +19,7 @@
               <% if %i[transfer payment online_payment reimbursement].include?(line.code) %>
                 <%= line.amount.positive? ? "from" : "to" %> <%= counterparty.call(line) %>
               <% end %>
-              <span class="block text-xs text-gray-500"><%= line.created_at.strftime("%b %-d, %Y") %></span>
+              <span class="block text-xs text-gray-500"><%= ledger_date(line.effective_date) %></span>
             </span>
             <span class="whitespace-nowrap font-medium"><%= money(line.amount) %></span>
           </li>

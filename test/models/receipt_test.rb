@@ -108,7 +108,7 @@ class ReceiptTest < ActiveSupport::TestCase
     assert_equal "1042", entry.check_number
     assert_equal "Check", entry.tender_type
     assert_equal "The Example Family", entry.payee
-    assert_equal 3.days.ago.to_date, entry.recorded_at.to_date
+    assert_equal 3.days.ago.to_date, entry.effective_date
   end
 
   test "a check needs its number" do

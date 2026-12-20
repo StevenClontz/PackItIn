@@ -42,3 +42,10 @@ DoubleEntry.configure do |config|
     transfers.define(from: :event, to: :family, code: :reimbursement)
   end
 end
+
+# The day a line counts on (LedgerEntry#effective_date). Backdating sets it rather than rewriting created_at, since
+# the gem's running balances follow insertion order; every other line counts on the day it's recorded.
+# (The gem loads its Line model after initialization.)
+Rails.application.config.after_initialize do
+  DoubleEntry::Line.before_create { self.effective_date ||= Time.zone.today }
+end

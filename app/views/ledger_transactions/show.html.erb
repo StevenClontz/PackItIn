@@ -16,6 +16,8 @@
 
   <dl class="mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
     <dt class="font-medium">Date</dt>
+    <dd><%= ledger_date(@entry.effective_date) %></dd>
+    <dt class="font-medium">Recorded</dt>
     <dd><%= format_ledger_time(@entry.recorded_at) %></dd>
     <dt class="font-medium">From</dt>
     <dd><%= ledger_owner_link(@entry.from_owner) %></dd>

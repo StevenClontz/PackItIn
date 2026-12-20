@@ -66,7 +66,7 @@ class LedgerEntry
     CSV.generate do |csv|
       csv << CSV_HEADERS
       entries.each do |entry|
-        csv << [ entry.recorded_at.to_date.iso8601, owner_name(entry.from_owner), owner_name(entry.to_owner), entry.amount,
+        csv << [ entry.effective_date.iso8601, owner_name(entry.from_owner), owner_name(entry.to_owner), entry.amount,
                  entry.memo, entry.payee, entry.check_number, entry.tender_type,
                  (entry.reconciled? ? "Yes" : "No" if entry.reconcilable?), ("Yes" if entry.voided?), entry.id ]
       end
@@ -103,7 +103,7 @@ class LedgerEntry
   def initialize(credit, debit)
     @credit = credit
     @debit = debit
-    @date = credit.created_at.to_date
+    @date = credit.effective_date
     @amount = format("%.2f", credit.amount.abs.to_d)
     DETAILS.each { |field| public_send(:"#{field}=", metadata[field]) }
   end
@@ -126,6 +126,13 @@ class LedgerEntry
     ActiveModel::Name.new(self, nil, "LedgerEntry")
   end
 
+  # The day the money counts on: when it was recorded, unless backdated. Ledger lines keep their insertion
+  # created_at, so the gem's running balances stay correct in id order.
+  def effective_date
+    credit.effective_date
+  end
+
+  # When the transfer was actually written to the ledger.
   def recorded_at
     credit.created_at
   end
@@ -210,7 +217,8 @@ class LedgerEntry
       lock do
         void_in_lock(admin: nil, note: "Amount changed to #{new_money.format}")
         @replacement = self.class.record(new_money, from: credit.account, to: debit.account, code: code,
-                                                    metadata: details_metadata.merge("admin_id" => metadata["admin_id"]), at: new_time,
+                                                    metadata: details_metadata.merge("admin_id" => metadata["admin_id"]),
+                                                    effective_date: parsed_date || effective_date,
                                                     detail: credit.detail)
       end
     end
@@ -231,15 +239,15 @@ class LedgerEntry
     true
   end
 
-  # Records a transfer and returns its LedgerEntry, dated `at` when given. Call it with both accounts locked.
-  # `detail` (a record, e.g. a Receipt) is kept on both lines, so the record can find its entries again.
-  def self.record(money, from:, to:, code:, metadata:, at: nil, detail: nil)
+  # Records a transfer and returns its LedgerEntry, counting on `effective_date` when given (backdated), else today.
+  # Call it with both accounts locked. `detail` (a record, e.g. a Receipt) is kept on both lines, so the record
+  # can find its entries again.
+  def self.record(money, from:, to:, code:, metadata:, effective_date: nil, detail: nil)
     # The gem returns the two lines it just wrote, so concurrent writers can't be mistaken for this transfer.
     credit, debit = DoubleEntry.transfer(money, from: from, to: to, code: code, metadata: metadata.compact, detail: detail)
-    if at
-      DoubleEntry::Line.where(id: [ credit.id, debit.id ]).update_all(created_at: at, updated_at: at)
-      credit.reload
-      debit.reload
+    if effective_date && effective_date != credit.effective_date
+      DoubleEntry::Line.where(id: [ credit.id, debit.id ]).update_all(effective_date: effective_date)
+      credit.effective_date = debit.effective_date = effective_date
     end
     new(credit, debit)
   end
@@ -264,11 +272,11 @@ class LedgerEntry
 
   def write_details
     write_metadata(metadata.except(*DETAILS).merge(details_metadata))
-    return if new_time.nil?
+    new_date = parsed_date
+    return if new_date.nil? || new_date == effective_date
 
-    DoubleEntry::Line.where(id: [ credit.id, debit.id ]).update_all(created_at: new_time, updated_at: new_time)
-    credit.reload
-    debit.reload
+    DoubleEntry::Line.where(id: [ credit.id, debit.id ]).update_all(effective_date: new_date)
+    credit.effective_date = debit.effective_date = new_date
   end
 
   def write_metadata(new_metadata)
@@ -284,12 +292,6 @@ class LedgerEntry
 
   def new_money
     Ledger.parse_dollars(amount)
-  end
-
-  # The new date at the start of the day, or nil when the date is unchanged (keeping the time of day).
-  def new_time
-    parsed = parsed_date
-    parsed.beginning_of_day.in_time_zone if parsed && parsed != credit.created_at.to_date
   end
 
   def parsed_date

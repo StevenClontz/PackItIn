@@ -20,7 +20,7 @@ class LedgerTransactionsController < ApplicationController
         @entries = LedgerEntry.load(credits.order(id: :desc).offset((@page - 1) * PER_PAGE).limit(PER_PAGE))
       end
       format.csv do
-        entries = LedgerEntry.load(credits.order(:created_at, :id))
+        entries = LedgerEntry.load(credits.order(:effective_date, :id))
         send_data LedgerEntry.to_csv(entries), type: :csv, filename: "transactions-#{Time.zone.today.iso8601}.csv"
       end
     end
@@ -29,7 +29,7 @@ class LedgerTransactionsController < ApplicationController
   # Unreconciled money in and out of the pack, oldest first, to tick off against the bank statement.
   def reconcile
     @account_reference = params[:account].presence
-    @entries = LedgerEntry.load(LedgerEntry.to_reconcile(account_credits).order(:created_at, :id))
+    @entries = LedgerEntry.load(LedgerEntry.to_reconcile(account_credits).order(:effective_date, :id))
   end
 
   def mark_reconciled

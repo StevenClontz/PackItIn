@@ -32,7 +32,7 @@
         <% else %>
           Into the Scout Account
         <% end %>
-        on <%= ledger_date(@reimbursement.recorded_at) %>
+        on <%= ledger_date(@reimbursement.effective_date) %>
         <% if can? :manage, LedgerTransaction %>
           (<%= link_to "transaction", ledger_transaction_path(@reimbursement), class: "text-scout-blue hover:underline" %>
           from <%= ledger_owner_link(@reimbursement.from_owner) %>)

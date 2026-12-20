@@ -62,7 +62,7 @@ class MassTransactionTest < ActiveSupport::TestCase
   test "a past date backdates every transfer" do
     batch = build(recorded_on: Date.new(2026, 9, 1))
     assert batch.record(family_ids: [ families(:one).id ])
-    assert_equal Date.new(2026, 9, 1), batch.entries.first.recorded_at.to_date
+    assert_equal Date.new(2026, 9, 1), batch.entries.first.effective_date
   end
 
   test "families that aren't eligible are skipped, and at least one family is required" do

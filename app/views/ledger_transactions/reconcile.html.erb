@@ -42,11 +42,11 @@
             <% @entries.each do |entry| %>
               <tr id="ledger_entry_<%= entry.id %>">
                 <td class="px-3 py-2">
-                  <%= check_box_tag "ids[]", entry.id, false, id: "ids_#{entry.id}", "aria-label": "#{ledger_date(entry.recorded_at)} #{money(entry.money)}",
+                  <%= check_box_tag "ids[]", entry.id, false, id: "ids_#{entry.id}", "aria-label": "#{ledger_date(entry.effective_date)} #{money(entry.money)}",
                         data: { check_all_target: "item", action: "check-all#refresh" } %>
                 </td>
                 <td class="whitespace-nowrap px-3 py-2">
-                  <%= link_to ledger_date(entry.recorded_at), ledger_transaction_path(entry), class: "text-scout-blue hover:underline" %>
+                  <%= link_to ledger_date(entry.effective_date), ledger_transaction_path(entry), class: "text-scout-blue hover:underline" %>
                 </td>
                 <td class="px-3 py-2"><%= ledger_owner_link(entry.from_owner) %></td>
                 <td class="px-3 py-2"><%= ledger_owner_link(entry.to_owner) %></td>

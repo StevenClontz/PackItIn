@@ -20,9 +20,9 @@
           <tr>
             <td class="whitespace-nowrap px-4 py-2">
               <% if can? :manage, LedgerTransaction %>
-                <%= link_to format_ledger_time(line.created_at), ledger_transaction_path(line.id), class: "text-scout-blue hover:underline" %>
+                <%= link_to ledger_date(line.effective_date), ledger_transaction_path(line.id), class: "text-scout-blue hover:underline" %>
               <% else %>
-                <%= format_ledger_time(line.created_at) %>
+                <%= ledger_date(line.effective_date) %>
               <% end %>
             </td>
             <td class="px-4 py-2">

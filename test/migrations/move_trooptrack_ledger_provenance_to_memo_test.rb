@@ -5,7 +5,8 @@ class MoveTrooptrackLedgerProvenanceToMemoTest < ActiveSupport::TestCase
   Line = MoveTrooptrackLedgerProvenanceToMemo::Line
 
   def line(metadata)
-    Line.create!(account: "fund", scope: "1", partner_account: "external", amount: 100, balance: 100, code: "deposit", metadata: metadata)
+    Line.create!(account: "fund", scope: "1", partner_account: "external", amount: 100, balance: 100, code: "deposit",
+                 effective_date: Date.current, metadata: metadata)
   end
 
   def migrate

@@ -56,7 +56,7 @@ class LedgerTransaction
     from_account = account_for(from_record)
     to_account = account_for(to_record)
     DoubleEntry.lock_accounts(from_account, to_account) do
-      @entry = LedgerEntry.record(money, from: from_account, to: to_account, code: code, metadata: metadata, at: recorded_at)
+      @entry = LedgerEntry.record(money, from: from_account, to: to_account, code: code, metadata: metadata, effective_date: parsed_date)
     end
     true
   rescue DoubleEntry::DoubleEntryError => error
@@ -106,12 +106,6 @@ class LedgerTransaction
       # Only money in or out of the pack is reconciled (see LedgerEntry::RECONCILABLE_CODES).
       "reconciled" => (true if ActiveModel::Type::Boolean.new.cast(reconciled) && OUTSIDE.in?([ from, to ]))
     }
-  end
-
-  # A past date backdates the transaction to the start of that day; today (or blank) means now.
-  def recorded_at
-    day = parsed_date
-    day.beginning_of_day.in_time_zone if day && day != Time.zone.today
   end
 
   def parsed_date

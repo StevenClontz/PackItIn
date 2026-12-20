@@ -221,7 +221,7 @@ class LedgerTransactionsTest < ActionDispatch::IntegrationTest
     assert_redirected_to fund_path(funds(:general))
 
     entry = LedgerEntry.find(DoubleEntry::Line.maximum(:id))
-    assert_equal Date.new(2026, 10, 1), entry.recorded_at.to_date
+    assert_equal Date.new(2026, 10, 1), entry.effective_date
     assert_equal [ "Popcorn", "Council", "1001", "Check" ], [ entry.memo, entry.payee, entry.check_number, entry.tender_type ]
     assert entry.reconciled?
   end

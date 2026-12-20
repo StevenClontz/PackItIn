@@ -117,7 +117,7 @@ class Receipt < ApplicationRecord
       next if reimbursed?
 
       LedgerEntry.record(amount, from: from_account, to: to_account, code: method.to_s == "check" ? :withdrawal : :reimbursement,
-                                 metadata: reimbursement_metadata(admin, method.to_s, check_number), at: recorded_at(date), detail: self)
+                                 metadata: reimbursement_metadata(admin, method.to_s, check_number), effective_date: parse_date(date), detail: self)
       recorded = true
     end
     fail_with("This receipt was already reimbursed") unless recorded
@@ -154,12 +154,6 @@ class Receipt < ApplicationRecord
     return metadata unless method == "check"
 
     metadata.merge("tender_type" => "Check", "payee" => family.name, "check_number" => check_number.to_s.strip)
-  end
-
-  # Like LedgerTransaction: a past date backdates to the start of that day; today (or blank) means now.
-  def recorded_at(date)
-    day = parse_date(date)
-    day.beginning_of_day.in_time_zone if day && day != Time.zone.today
   end
 
   def parse_date(date)
