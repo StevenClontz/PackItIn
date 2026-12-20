@@ -17,11 +17,13 @@ class Ability
       can :manage, :all
       cannot :destroy, Family, id: family.id
       # Archived funds are read-only until unarchived; only a fund with a $0 balance can be archived.
-      cannot %i[update destroy archive], Fund, &:archived?
+      # Funds are never deleted, only archived.
+      cannot :destroy, Fund
+      cannot %i[update archive], Fund, &:archived?
       cannot(:archive, Fund) { |fund| !fund.balance.zero? }
       cannot(:unarchive, Fund) { |fund| !fund.archived? }
       # The Online Payments fund is used by the app (see Fund.online_payments).
-      cannot %i[archive destroy], Fund, &:system?
+      cannot :archive, Fund, &:system?
       # A reimbursed receipt is tied to its ledger transfer: it can't be changed, deleted or have its status changed
       # until that is voided.
       cannot(%i[update destroy accept decline reopen], Receipt) { |receipt| !receipt.editable? }

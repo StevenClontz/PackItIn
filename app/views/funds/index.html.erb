@@ -16,14 +16,14 @@
 
   <dl class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
     <div id="bank_balance" class="rounded-md border border-gray-200 bg-white px-4 py-3">
-      <dt class="font-medium">Bank balance</dt>
+      <dt class="font-medium">Estimated bank balance</dt>
       <dd class="text-2xl font-semibold"><%= money(@bank_balance) %></dd>
       <dd class="text-sm text-gray-500">Everything the pack holds: Scout Accounts, funds and Event Accounts.</dd>
     </div>
     <div id="uncommitted_balance" class="rounded-md border border-gray-200 bg-white px-4 py-3">
-      <dt class="font-medium">Uncommitted</dt>
+      <dt class="font-medium">Available funds</dt>
       <dd class="text-2xl font-semibold"><%= money(@uncommitted_balance) %></dd>
-      <dd class="text-sm text-gray-500">The bank balance less what families hold in their Scout Accounts (money families owe isn’t counted).</dd>
+      <dd class="text-sm text-gray-500">Estimated bank balance less positive Scout Account balances.</dd>
     </div>
   </dl>
 

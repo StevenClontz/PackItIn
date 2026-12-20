@@ -15,7 +15,8 @@ Rails.application.routes.draw do
     end
     resource :account, only: :show
   end
-  resources :funds do
+  # Funds are never deleted, only archived.
+  resources :funds, except: :destroy do
     member do
       patch :archive
       patch :unarchive

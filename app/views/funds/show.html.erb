@@ -3,7 +3,7 @@
   <p class="mb-4 text-sm text-gray-500"><%= @fund.program_year ? "#{@fund.program_year.name} program year" : "Pack-wide fund" %></p>
   <% if @fund.archived? %>
     <p id="archived_fund" class="mb-4 rounded-md bg-gray-100 px-4 py-2 text-sm text-gray-700">
-      Archived <%= @fund.archived_at.strftime("%B %-d, %Y") %>. This fund is read-only: it can't be edited, deleted or used in a transaction.
+      Archived <%= @fund.archived_at.strftime("%B %-d, %Y") %>. This fund is read-only: it can't be edited or used in a transaction.
     </p>
   <% end %>
   <% if @fund.description.present? %>
@@ -29,9 +29,6 @@
     <% end %>
     <% if can? :unarchive, @fund %>
       <%= button_to "Unarchive", unarchive_fund_path(@fund), method: :patch, class: "text-scout-blue hover:underline cursor-pointer" %>
-    <% end %>
-    <% if can? :destroy, @fund %>
-      <%= button_to "Delete", fund_path(@fund), method: :delete, data: { turbo_confirm: "Delete #{@fund.name}? This cannot be undone." }, class: "text-red-600 hover:underline cursor-pointer" %>
     <% end %>
   </div>
 

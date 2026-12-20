@@ -50,7 +50,7 @@ class FundsTest < ActionDispatch::IntegrationTest
       post funds_path, params: { fund: { name: "Sneaky" } }
       assert_denied
       delete fund_path(funds(:general))
-      assert_denied
+      assert_response :not_found
     end
 
     patch fund_path(funds(:general)), params: { fund: { name: "Hijacked" } }
@@ -67,7 +67,7 @@ class FundsTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "New fund", count: 1
     assert_select "a", text: "New transaction", count: 1
     assert_select "a[href=?]", edit_fund_path(funds(:general)), text: "Edit"
-    assert_select "form[action=?] button", fund_path(funds(:general)), text: "Delete"
+    assert_select "button", text: "Delete", count: 0
   end
 
   test "admin creates a fund" do
@@ -162,26 +162,17 @@ class FundsTest < ActionDispatch::IntegrationTest
     assert_equal "General", funds(:general).reload.name
   end
 
-  test "admin deletes a fund with no activity" do
+  test "admin can't delete a fund, only archive it" do
     sign_in_as "adminfamily"
 
-    assert_difference "Fund.count", -1 do
-      delete fund_path(funds(:general))
-    end
-    assert_redirected_to funds_path
-    assert_response :see_other
-  end
-
-  test "admin can't delete a fund that has activity" do
-    transact from: :outside, to: funds(:general), dollars: 5
-    sign_in_as "adminfamily"
+    get fund_path(funds(:general))
+    assert_select "button", text: "Delete", count: 0
+    assert_select "form[action=?] button", archive_fund_path(funds(:general)), text: "Archive"
 
     assert_no_difference "Fund.count" do
       delete fund_path(funds(:general))
     end
-    assert_redirected_to fund_path(funds(:general))
-    follow_redirect!
-    assert_match "General has account activity and can&#39;t be deleted", response.body
+    assert_response :not_found
   end
 
   # --- the three lists: funds, Scout Accounts, Event Accounts (admin-only) ---
@@ -234,8 +225,8 @@ class FundsTest < ActionDispatch::IntegrationTest
     sign_in_as "adminfamily"
 
     get funds_path
-    assert_select "#bank_balance", text: /Bank balance\s*\$60\.00/
-    assert_select "#uncommitted_balance", text: /Uncommitted\s*\$50\.00/
+    assert_select "#bank_balance", text: /Estimated bank balance\s*\$60\.00/
+    assert_select "#uncommitted_balance", text: /Available funds\s*\$50\.00/
   end
 
   test "the totals come before the fund lists" do

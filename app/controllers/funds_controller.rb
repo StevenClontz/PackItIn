@@ -59,14 +59,6 @@ class FundsController < ApplicationController
     end
   end
 
-  def destroy
-    if @fund.destroy
-      redirect_to funds_path, notice: "Fund deleted.", status: :see_other
-    else
-      redirect_to @fund, alert: @fund.errors.full_messages.to_sentence, status: :see_other
-    end
-  end
-
   private
 
   def fund_params
