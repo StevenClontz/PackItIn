@@ -1,14 +1,7 @@
 <%# A featured event's full card: date tile, time, RSVP status and a description excerpt. %>
 <% summary = strip_tags(markdown(event.description)).squish.truncate(180) %>
 <li class="event-card flex gap-4 wrap-anywhere rounded-md border border-gray-200 bg-white p-4">
-  <div class="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-md bg-scout-blue text-white">
-    <% if event.scheduled? %>
-      <span class="text-xs font-semibold uppercase tracking-wide text-scout-yellow"><%= event.starts_at.strftime("%b") %></span>
-      <span class="text-xl font-bold leading-none"><%= event.starts_at.day %></span>
-    <% else %>
-      <span class="date-tbd text-lg font-bold leading-none text-scout-yellow">TBD</span>
-    <% end %>
-  </div>
+  <%= render "events/date_tile", event: event %>
   <div class="min-w-0 flex-1">
     <%= link_to event.title, event_path(event), class: "font-semibold text-scout-blue hover:underline" %>
     <%= render "events/badges", event: event %>
