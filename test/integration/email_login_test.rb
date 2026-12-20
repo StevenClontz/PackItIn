@@ -183,6 +183,29 @@ class EmailLoginTest < ActionDispatch::IntegrationTest
     assert_signed_in_as "examplefamily"
   end
 
+  test "asking for a new code too soon says how long to wait, then sends one" do
+    freeze_time
+    request_code families(:one)
+    code = sent_code
+    wrong = code == "000000" ? "111111" : "000000"
+    Family::MAX_LOGIN_CODE_ATTEMPTS.times { post email_login_code_path, params: { code: wrong } }
+
+    travel 15.seconds
+    request_code families(:one)
+    assert_redirected_to email_login_code_path
+    assert_equal "We just sent a code. To get a new one, wait 45 seconds and try again.", flash[:notice]
+    assert_equal 1, ActionMailer::Base.deliveries.size
+    follow_redirect!
+    assert_select "p", /wait 45 seconds/
+
+    travel Family::LOGIN_CODE_RESEND_WAIT
+    request_code families(:one)
+    assert_nil flash[:notice]
+    assert_equal 2, ActionMailer::Base.deliveries.size
+    post email_login_code_path, params: { code: sent_code }
+    assert_redirected_to root_path
+  end
+
   test "a blank code signs in only in development" do
     request_code families(:one)
 

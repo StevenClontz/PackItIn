@@ -155,7 +155,14 @@ class Family < ApplicationRecord
   end
 
   def recently_sent_login_code?
-    login_code_sent_at.present? && login_code_sent_at.after?(LOGIN_CODE_RESEND_WAIT.ago)
+    login_code_resend_wait.positive?
+  end
+
+  # Whole seconds until another code can be sent (0 when one can be sent now).
+  def login_code_resend_wait
+    return 0 if login_code_sent_at.nil?
+
+    (login_code_sent_at + LOGIN_CODE_RESEND_WAIT - Time.current).ceil.clamp(0..)
   end
 
   # True (and the code is used up) on a match. A miss counts toward MAX_LOGIN_CODE_ATTEMPTS for this code

@@ -28,11 +28,15 @@ class Families::EmailLoginsController < ApplicationController
       return
     end
 
-    unless family.recently_sent_login_code?
-      code = family.start_email_login!
-      LoginMailer.sign_in(family, code, family.generate_token_for(:email_login)).deliver_later
+    if family.recently_sent_login_code?
+      wait = family.login_code_resend_wait
+      redirect_to email_login_code_path,
+                  notice: "We just sent a code. To get a new one, wait #{helpers.pluralize(wait, 'second')} and try again."
+      return
     end
 
+    code = family.start_email_login!
+    LoginMailer.sign_in(family, code, family.generate_token_for(:email_login)).deliver_later
     redirect_to email_login_code_path
   end
 

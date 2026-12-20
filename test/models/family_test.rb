@@ -229,6 +229,20 @@ class FamilyTest < ActiveSupport::TestCase
     assert_equal 0, family.login_code_failures_in_window
   end
 
+  test "login_code_resend_wait counts down the seconds until another code can be sent" do
+    family = families(:one)
+    assert_equal 0, family.login_code_resend_wait
+
+    freeze_time
+    family.start_email_login!
+    assert_equal 60, family.login_code_resend_wait
+    travel 59.5.seconds
+    assert_equal 1, family.login_code_resend_wait
+    travel 1.second
+    assert_equal 0, family.login_code_resend_wait
+    assert_not family.recently_sent_login_code?
+  end
+
   test "a login code expires" do
     family = families(:one)
     code = family.start_email_login!
