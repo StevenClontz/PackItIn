@@ -42,7 +42,8 @@ Rails.application.routes.draw do
   resources :event_series, only: :show
   # Card payments through Stripe Checkout: Scout Account reloads and event payments (OnlinePayment).
   resources :online_payments, only: %i[new create show]
-  # Families asking to be paid back for pack purchases; admins accept, decline and reimburse them.
+  # Families asking to be paid back for pack purchases (listed on their family page); the index is admins' review
+  # queue, where they accept, decline and reimburse them.
   resources :receipts do
     member do
       patch :accept

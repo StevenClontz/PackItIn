@@ -10,7 +10,7 @@
   <% if @owner == current_family && OnlinePayment.enabled? && can?(:reload, @owner) %>
     <p class="mb-6"><%= link_to "Reload funds with Stripe", new_online_payment_path, class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light" %></p>
   <% end %>
-  <% if @owner.is_a?(Family) && can?(:read, Receipt.new(family: @owner)) %>
+  <% if @owner.is_a?(Family) && can?(:create, Receipt.new(family: @owner)) %>
     <p class="mb-6 text-sm">
       Bought something for the pack?
       <%= link_to "Submit a receipt", new_receipt_path(family_id: (@owner.id if current_family.admin?)), class: "text-scout-blue hover:underline" %>

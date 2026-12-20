@@ -57,8 +57,9 @@ class Ability
         signup.person&.family_id == family.id && signup.event&.volunteering_open?
       end
 
-      # Families submit receipts to be paid back, and can change or withdraw them until an admin decides.
-      can %i[read create], Receipt, family_id: family.id
+      # Families submit receipts to be paid back (and see them on their family page; the receipts index is
+      # admins' review queue), and can change or withdraw them until an admin decides.
+      can %i[show create], Receipt, family_id: family.id
       can %i[update destroy], Receipt, family_id: family.id, status: "pending"
       can :file, Receipt, family_id: family.id
     end

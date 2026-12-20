@@ -1,22 +1,20 @@
 <div class="mx-auto w-full max-w-3xl">
   <div class="mb-2 flex items-center justify-between">
     <h2 class="text-2xl font-bold"><%= @family ? "#{@family.name}: receipts" : "Receipts" %></h2>
-    <%= link_to "Submit a receipt", new_receipt_path(family_id: (@family&.id if current_family.admin?)),
+    <%= link_to "Submit a receipt", new_receipt_path(family_id: @family&.id),
           class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light" %>
   </div>
   <p class="mb-6 text-sm text-gray-500">
-    Bought something for the pack? Submit a photo or scan of the receipt to be paid back, into our Scout Account or by check.
+    Receipts families submitted to be paid back, into their Scout Account or by check.
   </p>
 
-  <% if current_family.admin? %>
-    <%= form_with(url: receipts_path, method: :get, class: "mb-4 flex flex-wrap items-end gap-3") do %>
-      <div>
-        <%= label_tag :family_id, "Family", class: "mb-1 block text-sm font-medium" %>
-        <%= select_tag :family_id, options_from_collection_for_select(Family.order(:name), :id, :name, @family&.id),
-              include_blank: "All families", class: "rounded-md border border-gray-300 px-2 py-1" %>
-      </div>
-      <%= submit_tag "Filter", name: nil, class: "rounded-md border border-gray-300 px-3 py-1 cursor-pointer" %>
-    <% end %>
+  <%= form_with(url: receipts_path, method: :get, class: "mb-4 flex flex-wrap items-end gap-3") do %>
+    <div>
+      <%= label_tag :family_id, "Family", class: "mb-1 block text-sm font-medium" %>
+      <%= select_tag :family_id, options_from_collection_for_select(Family.order(:name), :id, :name, @family&.id),
+            include_blank: "All families", class: "rounded-md border border-gray-300 px-2 py-1" %>
+    </div>
+    <%= submit_tag "Filter", name: nil, class: "rounded-md border border-gray-300 px-3 py-1 cursor-pointer" %>
   <% end %>
 
   <% if @receipts.empty? %>
@@ -24,7 +22,7 @@
   <% end %>
 
   <% [ [ "Waiting for review", @pending, "pending_receipts" ],
-       [ current_family.admin? ? "Accepted, to be reimbursed" : "Accepted, reimbursement on its way", @awaiting, "awaiting_receipts" ],
+       [ "Accepted, to be reimbursed", @awaiting, "awaiting_receipts" ],
        [ "Reimbursed or declined", @done, "done_receipts" ] ].each do |heading, receipts, id| %>
     <% next if receipts.empty? %>
     <h3 class="mb-2 mt-6 text-lg font-semibold"><%= heading %> (<%= receipts.size %>)</h3>

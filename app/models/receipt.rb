@@ -35,6 +35,11 @@ class Receipt < ApplicationRecord
     accepted.where.not(id: reimbursement_credit_lines.select(:detail_id))
   end
 
+  # The ids, as a set, of those of `receipts` that have been paid back, in one query.
+  def self.reimbursed_ids(receipts)
+    reimbursement_credit_lines.where(detail_id: receipts.map(&:id)).pluck(:detail_id).to_set
+  end
+
   # The credit line of every reimbursement still standing (not voided).
   def self.reimbursement_credit_lines
     DoubleEntry::Line.where(detail_type: name).where("amount < 0")

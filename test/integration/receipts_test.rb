@@ -52,8 +52,22 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     assert_select "#review", count: 0
     assert_select "#reimburse", count: 0
 
+    get family_path(families(:one))
+    assert_select "#receipts a[href=?]", new_receipt_path, text: "Submit a receipt"
+    assert_select "#receipts li##{dom_id(receipt)}", text: /Pinewood derby wheels/ do
+      assert_select ".receipt-status", text: "Pending"
+    end
+    assert_select "#receipts a", text: "Open in receipts queue", count: 0
+  end
+
+  test "families submit receipts from the nav, not the admins' receipts index" do
+    sign_in_as "examplefamily"
+    get family_path(families(:one))
+    assert_select "header a[href=?]", new_receipt_path, text: "Submit a receipt"
+    assert_select "header a[href=?]", receipts_path, count: 0
+
     get receipts_path
-    assert_select "#pending_receipts li", count: 1
+    assert_denied
   end
 
   test "a receipt without a file isn't saved" do
@@ -83,7 +97,7 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     assert_difference "Receipt.count", -1 do
       delete receipt_path(receipt)
     end
-    assert_redirected_to receipts_path
+    assert_redirected_to family_path(families(:one), anchor: "receipts")
   end
 
   test "a family can't change a receipt once decided" do
@@ -108,7 +122,8 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     get file_receipt_path(other, other.files.first.id)
     assert_denied
 
-    get receipts_path
+    get family_path(families(:one))
+    assert_select "#receipts li", count: 1
     assert_no_match "Joneses' tent", response.body
 
     patch accept_receipt_path(own)
@@ -153,10 +168,13 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     assert_select "select[name=family_id] option[selected][value=?]", families(:two).id.to_s
   end
 
-  test "families get no family picker on the receipts page" do
-    sign_in_as "examplefamily"
-    get receipts_path
-    assert_select "select[name=family_id]", count: 0
+  test "admins see a family's receipts on its page" do
+    receipt = create_receipt(families(:two), purpose: "Joneses' tent")
+    sign_in_as "adminfamily"
+    get family_path(families(:two))
+    assert_select "#receipts li##{dom_id(receipt)}", text: /Joneses' tent/
+    assert_select "#receipts a[href=?]", new_receipt_path(family_id: families(:two).id), text: "Submit a receipt"
+    assert_select "#receipts a[href=?]", receipts_path(family_id: families(:two).id), text: "Open in receipts queue"
   end
 
   test "an admin submits a receipt for a family" do

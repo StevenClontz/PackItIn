@@ -278,12 +278,13 @@ class AbilityTest < ActiveSupport::TestCase
 
     assert ability.can?(:create, Receipt.new(family: families(:one)))
     assert ability.cannot?(:create, Receipt.new(family: families(:two)))
-    %i[read file update destroy].each { |action| assert ability.can?(action, own), "own pending: #{action}" }
-    %i[read file update destroy].each { |action| assert ability.cannot?(action, other), "other family's: #{action}" }
+    %i[show file update destroy].each { |action| assert ability.can?(action, own), "own pending: #{action}" }
+    %i[show file update destroy].each { |action| assert ability.cannot?(action, other), "other family's: #{action}" }
+    assert ability.cannot?(:index, Receipt), "the receipts index is admins' review queue"
     %i[accept decline reimburse].each { |action| assert ability.cannot?(action, own), "own: #{action}" }
 
     own.accept(families(:admin))
-    assert ability.can?(:read, own)
+    assert ability.can?(:show, own)
     assert ability.cannot?(:update, own)
     assert ability.cannot?(:destroy, own)
   end

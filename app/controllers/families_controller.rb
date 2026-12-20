@@ -9,6 +9,10 @@ class FamiliesController < ApplicationController
   def show
     @people, @inactive_people = @family.people.order(:last_name, :first_name).partition(&:active?)
     @recent_lines = @family.ledger_lines.limit(Family::RECENT_ACTIVITY).to_a if can?(:view_account, @family)
+    if can?(:create, Receipt.new(family: @family))
+      @receipts = @family.receipts.includes(files_attachments: :blob).newest_first.to_a
+      @reimbursed_ids = Receipt.reimbursed_ids(@receipts)
+    end
   end
 
   def new

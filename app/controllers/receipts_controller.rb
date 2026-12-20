@@ -1,5 +1,6 @@
-# Receipts families submit to be paid back (see Receipt). Families see and manage their own while pending; admins
-# see everyone's, accept or decline them, and reimburse accepted ones.
+# Receipts families submit to be paid back (see Receipt). Families submit them from the nav, see them on their family
+# page and manage their own while pending; the index is admins' review queue, where they accept or decline them and
+# reimburse accepted ones.
 class ReceiptsController < ApplicationController
   # Images browsers show inline; other files (PDFs, HEIC photos) are linked.
   INLINE_IMAGE_TYPES = %w[image/jpeg image/png image/gif image/webp].freeze
@@ -12,7 +13,7 @@ class ReceiptsController < ApplicationController
     @receipts = @receipts.includes(:family, files_attachments: :blob).newest_first
     @family = Family.find_by(id: params[:family_id]) if params[:family_id].present?
     @receipts = @receipts.where(family: @family) if @family
-    @reimbursed_ids = Receipt.reimbursement_credit_lines.where(detail_id: @receipts.map(&:id)).pluck(:detail_id).to_set
+    @reimbursed_ids = Receipt.reimbursed_ids(@receipts)
     # Waiting on an admin: to decide, or to pay back. Then everything settled (declined or reimbursed).
     @pending, decided = @receipts.partition(&:pending?)
     @awaiting, @done = decided.partition { |receipt| receipt.accepted? && !@reimbursed_ids.include?(receipt.id) }
@@ -57,7 +58,7 @@ class ReceiptsController < ApplicationController
 
   def destroy
     @receipt.destroy!
-    redirect_to receipts_path, notice: "Receipt #{@receipt.pending? ? 'withdrawn' : 'deleted'}.", status: :see_other
+    redirect_to helpers.receipts_home_path(@receipt.family), notice: "Receipt #{@receipt.pending? ? 'withdrawn' : 'deleted'}.", status: :see_other
   end
 
   def accept

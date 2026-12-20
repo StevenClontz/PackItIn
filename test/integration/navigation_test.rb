@@ -16,6 +16,8 @@ class NavigationTest < ActionDispatch::IntegrationTest
     assert_select "header a", text: "Families", count: 0
     assert_select "header a", text: "Funds", count: 0
     assert_select "header details.admin-menu", count: 0
+    assert_select "header a[href=?]", new_receipt_path, text: "Submit a receipt"
+    assert_select "header a[href=?]", receipts_path, count: 0
   end
 
   test "the nav groups admin-only links under an Admin menu, on desktop and mobile" do
@@ -32,7 +34,7 @@ class NavigationTest < ActionDispatch::IntegrationTest
         assert_select menu, "a[href=?]", new_roster_import_path, text: "Import roster"
       end
     end
-    assert_select "header a[href=?]", receipts_path, minimum: 1 # everyone's, so outside the menu
+    assert_select "header a[href=?]", receipts_path, minimum: 1 # the review queue, outside the menu
   end
 
   test "the nav shows only the brand, events and a login link for a guest" do
