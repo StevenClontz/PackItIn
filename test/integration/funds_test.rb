@@ -70,6 +70,17 @@ class FundsTest < ActionDispatch::IntegrationTest
     assert_select "button", text: "Delete", count: 0
   end
 
+  test "a fund page offers a New transaction button into that fund, unless archived" do
+    sign_in_as "adminfamily"
+
+    get fund_path(funds(:general))
+    assert_select "a[href=?]", new_ledger_transaction_path(to: ledger_ref(funds(:general))), text: "New transaction", count: 1
+
+    funds(:general).update_column(:archived_at, Time.current)
+    get fund_path(funds(:general))
+    assert_select "a", text: "New transaction", count: 0
+  end
+
   test "admin creates a fund" do
     sign_in_as "adminfamily"
 

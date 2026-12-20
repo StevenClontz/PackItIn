@@ -1,5 +1,10 @@
 <div class="mx-auto w-full max-w-5xl">
-  <h2 class="mb-1 text-2xl font-bold"><%= @fund.name %></h2>
+  <div class="mb-1 flex items-center justify-between gap-4">
+    <h2 class="text-2xl font-bold"><%= @fund.name %></h2>
+    <% if !@fund.archived? && can?(:create, LedgerTransaction) %>
+      <%= link_to "New transaction", new_ledger_transaction_path(to: "fund:#{@fund.id}"), class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light" %>
+    <% end %>
+  </div>
   <p class="mb-4 text-sm text-gray-500"><%= @fund.program_year ? "#{@fund.program_year.name} program year" : "Pack-wide fund" %></p>
   <% if @fund.archived? %>
     <p id="archived_fund" class="mb-4 rounded-md bg-gray-100 px-4 py-2 text-sm text-gray-700">
@@ -16,9 +21,6 @@
   <%= render "ledger/statement", lines: @lines %>
 
   <div class="mt-6 flex items-center gap-4">
-    <% if can? :create, LedgerTransaction %>
-      <%= link_to "New transaction", new_ledger_transaction_path, class: "text-scout-blue hover:underline" %>
-    <% end %>
     <% if can? :update, @fund %>
       <%= link_to "Edit", edit_fund_path(@fund), class: "text-scout-blue hover:underline" %>
     <% end %>

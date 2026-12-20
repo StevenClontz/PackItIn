@@ -81,12 +81,14 @@ class AccountsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "strong", text: "$80.00"
     assert_select "a[href=?]", new_ledger_transaction_path(to: ledger_ref(families(:two))), text: "New transaction"
+    assert_select "a[href=?]", funds_path, text: "Back to funds"
   end
 
   test "a non-admin's statement has no transaction link" do
     sign_in_as "examplefamily"
     get family_account_path(families(:one))
     assert_select "a", text: "New transaction", count: 0
+    assert_select "a", text: "Back to funds", count: 0
   end
 
   test "the family page shows the Scout Account to the family itself and to admins" do
