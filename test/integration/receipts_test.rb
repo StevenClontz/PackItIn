@@ -152,7 +152,7 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "PDF files are served without a policy, so browsers' PDF viewers work" do
+  test "PDF files download instead of opening inline" do
     receipt = create_receipt(families(:one))
     receipt.files.attach(io: file_fixture("receipt.pdf").open, filename: "receipt.pdf", content_type: "application/pdf")
     pdf = receipt.files.find { |file| file.content_type == "application/pdf" }
@@ -161,7 +161,8 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     get file_receipt_path(receipt, pdf.id)
     assert_response :success
     assert_equal "application/pdf", response.media_type
-    assert_nil response.headers["Content-Security-Policy"]
+    assert_match(/\Aattachment/, response.headers["Content-Disposition"])
+    assert_equal file_fixture("receipt.pdf").binread, response.body
   end
 
   # --- admins ---

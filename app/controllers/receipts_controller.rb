@@ -3,7 +3,8 @@
 # change their minds) and reimburse accepted ones.
 class ReceiptsController < ApplicationController
   include SandboxedFiles
-  # Images browsers show inline; other files (PDFs, HEIC photos) are linked.
+  # Images browsers show inline (sandboxed, see SandboxedFiles); other files (PDFs, HEIC photos) are linked and
+  # download rather than open from our origin, since PDF viewers run embedded scripts and can't be sandboxed.
   INLINE_IMAGE_TYPES = %w[image/jpeg image/png image/gif image/webp].freeze
   helper_method :inline_image?
 
@@ -104,7 +105,7 @@ class ReceiptsController < ApplicationController
   def file
     attachment = @receipt.files.find(params[:attachment_id])
     blob = attachment.blob
-    disposition = Receipt::CONTENT_TYPES.include?(blob.content_type) ? "inline" : "attachment"
+    disposition = INLINE_IMAGE_TYPES.include?(blob.content_type) ? "inline" : "attachment"
     send_data blob.download, filename: blob.filename.to_s, type: blob.content_type, disposition: disposition
   end
 
