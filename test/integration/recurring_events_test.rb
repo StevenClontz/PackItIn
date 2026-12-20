@@ -25,6 +25,25 @@ class RecurringEventsTest < ActionDispatch::IntegrationTest
     event.event_series.events.to_a
   end
 
+  test "only the soonest upcoming date in a series gets the RSVPs open badge" do
+    events = create_series
+    assert events.all?(&:rsvp_open?)
+
+    get root_path
+    assert_select "li.event-line", text: /Den Meeting/, count: 4
+    assert_select "li.event-line .rsvps-open", count: 1
+    assert_select "li.event-line", text: /Den Meeting.*RSVPs open/m, count: 1 do |line|
+      assert_select line, "a[href=?]", event_path(events.first)
+    end
+
+    travel_to Time.zone.local(2026, 10, 6, 12)
+    get root_path
+    assert_select "li.event-line .rsvps-open", count: 1
+    assert_select "li.event-line", text: /Den Meeting.*RSVPs open/m do |line|
+      assert_select line, "a[href=?]", event_path(events.second)
+    end
+  end
+
   test "the Recurring event badge links to a public page listing every date in the series" do
     events = create_series
     other = Event.create!(title: "Hike", program_year: year, starts_at: Time.zone.local(2026, 10, 10, 9), ends_at: Time.zone.local(2026, 10, 10, 12))

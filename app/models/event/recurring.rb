@@ -91,6 +91,11 @@ module Event::Recurring
     event_series.events.where(starts_at: ...starts_at).last if starts_at
   end
 
+  # The soonest date in its series that hasn't ended yet.
+  def soonest_upcoming_in_series?
+    in_series? && event_series.events.upcoming.first == self
+  end
+
   def next_in_series
     event_series.events_after(self).first
   end

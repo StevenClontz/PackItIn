@@ -10,6 +10,22 @@ class FeaturedEventsTest < ActionDispatch::IntegrationTest
                   program_year: program_year_for(starts_at), description: "About #{title}.")
   end
 
+  test "events taking RSVPs get an RSVPs open badge" do
+    open_event = create_event("Open Hike", 3.days.from_now, featured: true)
+    open_event.update!(rsvp_ready: true)
+    create_event("Not Ready Hike", 4.days.from_now, featured: true)
+
+    get root_path
+
+    assert_select "li.event-card", text: /Open Hike/ do
+      assert_select ".rsvps-open", "RSVPs open"
+    end
+    assert_select "li.event-card", text: /Not Ready Hike/ do
+      assert_select ".rsvps-open", count: 0
+    end
+    assert_no_match "RSVPs not open yet", response.body
+  end
+
   test "the home page shows featured events as cards and the rest as single lines, in date order" do
     get root_path
 
