@@ -101,10 +101,10 @@ class FundsTest < ActionDispatch::IntegrationTest
     next_year = ProgramYear.find_or_create_by!(start_year: ProgramYear.current.start_year + 1)
 
     get new_fund_path
-    assert_select "select[name=?]", "fund[program_year_id]" do
+    assert_select "select[name=?]", "fund[program_year_start_year]" do
       assert_select "option[selected]", count: 0
       assert_select "option[value='']", "None (pack-wide)"
-      assert_select "option[value=?]", next_year.id.to_s, next_year.name
+      assert_select "option[value=?]", next_year.start_year.to_s, next_year.name
     end
 
     post funds_path, params: { fund: { name: "Campout Fund", program_year_id: next_year.id } }
@@ -114,6 +114,26 @@ class FundsTest < ActionDispatch::IntegrationTest
 
     get fund_path(funds(:general))
     assert_match "Pack-wide fund", response.body
+  end
+
+  test "fund forms don't create program years; saving a fund into a new one does" do
+    next_start = ProgramYear.start_year_for(Time.current) + 1
+    ProgramYear.where(start_year: next_start).destroy_all
+    sign_in_as "adminfamily"
+
+    assert_no_difference "ProgramYear.count" do
+      get new_fund_path
+      assert_select "option[value=?]", next_start.to_s
+      get edit_fund_path(funds(:general))
+    end
+
+    assert_difference "ProgramYear.count", 1 do
+      post funds_path, params: { fund: { name: "General", program_year_start_year: next_start } }
+    end
+    assert_equal next_start, Fund.find_by!(name: "General", program_year: ProgramYear.find_by!(start_year: next_start)).program_year.start_year
+
+    post funds_path, params: { fund: { name: "Odd Year", program_year_start_year: 1990 } }
+    assert_nil Fund.find_by!(name: "Odd Year").program_year, "a year the form doesn't offer makes it pack-wide"
   end
 
   test "the index lists pack-wide funds, then this and later years' funds, with earlier years tucked away" do

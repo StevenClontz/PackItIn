@@ -426,13 +426,40 @@ class EventsTest < ActionDispatch::IntegrationTest
     assert_equal [ "2025-2026 (2 events)", "2023-2024 (1 event)" ], summaries, "newest program year first"
   end
 
+  test "event forms offer this year and next without creating them, and saving creates the one chosen" do
+    this_year = ProgramYear.start_year_for(Time.current)
+    ProgramYear.where(start_year: this_year + 1).destroy_all
+    sign_in_as "adminfamily"
+
+    assert_no_difference "ProgramYear.count" do
+      get new_event_path
+      assert_select "option[value=?]", (this_year + 1).to_s
+      get edit_event_path(events(:campout))
+      assert_select "option[value=?]", (this_year + 1).to_s
+    end
+
+    starts = ProgramYear.new(start_year: this_year + 1).starts_at + 1.month
+    assert_difference "ProgramYear.count", 1 do
+      post events_path, params: valid_event_params(program_year_start_year: this_year + 1,
+                                                   starts_at: starts.strftime("%Y-%m-%dT%H:%M"),
+                                                   ends_at: (starts + 2.hours).strftime("%Y-%m-%dT%H:%M"))
+    end
+    assert_equal this_year + 1, Event.find_by!(title: "Cookout").program_year.start_year
+
+    assert_no_difference [ "Event.count", "ProgramYear.count" ] do
+      post events_path, params: valid_event_params(program_year_start_year: 1990)
+      assert_response :unprocessable_entity
+      assert_select "#error_explanation", /Program year must exist/
+    end
+  end
+
   test "the program year defaults to the current one, and the start time must fall within it" do
     sign_in_as "adminfamily"
 
     get new_event_path
-    assert_select "select[name=?][required]", "event[program_year_id]" do
+    assert_select "select[name=?][required]", "event[program_year_start_year]" do
       assert_select "option[selected]", count: 1
-      assert_select "option[selected][value=?]", ProgramYear.current.id.to_s, text: ProgramYear.current.name
+      assert_select "option[selected][value=?]", ProgramYear.current.start_year.to_s, text: ProgramYear.current.name
     end
 
     assert_no_difference "Event.count" do

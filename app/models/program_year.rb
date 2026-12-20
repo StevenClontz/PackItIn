@@ -24,16 +24,22 @@ class ProgramYear < ApplicationRecord
     self.for(Time.current)
   end
 
-  # For the program year <select>s: every year on file, plus the current and next years, newest first.
+  # For the program year <select>s: every year on file, plus the current and next years, newest first. Years not
+  # on file yet are unsaved, so showing a form never creates one; saving a record into one does (HasProgramYear).
   def self.selectable
+    years = by_newest.to_a
     this_year = start_year_for(Time.current)
-    [ this_year, this_year + 1 ].each { |start_year| find_or_create_by!(start_year: start_year) }
-    by_newest.to_a
+    missing = [ this_year, this_year + 1 ] - years.map(&:start_year)
+    (years + missing.map { |start_year| new(start_year: start_year) }).sort_by { |year| -year.start_year }
   end
 
-  # [[name, id], ...] for a <select>.
+  def self.selectable_start_years
+    selectable.map(&:start_year).to_set
+  end
+
+  # [[name, start_year], ...] for a <select> of :program_year_start_year (see HasProgramYear).
   def self.select_options
-    selectable.map { |year| [ year.name, year.id ] }
+    selectable.map { |year| [ year.name, year.start_year ] }
   end
 
   # Midnight August 1, Central Time.

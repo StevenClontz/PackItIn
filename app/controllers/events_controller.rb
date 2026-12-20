@@ -35,7 +35,8 @@ class EventsController < ApplicationController
   end
 
   def new
-    @event.program_year ||= ProgramYear.current
+    # Not saved until the event is (HasProgramYear), so opening the form never creates a ProgramYear.
+    @event.program_year ||= ProgramYear.find_or_initialize_by(start_year: ProgramYear.start_year_for(Time.current))
   end
 
   def create
@@ -88,7 +89,7 @@ class EventsController < ApplicationController
 
   private
 
-  EVENT_FIELDS = %i[title description starts_at ends_at location maps_link packing_list_url contact_id rsvp_ready rsvp_deadline_at adults_only featured program_year_id].freeze
+  EVENT_FIELDS = %i[title description starts_at ends_at location maps_link packing_list_url contact_id rsvp_ready rsvp_deadline_at adults_only featured program_year_id program_year_start_year].freeze
 
   def event_params
     params.expect(event: EVENT_FIELDS)

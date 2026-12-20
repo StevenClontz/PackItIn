@@ -62,6 +62,6 @@ class FundsController < ApplicationController
   private
 
   def fund_params
-    params.expect(fund: %i[name description program_year_id])
+    params.expect(fund: %i[name description program_year_id program_year_start_year])
   end
 end

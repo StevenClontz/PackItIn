@@ -2,11 +2,14 @@
 # program year ("Campout Fund" for 2026-2027), or to none, for pack-wide funds like "General".
 class Fund < ApplicationRecord
   include HasLedgerAccount
+  include HasProgramYear
 
   belongs_to :program_year, optional: true
 
-  # Unique within a program year, or among pack-wide funds.
-  validates :name, presence: true, uniqueness: { scope: :program_year_id, case_sensitive: false }
+  # Unique within a program year, or among pack-wide funds. A program year not saved yet (chosen in the form, saved
+  # with the fund) has no funds to clash with.
+  validates :name, presence: true
+  validates :name, uniqueness: { scope: :program_year_id, case_sensitive: false }, unless: -> { program_year&.new_record? }
   validate :archivable, if: -> { archived_at_changed? && archived? }
   validate :read_only_while_archived, on: :update
 

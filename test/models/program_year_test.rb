@@ -34,11 +34,15 @@ class ProgramYearTest < ActiveSupport::TestCase
     end
   end
 
-  test "selectable makes sure this year and next exist, newest first" do
+  test "selectable offers this year and next, newest first, without creating them" do
     travel_to Time.zone.local(2031, 9, 1) do
-      years = ProgramYear.selectable.map(&:start_year)
-      assert_equal [ 2032, 2031 ], years.first(2)
-      assert_equal years.sort.reverse, years
+      assert_no_difference "ProgramYear.count" do
+        years = ProgramYear.selectable
+        assert_equal [ 2032, 2031 ], years.first(2).map(&:start_year)
+        assert years.first(2).all?(&:new_record?)
+        assert_equal years.map(&:start_year).sort.reverse, years.map(&:start_year)
+        assert_equal [ "2032-2033", 2032 ], ProgramYear.select_options.first
+      end
     end
   end
 

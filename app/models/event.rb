@@ -1,6 +1,7 @@
 class Event < ApplicationRecord
   include HasLedgerAccount
   include Event::Recurring
+  include HasProgramYear
 
   # Admins choose it; a scheduled event's start must fall within it.
   belongs_to :program_year
