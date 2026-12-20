@@ -144,11 +144,24 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     assert_equal "image/png", response.media_type
     assert_match "inline", response.headers["Content-Disposition"]
     assert_equal file_fixture("receipt.png").binread, response.body
+    assert_equal SandboxedFiles::POLICY, response.headers["Content-Security-Policy"]
 
     delete destroy_family_session_path
     sign_in_as "adminfamily"
     get file_receipt_path(receipt, file.id)
     assert_response :success
+  end
+
+  test "PDF files are served without a policy, so browsers' PDF viewers work" do
+    receipt = create_receipt(families(:one))
+    receipt.files.attach(io: file_fixture("receipt.pdf").open, filename: "receipt.pdf", content_type: "application/pdf")
+    pdf = receipt.files.find { |file| file.content_type == "application/pdf" }
+
+    sign_in_as "examplefamily"
+    get file_receipt_path(receipt, pdf.id)
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+    assert_nil response.headers["Content-Security-Policy"]
   end
 
   # --- admins ---

@@ -2,12 +2,14 @@
 # page and manage their own while pending; the index is admins' review queue, where they accept or decline them (or
 # change their minds) and reimburse accepted ones.
 class ReceiptsController < ApplicationController
+  include SandboxedFiles
   # Images browsers show inline; other files (PDFs, HEIC photos) are linked.
   INLINE_IMAGE_TYPES = %w[image/jpeg image/png image/gif image/webp].freeze
   helper_method :inline_image?
 
   before_action :authenticate_family!
   load_and_authorize_resource
+  sandbox_served_files only: :file
 
   def index
     @receipts = @receipts.includes(:family, files_attachments: :blob).newest_first
