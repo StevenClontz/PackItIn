@@ -8,3 +8,12 @@
   --color-scout-yellow: #fcd116;
   --color-scout-yellow-light: #fde05a;
 }
+
+/* Form fields are white on the page's gray background; a bg-* class on a field still wins. */
+@layer base {
+  input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="reset"], [type="file"], [type="range"], [type="color"], [type="hidden"])),
+  select,
+  textarea {
+    background-color: var(--color-white);
+  }
+}
