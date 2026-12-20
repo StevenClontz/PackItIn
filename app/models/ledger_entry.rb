@@ -234,8 +234,8 @@ class LedgerEntry
   # Records a transfer and returns its LedgerEntry, dated `at` when given. Call it with both accounts locked.
   # `detail` (a record, e.g. a Receipt) is kept on both lines, so the record can find its entries again.
   def self.record(money, from:, to:, code:, metadata:, at: nil, detail: nil)
-    DoubleEntry.transfer(money, from: from, to: to, code: code, metadata: metadata.compact, detail: detail)
-    credit, debit = DoubleEntry::Line.order(id: :desc).limit(2).sort_by(&:amount)
+    # The gem returns the two lines it just wrote, so concurrent writers can't be mistaken for this transfer.
+    credit, debit = DoubleEntry.transfer(money, from: from, to: to, code: code, metadata: metadata.compact, detail: detail)
     if at
       DoubleEntry::Line.where(id: [ credit.id, debit.id ]).update_all(created_at: at, updated_at: at)
       credit.reload

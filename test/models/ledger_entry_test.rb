@@ -163,4 +163,33 @@ class LedgerEntryTest < ActiveSupport::TestCase
     assert_equal [ "Outside the pack", "Fund: General", "10.00", "Dues, fall", "Yes" ], rows[1].values_at(1, 2, 3, 4, 8)
     assert_equal [ "Fund: General", "Scout Account: #{families(:one).name}", "2.00", nil ], rows[2].values_at(1, 2, 3, 8)
   end
+
+  test "record returns its own transfer even if another one is written right after it" do
+    # Simulate a concurrent writer (another database than SQLite won't serialise them) inserting lines
+    # between the transfer and the lookup.
+    original = DoubleEntry.method(:transfer)
+    interleaved = false
+    DoubleEntry.singleton_class.alias_method(:transfer_without_interleaving, :transfer)
+    DoubleEntry.define_singleton_method(:transfer) do |*args, **kwargs|
+      lines = original.call(*args, **kwargs)
+      unless interleaved
+        interleaved = true
+        now = Time.current
+        row = { account: "fund", scope: "1", partner_account: "family", partner_scope: "2", code: "transfer", balance: 0, created_at: now, updated_at: now }
+        DoubleEntry::Line.insert_all!([ row.merge(amount: -777), row.merge(amount: 777) ])
+      end
+      lines
+    end
+    begin
+      entry = record(from: :outside, to: families(:one), dollars: 25, memo: "Mine")
+    ensure
+      DoubleEntry.singleton_class.alias_method(:transfer, :transfer_without_interleaving)
+      DoubleEntry.singleton_class.remove_method(:transfer_without_interleaving)
+    end
+
+    assert interleaved
+    assert_equal Money.new(25_00), entry.money
+    assert_equal families(:one), entry.to_owner
+    assert_equal "Mine", LedgerEntry.find(entry.id).memo
+  end
 end
