@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_171602) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_205745) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -128,6 +128,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_171602) do
     t.datetime "updated_at", null: false
     t.string "username", null: false
     t.string "zip", null: false
+    t.integer "failed_attempts", default: 0, null: false
+    t.datetime "locked_at"
     t.index ["reset_password_token"], name: "index_families_on_reset_password_token", unique: true
     t.index ["username"], name: "index_families_on_username", unique: true
   end

@@ -1,7 +1,8 @@
 class Family < ApplicationRecord
   # No :validatable (requires an email column) and no email-based modules
   # (:recoverable, :confirmable); validations are declared below.
-  devise :database_authenticatable, :rememberable, :recoverable
+  # :lockable locks password sign-in after repeated failures (see config.maximum_attempts) and unlocks on a timer.
+  devise :database_authenticatable, :rememberable, :recoverable, :lockable
 
   include HasLedgerAccount
 
@@ -146,9 +147,17 @@ class Family < ApplicationRecord
     end
   end
 
-  # Uses up the pending code and link.
+  # Uses up the pending code and link. Getting in by email proves control of the family's mailbox, so it
+  # also clears any password lockout.
   def finish_email_login!
-    update_columns(login_code_digest: nil, login_code_sent_at: nil, login_code_attempts: 0)
+    update_columns(login_code_digest: nil, login_code_sent_at: nil, login_code_attempts: 0, failed_attempts: 0, locked_at: nil)
+  end
+
+  # Usernames are public, so anyone can lock a family's password sign-in on purpose. The lock therefore
+  # only blocks passwords (Lockable#valid_for_authentication? refuses those itself); emailed codes and
+  # links still sign a locked family in.
+  def active_for_authentication?
+    access_locked? || super
   end
 
   private

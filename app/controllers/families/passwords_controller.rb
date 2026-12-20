@@ -14,4 +14,13 @@ class Families::PasswordsController < Devise::PasswordsController
 
     redirect_to new_family_session_path, notice: "If that account has an adult with an email address, we've sent them a link to reset the password."
   end
+
+  # PUT /account/password
+  # Following the emailed link proves control of the mailbox, so a successful reset also clears any
+  # password lockout (Devise only does this itself for the email unlock strategy).
+  def update
+    super do |family|
+      family.unlock_access! if family.errors.empty? && family.access_locked?
+    end
+  end
 end

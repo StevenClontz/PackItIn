@@ -18,6 +18,7 @@
     <% if family.persisted? %>
       <p class="mb-1 text-sm text-gray-500">Leave blank to keep the current password.</p>
     <% end %>
+    <p class="mb-1 text-sm text-gray-500"><%= Devise.password_length.min %> characters minimum</p>
     <%= f.password_field :password, autocomplete: "new-password", class: input_class %>
   </div>
 

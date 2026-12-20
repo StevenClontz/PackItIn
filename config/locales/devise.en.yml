@@ -10,7 +10,7 @@ en:
       already_authenticated: "You are already signed in."
       inactive: "Your account is not activated yet."
       invalid: "Incorrect username, phone number, email, or password."
-      locked: "Your account is locked."
+      locked: "Too many failed password attempts. Try again in an hour, or log in with an emailed code above."
       last_attempt: "You have one more attempt before your account is locked."
       not_found_in_database: "Incorrect username, phone number, email, or password."
       timeout: "Your session expired. Please sign in again to continue."

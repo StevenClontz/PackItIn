@@ -1,7 +1,7 @@
 Rails.application.routes.draw do
   # Devise handles password sign-in and sign-out (under /account, so /families is free for the resourceful CRUD
   # below). Families are created and edited, by admins and by the family itself, through FamiliesController.
-  devise_for :families, path: "account", controllers: { passwords: "families/passwords" }
+  devise_for :families, path: "account", controllers: { passwords: "families/passwords", sessions: "families/sessions" }
   devise_scope :family do
     post "account/sign_in/email", to: "families/email_logins#create", as: :email_login
     get "account/sign_in/code", to: "families/email_logins#code", as: :email_login_code

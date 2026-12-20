@@ -62,6 +62,19 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
     assert families(:one).reload.valid_password?("newpassword456")
   end
 
+  test "resetting the password clears a lockout" do
+    families(:one).lock_access!
+    token = families(:one).send_reset_password_instructions
+
+    put family_password_path, params: { family: { reset_password_token: token, password: "newpassword456", password_confirmation: "newpassword456" } }
+    assert_redirected_to root_path
+    assert_not families(:one).reload.access_locked?
+
+    delete destroy_family_session_path
+    post family_session_path, params: { family: { login: "examplefamily", password: "newpassword456" } }
+    assert_redirected_to root_path
+  end
+
   test "an expired link doesn't work" do
     token = families(:one).send_reset_password_instructions
     travel Devise.reset_password_within + 1.minute do

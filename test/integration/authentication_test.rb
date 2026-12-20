@@ -99,6 +99,78 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  # --- brute-force protection: a per-IP rate limit and a per-account lockout ---
+
+  def wrong_password(login = "examplefamily")
+    post family_session_path, params: { family: { login: login, password: "wrong-password" } }
+  end
+
+  def assert_signed_in
+    get root_path
+    assert_select "a", text: "Log in", count: 0
+  end
+
+  def assert_not_signed_in
+    get root_path
+    assert_select "a", "Log in"
+  end
+
+  test "password sign-in is rate limited per IP" do
+    # Tests use a null cache store, which never counts; pretend this IP is already over the limit.
+    store = ActionController::Base.cache_store
+    store.define_singleton_method(:increment) { |*| 100 }
+    begin
+      post family_session_path, params: { family: { login: "examplefamily", password: "password123" } }
+    ensure
+      store.singleton_class.remove_method(:increment)
+    end
+    assert_redirected_to new_family_session_path
+    follow_redirect!
+    assert_select "p", /Too many sign-in attempts/
+    assert_not_signed_in
+  end
+
+  test "repeated wrong passwords lock the account for an hour" do
+    Devise.maximum_attempts.times { wrong_password }
+    assert families(:one).reload.access_locked?
+
+    post family_session_path, params: { family: { login: "examplefamily", password: "password123" } }
+    assert_response :unprocessable_content
+    assert_match "Too many failed password attempts", response.body
+    assert_not_signed_in
+
+    travel Devise.unlock_in + 1.minute do
+      post family_session_path, params: { family: { login: "examplefamily", password: "password123" } }
+      assert_redirected_to root_path
+      assert_equal 0, families(:one).reload.failed_attempts
+    end
+  end
+
+  test "the lockout counts against the family whichever identifier is used" do
+    Devise.maximum_attempts.times { |i| wrong_password(i.even? ? "sam@example.com" : "5125551234") }
+    assert families(:one).reload.access_locked?
+  end
+
+  test "a successful sign-in resets the failed attempt count" do
+    (Devise.maximum_attempts - 1).times { wrong_password }
+    post family_session_path, params: { family: { login: "examplefamily", password: "password123" } }
+    assert_redirected_to root_path
+    assert_equal 0, families(:one).reload.failed_attempts
+  end
+
+  test "a locked family can still sign in with an emailed code, which clears the lock" do
+    families(:one).lock_access!
+    perform_enqueued_jobs { post email_login_path, params: { family_id: families(:one).id } }
+    code = ActionMailer::Base.deliveries.last.subject[/\d{6}\z/]
+
+    post email_login_code_path, params: { code: code }
+    assert_redirected_to root_path
+    assert_signed_in
+    family = families(:one).reload
+    assert_not family.access_locked?
+    assert_equal 0, family.failed_attempts
+  end
+
   # Families are created and edited through FamiliesController; Devise only signs in and out.
   test "there are no Devise routes to edit or delete an account" do
     assert_no_difference "Family.count" do

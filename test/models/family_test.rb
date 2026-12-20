@@ -73,8 +73,10 @@ class FamilyTest < ActiveSupport::TestCase
     assert_not build_family(password: nil, password_confirmation: nil).valid?
   end
 
-  test "password must be long enough" do
+  test "password must be at least 10 characters" do
     assert_not build_family(password: "short", password_confirmation: "short").valid?
+    assert_not build_family(password: "a" * 9, password_confirmation: "a" * 9).valid?
+    assert build_family(password: "a" * 10, password_confirmation: "a" * 10).valid?
   end
 
   test "password must match confirmation" do
