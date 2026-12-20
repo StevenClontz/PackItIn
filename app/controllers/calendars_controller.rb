@@ -30,7 +30,7 @@ class CalendarsController < ApplicationController
 
     events.each do |event|
       cal.event do |e|
-        e.uid = "event-#{event.id}@#{request.host}"
+        e.uid = "event-#{event.id}@#{ENV.fetch("APP_HOST", request.host)}"
         e.dtstamp = Icalendar::Values::DateTime.new(event.updated_at.utc, "tzid" => "UTC")
         e.last_modified = Icalendar::Values::DateTime.new(event.updated_at.utc, "tzid" => "UTC")
         e.summary = event.title

@@ -89,12 +89,11 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  #
+  # Enable DNS rebinding protection and other `Host` header attacks. Only the app's own domains are
+  # accepted: APP_HOST (also used for mailer links) plus any in APP_HOSTS, comma-separated, e.g. the
+  # *.hatchboxapp.com address and other custom domains set up in Hatchbox.
+  config.hosts = [ ENV.fetch("APP_HOST", "example.com"), *ENV.fetch("APP_HOSTS", "").split(",") ].map(&:strip).compact_blank.uniq
+
   # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end
