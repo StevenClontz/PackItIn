@@ -103,7 +103,8 @@ class LedgerTransaction
     {
       "memo" => memo.to_s.strip.presence, "payee" => payee.to_s.strip.presence, "check_number" => check_number.to_s.strip.presence,
       "tender_type" => tender_type.to_s.strip.presence, "admin_id" => admin&.id,
-      "reconciled" => (true if ActiveModel::Type::Boolean.new.cast(reconciled))
+      # Only money in or out of the pack is reconciled (see LedgerEntry::RECONCILABLE_CODES).
+      "reconciled" => (true if ActiveModel::Type::Boolean.new.cast(reconciled) && OUTSIDE.in?([ from, to ]))
     }
   end
 

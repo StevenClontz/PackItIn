@@ -1,3 +1,5 @@
+require "csv"
+
 # One recorded transaction: a double_entry transfer's two lines, the credit (money leaving the From
 # account, a negative amount) and its partner debit (money arriving in the To account).
 #
@@ -9,6 +11,8 @@ class LedgerEntry
 
   DETAILS = %w[memo payee check_number tender_type categories stripe_charge reconciled].freeze
   TENDER_TYPES = [ "Cash", "Check", "Credit Card", "Stripe" ].freeze
+  # Only money in or out of the pack (to or from :external) shows on the bank statement, so only it is reconciled.
+  RECONCILABLE_CODES = %i[deposit withdrawal].freeze
 
   # The code of the transfer that undoes one with this code (see config/initializers/double_entry.rb).
   REVERSE_CODES = {
@@ -36,6 +40,47 @@ class LedgerEntry
     identifier = account.identifier.to_s
     lines.where(account: identifier, scope: account.scope_identity)
          .or(lines.where(partner_account: identifier, partner_scope: account.scope_identity))
+  end
+
+  RECONCILED_SQL = "COALESCE(json_extract(metadata, '$.reconciled'), 0)".freeze
+
+  # Narrows credit lines to reconcilable ones that are (true) or aren't (false) reconciled.
+  def self.reconciled_lines(lines, reconciled)
+    lines.where(code: RECONCILABLE_CODES).where("#{RECONCILED_SQL} = ?", reconciled ? 1 : 0)
+  end
+
+  # Unreconciled money in or out still to check against the bank: not voided, and not itself a void.
+  def self.to_reconcile(lines)
+    reconciled_lines(lines, false)
+      .where("json_extract(metadata, '$.voided_at') IS NULL AND json_extract(metadata, '$.voids_id') IS NULL")
+  end
+
+  # Marks the entries with these ids reconciled, skipping any that can't be. Returns how many were marked.
+  def self.mark_reconciled(ids)
+    load(DoubleEntry::Line.where(id: Array(ids)).where("amount < 0")).count(&:mark_reconciled)
+  end
+
+  CSV_HEADERS = [ "Date", "From", "To", "Amount", "Memo", "Payee", "Check number", "Tender type", "Reconciled", "Voided", "ID" ].freeze
+
+  def self.to_csv(entries)
+    CSV.generate do |csv|
+      csv << CSV_HEADERS
+      entries.each do |entry|
+        csv << [ entry.recorded_at.to_date.iso8601, owner_name(entry.from_owner), owner_name(entry.to_owner), entry.amount,
+                 entry.memo, entry.payee, entry.check_number, entry.tender_type,
+                 (entry.reconciled? ? "Yes" : "No" if entry.reconcilable?), ("Yes" if entry.voided?), entry.id ]
+      end
+    end
+  end
+
+  # A Family, Fund, Event or :outside as statements name it.
+  def self.owner_name(owner)
+    case owner
+    when :outside, nil then "Outside the pack"
+    when Family then "Scout Account: #{owner.name}"
+    when Fund then "Fund: #{owner.name}"
+    when Event then "Event Account: #{owner.title}"
+    end
   end
 
   # Entries for a page of credit lines, loading partners and account owners in a few queries.
@@ -111,7 +156,20 @@ class LedgerEntry
   end
 
   def reconciled?
-    ActiveModel::Type::Boolean.new.cast(reconciled) || false
+    reconcilable? && (ActiveModel::Type::Boolean.new.cast(reconciled) || false)
+  end
+
+  def reconcilable?
+    RECONCILABLE_CODES.include?(code.to_sym)
+  end
+
+  # Marks this entry reconciled without touching its other details. False if it can't be.
+  def mark_reconciled
+    return false if read_only? || !reconcilable?
+    return true if reconciled?
+
+    write_metadata(metadata.merge("reconciled" => true))
+    self.reconciled = true
   end
 
   def voided?
@@ -220,7 +278,7 @@ class LedgerEntry
 
   def details_metadata
     DETAILS.index_with { |field| public_send(field).presence }
-           .merge("reconciled" => reconciled? || nil, "memo" => memo.to_s.strip.presence)
+           .merge("reconciled" => (true if reconciled?), "memo" => memo.to_s.strip.presence)
            .compact
   end
 

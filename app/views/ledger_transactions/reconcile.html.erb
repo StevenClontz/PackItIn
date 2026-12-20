@@ -1,0 +1,69 @@
+<div class="mx-auto w-full max-w-7xl">
+  <div class="mb-2 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-2xl font-bold">Reconcile</h2>
+    <%= link_to "All transactions", ledger_transactions_path, class: "text-scout-blue hover:underline" %>
+  </div>
+  <p class="mb-4 text-sm text-gray-500">
+    Unreconciled money in and out of the pack, oldest first. Tick the ones that match the bank statement and mark them reconciled.
+  </p>
+
+  <%= form_with(url: reconcile_ledger_transactions_path, method: :get, class: "mb-4 flex flex-wrap items-end gap-3") do %>
+    <div>
+      <%= label_tag :account, "Account", class: "mb-1 block text-sm font-medium" %>
+      <%= select_tag :account, options_for_select(LedgerTransaction.account_options(include: @account_reference), @account_reference),
+            include_blank: "All accounts", class: "rounded-md border border-gray-300 px-2 py-1", data: { controller: "combobox" } %>
+    </div>
+    <%= submit_tag "Filter", name: nil, class: "rounded-md border border-gray-300 px-3 py-1 cursor-pointer" %>
+  <% end %>
+
+  <% if @entries.empty? %>
+    <p class="text-gray-700">Nothing to reconcile.</p>
+  <% else %>
+    <%= form_with(url: reconcile_ledger_transactions_path, method: :patch, data: { controller: "check-all" }) do %>
+      <%= hidden_field_tag :account, @account_reference if @account_reference %>
+      <div class="overflow-x-auto rounded-md border border-gray-200 bg-white">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-gray-50 text-gray-700">
+            <tr>
+              <th class="w-8 px-3 py-2">
+                <input type="checkbox" aria-label="All transactions" data-check-all-target="all" data-action="check-all#toggle">
+              </th>
+              <th class="px-3 py-2 font-medium">Date</th>
+              <th class="px-3 py-2 font-medium">From</th>
+              <th class="px-3 py-2 font-medium">To</th>
+              <th class="px-3 py-2 text-right font-medium">In</th>
+              <th class="px-3 py-2 text-right font-medium">Out</th>
+              <th class="px-3 py-2 font-medium">Memo</th>
+              <th class="px-3 py-2 font-medium">Payee</th>
+              <th class="px-3 py-2 font-medium">Check #</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            <% @entries.each do |entry| %>
+              <tr id="ledger_entry_<%= entry.id %>">
+                <td class="px-3 py-2">
+                  <%= check_box_tag "ids[]", entry.id, false, id: "ids_#{entry.id}", "aria-label": "#{ledger_date(entry.recorded_at)} #{money(entry.money)}",
+                        data: { check_all_target: "item", action: "check-all#refresh" } %>
+                </td>
+                <td class="whitespace-nowrap px-3 py-2">
+                  <%= link_to ledger_date(entry.recorded_at), ledger_transaction_path(entry), class: "text-scout-blue hover:underline" %>
+                </td>
+                <td class="px-3 py-2"><%= ledger_owner_link(entry.from_owner) %></td>
+                <td class="px-3 py-2"><%= ledger_owner_link(entry.to_owner) %></td>
+                <td class="whitespace-nowrap px-3 py-2 text-right"><%= money(entry.money) if entry.code.to_sym == :deposit %></td>
+                <td class="whitespace-nowrap px-3 py-2 text-right"><%= money(entry.money) if entry.code.to_sym == :withdrawal %></td>
+                <td class="px-3 py-2"><%= entry.memo %></td>
+                <td class="px-3 py-2"><%= entry.payee %></td>
+                <td class="px-3 py-2"><%= entry.check_number %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-4 flex items-center justify-between gap-3">
+        <span class="text-sm text-gray-500"><%= pluralize(@entries.size, "transaction") %> to reconcile</span>
+        <%= submit_tag "Mark reconciled", class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

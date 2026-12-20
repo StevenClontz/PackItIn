@@ -35,8 +35,10 @@
     <dd><%= @entry.categories.presence || "—" %></dd>
     <dt class="font-medium">Stripe charge</dt>
     <dd><%= @entry.stripe_charge.presence || "—" %></dd>
-    <dt class="font-medium">Reconciled</dt>
-    <dd><%= @entry.reconciled? ? "Yes" : "No" %></dd>
+    <% if @entry.reconcilable? %>
+      <dt class="font-medium">Reconciled</dt>
+      <dd><%= @entry.reconciled? ? "Yes" : "No" %></dd>
+    <% end %>
     <% if @entry.credit.detail_type == "Receipt" && (receipt = Receipt.find_by(id: @entry.credit.detail_id)) %>
       <dt class="font-medium">Receipt</dt>
       <dd><%= link_to receipt.purpose, receipt_path(receipt), class: "text-scout-blue hover:underline" %> (<%= receipt.family.name %>)</dd>

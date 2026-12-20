@@ -3,7 +3,7 @@
 <div class="mx-auto w-full max-w-2xl">
   <h2 class="mb-6 text-2xl font-bold">New transaction</h2>
 
-  <%= form_with(model: @ledger_transaction, url: ledger_transactions_path) do |f| %>
+  <%= form_with(model: @ledger_transaction, url: ledger_transactions_path, data: { controller: "reconcilable-field" }) do |f| %>
     <%= render "devise/shared/error_messages", resource: @ledger_transaction %>
 
     <p class="mb-4 text-sm text-gray-500">
@@ -13,12 +13,14 @@
 
     <div class="mb-4">
       <%= f.label :from, "From", class: "mb-1 block font-medium" %>
-      <%= f.select :from, options, { prompt: "Select an account" }, autofocus: true, class: input_class, data: { controller: "combobox" } %>
+      <%= f.select :from, options, { prompt: "Select an account" }, autofocus: true, class: input_class,
+                   data: { controller: "combobox", reconcilable_field_target: "account", action: "reconcilable-field#refresh" } %>
     </div>
 
     <div class="mb-4">
       <%= f.label :to, "To", class: "mb-1 block font-medium" %>
-      <%= f.select :to, options, { prompt: "Select an account" }, class: input_class, data: { controller: "combobox" } %>
+      <%= f.select :to, options, { prompt: "Select an account" }, class: input_class,
+                   data: { controller: "combobox", reconcilable_field_target: "account", action: "reconcilable-field#refresh" } %>
     </div>
 
     <div class="mb-4">

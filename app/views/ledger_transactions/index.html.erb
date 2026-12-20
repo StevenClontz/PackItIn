@@ -2,6 +2,7 @@
   <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
     <h2 class="text-2xl font-bold">Transactions</h2>
     <div class="flex flex-wrap gap-3">
+      <%= link_to "Reconcile", reconcile_ledger_transactions_path, class: "rounded-md border border-scout-blue px-4 py-2 font-medium text-scout-blue hover:bg-scout-blue/10" %>
       <%= link_to "Mass transaction", new_mass_transaction_path, class: "rounded-md border border-scout-blue px-4 py-2 font-medium text-scout-blue hover:bg-scout-blue/10" %>
       <%= link_to "New transaction", new_ledger_transaction_path, class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light" %>
     </div>
@@ -13,7 +14,17 @@
       <%= select_tag :account, options_for_select(LedgerTransaction.account_options(include: @account_reference), @account_reference),
             include_blank: "All accounts", class: "rounded-md border border-gray-300 px-2 py-1", data: { controller: "combobox" } %>
     </div>
+    <div>
+      <%= label_tag :reconciled, "Reconciled", class: "mb-1 block text-sm font-medium" %>
+      <%= select_tag :reconciled, options_for_select([ [ "Unreconciled", "no" ], [ "Reconciled", "yes" ] ], @reconciled),
+            include_blank: "All transactions", class: "rounded-md border border-gray-300 px-2 py-1", data: { controller: "combobox" } %>
+    </div>
     <%= submit_tag "Filter", name: nil, class: "rounded-md border border-gray-300 px-3 py-1 cursor-pointer" %>
+    <%= link_to "Download CSV", ledger_transactions_path(format: :csv, account: @account_reference, reconciled: @reconciled),
+          data: { turbo: false }, class: "py-1 text-scout-blue hover:underline" %>
+  <% end %>
+  <% if @reconciled %>
+    <p class="mb-4 text-sm text-gray-500">Only money in or out of the pack is reconciled; transfers between accounts are left out.</p>
   <% end %>
 
   <% if @entries.empty? %>
@@ -57,10 +68,10 @@
       <span class="text-gray-500"><%= pluralize(@total, "transaction") %> · page <%= @page %> of <%= @pages %></span>
       <span class="flex gap-4">
         <% if @page > 1 %>
-          <%= link_to "Newer", ledger_transactions_path(account: @account_reference, page: @page - 1), class: "text-scout-blue hover:underline" %>
+          <%= link_to "Newer", ledger_transactions_path(account: @account_reference, reconciled: @reconciled, page: @page - 1), class: "text-scout-blue hover:underline" %>
         <% end %>
         <% if @page < @pages %>
-          <%= link_to "Older", ledger_transactions_path(account: @account_reference, page: @page + 1), class: "text-scout-blue hover:underline" %>
+          <%= link_to "Older", ledger_transactions_path(account: @account_reference, reconciled: @reconciled, page: @page + 1), class: "text-scout-blue hover:underline" %>
         <% end %>
       </span>
     </nav>

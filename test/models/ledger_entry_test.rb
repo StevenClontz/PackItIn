@@ -108,4 +108,59 @@ class LedgerEntryTest < ActiveSupport::TestCase
     assert_equal 2, LedgerEntry.credit_lines(account: funds(:general).ledger_account).count
     assert_equal 1, LedgerEntry.credit_lines(account: LedgerEntry.account_for(ledger_ref(families(:two)))).count
   end
+
+  test "only money in or out of the pack is reconciled" do
+    deposit = record(from: :outside, to: funds(:general), dollars: 10, reconciled: "1")
+    transfer = record(from: funds(:general), to: families(:one), dollars: 5, reconciled: "1")
+
+    assert deposit.reconcilable?
+    assert LedgerEntry.find(deposit.id).reconciled?
+    assert_not transfer.reconcilable?
+    assert_nil LedgerEntry.find(transfer.id).metadata["reconciled"]
+
+    assert transfer.update(date: transfer.date.to_s, amount: transfer.amount, reconciled: "1")
+    assert_nil LedgerEntry.find(transfer.id).metadata["reconciled"]
+  end
+
+  test "filters credit lines by reconciliation and lists what's left to reconcile" do
+    reconciled = record(from: :outside, to: funds(:general), dollars: 10, reconciled: "1")
+    open = record(from: funds(:general), to: :outside, dollars: 3)
+    voided = record(from: :outside, to: families(:one), dollars: 4)
+    voided.void(admin: families(:admin))
+    record(from: funds(:general), to: families(:one), dollars: 2)
+
+    ids = ->(lines) { lines.pluck(:id).sort }
+    assert_equal [ reconciled.id ], ids.call(LedgerEntry.reconciled_lines(LedgerEntry.credit_lines, true))
+    assert_includes ids.call(LedgerEntry.reconciled_lines(LedgerEntry.credit_lines, false)), voided.id
+    assert_equal [ open.id ], ids.call(LedgerEntry.to_reconcile(LedgerEntry.credit_lines))
+  end
+
+  test "marks entries reconciled in bulk, skipping ones that can't be" do
+    first = record(from: :outside, to: funds(:general), dollars: 10, memo: "Dues")
+    second = record(from: funds(:general), to: :outside, dollars: 3)
+    by_debit = record(from: :outside, to: funds(:general), dollars: 6)
+    transfer = record(from: funds(:general), to: families(:one), dollars: 2)
+    voided = record(from: :outside, to: families(:one), dollars: 4)
+    voided.void(admin: families(:admin))
+
+    assert_equal 2, LedgerEntry.mark_reconciled([ first.id, second.id, by_debit.debit.id, transfer.id, voided.id ].map(&:to_s))
+
+    assert LedgerEntry.find(first.id).reconciled?
+    assert_equal true, LedgerEntry.find(first.id).debit.metadata["reconciled"]
+    assert_equal "Dues", LedgerEntry.find(first.id).memo
+    assert LedgerEntry.find(second.id).reconciled?
+    assert_not LedgerEntry.find(by_debit.id).reconciled?, "only credit line ids count"
+    assert_nil LedgerEntry.find(transfer.id).metadata["reconciled"]
+    assert_not LedgerEntry.find(voided.id).reconciled?
+  end
+
+  test "exports entries as CSV" do
+    record(from: :outside, to: funds(:general), dollars: 10, memo: "Dues, fall", reconciled: "1")
+    record(from: funds(:general), to: families(:one), dollars: 2)
+
+    rows = CSV.parse(LedgerEntry.to_csv(LedgerEntry.load(LedgerEntry.credit_lines.order(:id))))
+    assert_equal LedgerEntry::CSV_HEADERS, rows.first
+    assert_equal [ "Outside the pack", "Fund: General", "10.00", "Dues, fall", "Yes" ], rows[1].values_at(1, 2, 3, 4, 8)
+    assert_equal [ "Fund: General", "Scout Account: #{families(:one).name}", "2.00", nil ], rows[2].values_at(1, 2, 3, 8)
+  end
 end

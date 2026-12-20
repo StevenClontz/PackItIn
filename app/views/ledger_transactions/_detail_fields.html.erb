@@ -28,9 +28,12 @@
   </datalist>
 </div>
 
-<div class="mb-4">
-  <label class="flex items-center gap-2 font-medium">
-    <%= f.check_box :reconciled, { checked: ActiveModel::Type::Boolean.new.cast(f.object.reconciled) } %>
-    Reconciled
-  </label>
-</div>
+<%# Only money in or out of the pack is reconciled: a new transaction's form shows the box while From or To is outside. %>
+<% if f.object.is_a?(LedgerTransaction) || f.object.reconcilable? %>
+  <div class="mb-4" data-reconcilable-field-target="field">
+    <label class="flex items-center gap-2 font-medium">
+      <%= f.check_box :reconciled, { checked: ActiveModel::Type::Boolean.new.cast(f.object.reconciled) } %>
+      Reconciled
+    </label>
+  </div>
+<% end %>

@@ -305,4 +305,132 @@ class LedgerTransactionsTest < ActionDispatch::IntegrationTest
     get ledger_transactions_path
     assert_select "tr.line-through", 1
   end
+
+  # --- reconciliation and CSV ---
+
+  def record(from:, to:, dollars:, **details)
+    transaction = LedgerTransaction.new(from: ledger_ref(from), to: ledger_ref(to), amount: dollars.to_s, **details)
+    assert transaction.save, transaction.errors.full_messages.to_sentence
+    transaction.entry
+  end
+
+  test "admin filters transactions by reconciliation" do
+    record(from: :outside, to: funds(:general), dollars: 5, memo: "reconciled deposit", reconciled: "1")
+    record(from: :outside, to: funds(:general), dollars: 6, memo: "open deposit")
+    record(from: funds(:general), to: families(:one), dollars: 1, memo: "internal transfer")
+    sign_in_as "adminfamily"
+
+    get ledger_transactions_path(reconciled: "no")
+    assert_select "tbody tr", 1
+    assert_select "td", "open deposit"
+
+    get ledger_transactions_path(reconciled: "yes")
+    assert_select "tbody tr", 1
+    assert_select "td", "reconciled deposit"
+    assert_select "a[href=?]", ledger_transactions_path(format: :csv, reconciled: "yes"), text: "Download CSV"
+  end
+
+  test "admin downloads every filtered transaction as CSV" do
+    record(from: :outside, to: funds(:general), dollars: 5, memo: "general deposit")
+    record(from: :outside, to: families(:one), dollars: 7, memo: "family deposit")
+    sign_in_as "adminfamily"
+
+    with_per_page(1) do
+      get ledger_transactions_path(format: :csv)
+    end
+    assert_response :success
+    assert_equal "text/csv", response.media_type
+    assert_match "attachment", response.headers["Content-Disposition"]
+    rows = CSV.parse(response.body)
+    assert_equal "Date", rows.first.first
+    assert_equal [ "general deposit", "family deposit" ], rows.drop(1).map { |row| row[4] }
+
+    get ledger_transactions_path(format: :csv, account: ledger_ref(families(:one)))
+    assert_equal [ "family deposit" ], CSV.parse(response.body).drop(1).map { |row| row[4] }
+  end
+
+  test "families can't reconcile or download transactions" do
+    entry = record(from: :outside, to: families(:one), dollars: 10)
+    sign_in_as "examplefamily"
+
+    get reconcile_ledger_transactions_path
+    assert_denied
+    patch reconcile_ledger_transactions_path, params: { ids: [ entry.id ] }
+    assert_denied
+    assert_not LedgerEntry.find(entry.id).reconciled?
+    get ledger_transactions_path(format: :csv)
+    assert_redirected_to root_path
+  end
+
+  test "admin ticks several transactions on the Reconcile page and marks them reconciled" do
+    first = record(from: :outside, to: funds(:general), dollars: 5, memo: "first")
+    second = record(from: funds(:general), to: :outside, dollars: 2, memo: "second")
+    record(from: :outside, to: funds(:general), dollars: 9, memo: "already", reconciled: "1")
+    record(from: funds(:general), to: families(:one), dollars: 1, memo: "internal")
+    sign_in_as "adminfamily"
+
+    get ledger_transactions_path
+    assert_select "a[href=?]", reconcile_ledger_transactions_path, text: "Reconcile"
+
+    get reconcile_ledger_transactions_path
+    assert_response :success
+    assert_select "tbody tr", 2
+    assert_select "input[type=checkbox][name='ids[]'][value=?]", first.id.to_s
+    assert_select "td", { text: "already", count: 0 }
+    assert_select "td", { text: "internal", count: 0 }
+
+    patch reconcile_ledger_transactions_path, params: { ids: [ first.id, second.id ] }
+    assert_redirected_to reconcile_ledger_transactions_path
+    follow_redirect!
+    assert_match "Marked 2 transactions reconciled.", response.body
+    assert_match "Nothing to reconcile.", response.body
+    assert LedgerEntry.find(first.id).reconciled?
+    assert LedgerEntry.find(second.id).reconciled?
+  end
+
+  test "the Reconcile page filters by account and asks for a selection" do
+    record(from: :outside, to: funds(:general), dollars: 5, memo: "general deposit")
+    record(from: :outside, to: families(:one), dollars: 7, memo: "family deposit")
+    sign_in_as "adminfamily"
+
+    get reconcile_ledger_transactions_path(account: ledger_ref(families(:one)))
+    assert_select "tbody tr", 1
+    assert_select "td", "family deposit"
+
+    patch reconcile_ledger_transactions_path, params: { account: ledger_ref(families(:one)) }
+    assert_redirected_to reconcile_ledger_transactions_path(account: ledger_ref(families(:one)))
+    follow_redirect!
+    assert_match "Select at least one transaction.", response.body
+  end
+
+  test "transfers between accounts have no Reconciled box or status" do
+    transfer = record(from: funds(:general), to: families(:one), dollars: 3)
+    deposit = record(from: :outside, to: funds(:general), dollars: 4)
+    sign_in_as "adminfamily"
+
+    get edit_ledger_transaction_path(transfer)
+    assert_select "input[name=?]", "ledger_entry[reconciled]", count: 0
+    get ledger_transaction_path(transfer)
+    assert_select "dt", { text: "Reconciled", count: 0 }
+
+    get edit_ledger_transaction_path(deposit)
+    assert_select "input[type=checkbox][name=?]", "ledger_entry[reconciled]"
+    get ledger_transaction_path(deposit)
+    assert_select "dt", "Reconciled"
+
+    post ledger_transactions_path, params: { ledger_transaction: { from: ledger_ref(funds(:general)), to: ledger_ref(families(:one)), amount: "1", reconciled: "1" } }
+    assert_nil LedgerEntry.find(DoubleEntry::Line.where("amount < 0").maximum(:id)).metadata["reconciled"]
+  end
+
+  private
+
+  def with_per_page(count)
+    original = LedgerTransactionsController::PER_PAGE
+    LedgerTransactionsController.send(:remove_const, :PER_PAGE)
+    LedgerTransactionsController.const_set(:PER_PAGE, count)
+    yield
+  ensure
+    LedgerTransactionsController.send(:remove_const, :PER_PAGE)
+    LedgerTransactionsController.const_set(:PER_PAGE, original)
+  end
 end

@@ -9,13 +9,36 @@ class LedgerTransactionsController < ApplicationController
 
   def index
     @account_reference = params[:account].presence
-    account = LedgerEntry.account_for(@account_reference) if @account_reference
-    credits = @account_reference && account.nil? ? DoubleEntry::Line.none : LedgerEntry.credit_lines(account: account)
+    @reconciled = params[:reconciled].presence_in(%w[yes no])
+    credits = filtered_credits
 
-    @total = credits.count
-    @pages = [ (@total / PER_PAGE.to_f).ceil, 1 ].max
-    @page = params[:page].to_i.clamp(1, @pages)
-    @entries = LedgerEntry.load(credits.order(id: :desc).offset((@page - 1) * PER_PAGE).limit(PER_PAGE))
+    respond_to do |format|
+      format.html do
+        @total = credits.count
+        @pages = [ (@total / PER_PAGE.to_f).ceil, 1 ].max
+        @page = params[:page].to_i.clamp(1, @pages)
+        @entries = LedgerEntry.load(credits.order(id: :desc).offset((@page - 1) * PER_PAGE).limit(PER_PAGE))
+      end
+      format.csv do
+        entries = LedgerEntry.load(credits.order(:created_at, :id))
+        send_data LedgerEntry.to_csv(entries), type: :csv, filename: "transactions-#{Time.zone.today.iso8601}.csv"
+      end
+    end
+  end
+
+  # Unreconciled money in and out of the pack, oldest first, to tick off against the bank statement.
+  def reconcile
+    @account_reference = params[:account].presence
+    @entries = LedgerEntry.load(LedgerEntry.to_reconcile(account_credits).order(:created_at, :id))
+  end
+
+  def mark_reconciled
+    ids = Array(params[:ids]).compact_blank
+    path = reconcile_ledger_transactions_path(account: params[:account].presence)
+    return redirect_to(path, alert: "Select at least one transaction.", status: :see_other) if ids.empty?
+
+    marked = LedgerEntry.mark_reconciled(ids)
+    redirect_to path, notice: "Marked #{helpers.pluralize(marked, 'transaction')} reconciled.", status: :see_other
   end
 
   def show
@@ -62,6 +85,20 @@ class LedgerTransactionsController < ApplicationController
   end
 
   private
+
+  # Credit lines (one per transaction) touching the `account` param's account, if any.
+  def account_credits
+    reference = params[:account].presence
+    return LedgerEntry.credit_lines unless reference
+
+    account = LedgerEntry.account_for(reference)
+    account ? LedgerEntry.credit_lines(account: account) : DoubleEntry::Line.none
+  end
+
+  def filtered_credits
+    credits = account_credits
+    @reconciled ? LedgerEntry.reconciled_lines(credits, @reconciled == "yes") : credits
+  end
 
   def set_entry
     @entry = LedgerEntry.find(params[:id])
