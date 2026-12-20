@@ -22,8 +22,7 @@
   <% end %>
 
   <% [ [ "Waiting for review", @pending, "pending_receipts" ],
-       [ "Accepted, to be reimbursed", @awaiting, "awaiting_receipts" ],
-       [ "Reimbursed or declined", @done, "done_receipts" ] ].each do |heading, receipts, id| %>
+       [ "Accepted, to be reimbursed", @awaiting, "awaiting_receipts" ] ].each do |heading, receipts, id| %>
     <% next if receipts.empty? %>
     <h3 class="mb-2 mt-6 text-lg font-semibold"><%= heading %> (<%= receipts.size %>)</h3>
     <ul id="<%= id %>" class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
@@ -31,6 +30,20 @@
         <%= render "receipts/receipt", receipt: receipt, reimbursed: @reimbursed_ids.include?(receipt.id) %>
       <% end %>
     </ul>
+  <% end %>
+
+  <%# Settled receipts, collapsed so the queue stays in front. %>
+  <% [ [ "Reimbursed", @reimbursed, "reimbursed_receipts" ],
+       [ "Declined", @declined, "declined_receipts" ] ].each do |heading, receipts, id| %>
+    <% next if receipts.empty? %>
+    <details class="mt-6">
+      <summary class="mb-2 cursor-pointer text-lg font-semibold"><%= heading %> (<%= receipts.size %>)</summary>
+      <ul id="<%= id %>" class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+        <% receipts.each do |receipt| %>
+          <%= render "receipts/receipt", receipt: receipt, reimbursed: @reimbursed_ids.include?(receipt.id) %>
+        <% end %>
+      </ul>
+    </details>
   <% end %>
 
   <% if @family %>

@@ -76,8 +76,10 @@ class Receipt < ApplicationRecord
     !reimbursed?
   end
 
+  # Admins can change their minds: a declined receipt can be accepted, and any receipt not yet reimbursed can be
+  # declined or reopened (back to pending, which also lets its family edit it again).
   def accept(admin)
-    return fail_with("Only a pending receipt can be accepted") unless pending?
+    return fail_with("This receipt is already accepted") if accepted?
 
     update(status: :accepted, decided_by: admin, decided_at: Time.current, decision_note: nil)
   end
@@ -87,6 +89,13 @@ class Receipt < ApplicationRecord
     return fail_with("This receipt is already declined") if declined?
 
     update(status: :declined, decided_by: admin, decided_at: Time.current, decision_note: note.to_s.strip.presence)
+  end
+
+  def reopen
+    return fail_with("A reimbursed receipt can't be reopened") if reimbursed?
+    return fail_with("This receipt is already pending") if pending?
+
+    update(status: :pending, decided_by: nil, decided_at: nil, decision_note: nil)
   end
 
   # Pays back an accepted receipt from `from` ("fund:<id>" or "event:<id>"): `method` "account" credits the Scout

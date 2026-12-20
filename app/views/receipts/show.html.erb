@@ -68,21 +68,29 @@
     </div>
   <% end %>
 
-  <% if can?(:accept, @receipt) && (@receipt.pending? || (@receipt.accepted? && !@reimbursement)) %>
+  <%# Admins decide a pending receipt, and can change their minds until it's reimbursed (when this is not allowed). %>
+  <% if can? :accept, @receipt %>
     <section id="review" class="mb-6 rounded-md border border-gray-200 bg-white p-4">
-      <h3 class="mb-3 text-lg font-semibold">Review</h3>
+      <h3 class="mb-3 text-lg font-semibold"><%= @receipt.pending? ? "Review" : "Change status" %></h3>
       <div class="flex flex-wrap items-end gap-4">
-        <% if @receipt.pending? %>
+        <% unless @receipt.accepted? %>
           <%= button_to "Accept", accept_receipt_path(@receipt), method: :patch,
                 class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
         <% end %>
-        <%= form_with url: decline_receipt_path(@receipt), method: :patch, class: "flex flex-1 items-end gap-2" do |f| %>
-          <div class="flex-1">
-            <%= f.label :decision_note, "Reason (shown to the family)", class: "mb-1 block text-sm font-medium" %>
-            <%= f.text_field :decision_note, maxlength: 500, class: input_class %>
-          </div>
-          <%= f.submit "Decline", data: { turbo_confirm: "Decline this receipt?" },
-                class: "rounded-md border border-red-600 px-4 py-2 font-medium text-red-600 hover:bg-red-50 cursor-pointer" %>
+        <% unless @receipt.declined? %>
+          <%= form_with url: decline_receipt_path(@receipt), method: :patch, class: "flex flex-1 items-end gap-2" do |f| %>
+            <div class="flex-1">
+              <%= f.label :decision_note, "Reason (shown to the family)", class: "mb-1 block text-sm font-medium" %>
+              <%= f.text_field :decision_note, maxlength: 500, class: input_class %>
+            </div>
+            <%= f.submit "Decline", data: { turbo_confirm: "Decline this receipt?" },
+                  class: "rounded-md border border-red-600 px-4 py-2 font-medium text-red-600 hover:bg-red-50 cursor-pointer" %>
+          <% end %>
+        <% end %>
+        <% unless @receipt.pending? %>
+          <%= button_to "Move back to pending", reopen_receipt_path(@receipt), method: :patch,
+                data: { turbo_confirm: "Move this receipt back to pending? Its family will be able to edit it again." },
+                class: "rounded-md border border-gray-300 px-4 py-2 font-medium hover:bg-gray-50 cursor-pointer" %>
         <% end %>
       </div>
     </section>

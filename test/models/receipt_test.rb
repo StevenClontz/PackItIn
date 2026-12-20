@@ -55,12 +55,26 @@ class ReceiptTest < ActiveSupport::TestCase
     assert_equal admin, receipt.decided_by
     assert receipt.decided_at
     assert_equal "Accepted", receipt.display_status
-    assert_not receipt.accept(admin), "only a pending receipt can be accepted"
+    assert_not receipt.accept(admin), "an accepted receipt can't be accepted again"
 
     assert receipt.decline(admin, note: "  Not a pack expense  ")
     assert receipt.declined?
     assert_equal "Not a pack expense", receipt.decision_note
     assert_not receipt.decline(admin)
+  end
+
+  test "an admin can change a decided receipt's status until it's reimbursed" do
+    receipt = create_receipt(families(:one))
+    assert_not receipt.reopen, "a pending receipt is already pending"
+
+    assert receipt.decline(admin, note: "Missing receipt")
+    assert receipt.accept(admin), "a declined receipt can be accepted"
+    assert_nil receipt.decision_note
+
+    assert receipt.reopen
+    assert receipt.pending?
+    assert_nil receipt.decided_by
+    assert_nil receipt.decided_at
   end
 
   test "reimbursing into the Scout Account transfers from the chosen fund" do
@@ -130,6 +144,7 @@ class ReceiptTest < ActiveSupport::TestCase
     assert_equal Money.new(42_50), families(:one).balance
 
     assert_not receipt.decline(admin), "a reimbursed receipt can't be declined"
+    assert_not receipt.reopen, "a reimbursed receipt can't be reopened"
   end
 
   test "voiding the reimbursement makes the receipt payable again" do

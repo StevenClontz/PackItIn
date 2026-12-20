@@ -1,6 +1,6 @@
 # Receipts families submit to be paid back (see Receipt). Families submit them from the nav, see them on their family
-# page and manage their own while pending; the index is admins' review queue, where they accept or decline them and
-# reimburse accepted ones.
+# page and manage their own while pending; the index is admins' review queue, where they accept or decline them (or
+# change their minds) and reimburse accepted ones.
 class ReceiptsController < ApplicationController
   # Images browsers show inline; other files (PDFs, HEIC photos) are linked.
   INLINE_IMAGE_TYPES = %w[image/jpeg image/png image/gif image/webp].freeze
@@ -14,9 +14,10 @@ class ReceiptsController < ApplicationController
     @family = Family.find_by(id: params[:family_id]) if params[:family_id].present?
     @receipts = @receipts.where(family: @family) if @family
     @reimbursed_ids = Receipt.reimbursed_ids(@receipts)
-    # Waiting on an admin: to decide, or to pay back. Then everything settled (declined or reimbursed).
+    # Waiting on an admin: to decide, or to pay back. Then everything settled: reimbursed, or declined.
     @pending, decided = @receipts.partition(&:pending?)
-    @awaiting, @done = decided.partition { |receipt| receipt.accepted? && !@reimbursed_ids.include?(receipt.id) }
+    @declined, accepted = decided.partition(&:declined?)
+    @reimbursed, @awaiting = accepted.partition { |receipt| @reimbursed_ids.include?(receipt.id) }
   end
 
   def show
@@ -72,6 +73,14 @@ class ReceiptsController < ApplicationController
   def decline
     if @receipt.decline(current_family, note: params[:decision_note])
       redirect_to @receipt, notice: "Receipt declined.", status: :see_other
+    else
+      redirect_to @receipt, alert: @receipt.errors.full_messages.to_sentence, status: :see_other
+    end
+  end
+
+  def reopen
+    if @receipt.reopen
+      redirect_to @receipt, notice: "Receipt moved back to pending.", status: :see_other
     else
       redirect_to @receipt, alert: @receipt.errors.full_messages.to_sentence, status: :see_other
     end

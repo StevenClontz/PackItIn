@@ -309,10 +309,47 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
 
     get receipt_path(receipt)
     assert_select "a", text: "Edit", count: 0
+    assert_select "#review", count: 0
     get edit_receipt_path(receipt)
     assert_denied
     delete receipt_path(receipt)
     assert_denied
     assert Receipt.exists?(receipt.id)
+    patch reopen_receipt_path(receipt)
+    assert_denied
+    patch decline_receipt_path(receipt)
+    assert_denied
+    assert receipt.reload.accepted?
+  end
+
+  test "an admin changes a declined receipt's status" do
+    receipt = create_receipt(families(:one))
+    receipt.decline(families(:admin), note: "Blurry photo")
+    sign_in_as "adminfamily"
+
+    get receipt_path(receipt)
+    assert_select "#review h3", text: "Change status"
+    assert_select "#review button", text: "Accept"
+    assert_select "#review button", text: "Move back to pending"
+    assert_select "#review input[value=Decline]", count: 0
+
+    patch reopen_receipt_path(receipt)
+    assert_redirected_to receipt_path(receipt)
+    assert receipt.reload.pending?
+
+    patch decline_receipt_path(receipt)
+    patch accept_receipt_path(receipt)
+    assert receipt.reload.accepted?
+  end
+
+  test "a family can't change its receipt's status" do
+    receipt = create_receipt(families(:one))
+    receipt.decline(families(:admin))
+    sign_in_as "examplefamily"
+    patch reopen_receipt_path(receipt)
+    assert_denied
+    patch accept_receipt_path(receipt)
+    assert_denied
+    assert receipt.reload.declined?
   end
 end
