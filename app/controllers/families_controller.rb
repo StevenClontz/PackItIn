@@ -41,14 +41,6 @@ class FamiliesController < ApplicationController
     end
   end
 
-  def destroy
-    if @family.destroy
-      redirect_to families_path, notice: "Family deleted.", status: :see_other
-    else
-      redirect_to @family, alert: @family.errors.full_messages.to_sentence, status: :see_other
-    end
-  end
-
   private
 
   # Only admins may set `admin`, and never on themselves, so the last admin can't be demoted.

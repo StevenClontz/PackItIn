@@ -54,15 +54,14 @@ class FamiliesTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", edit_family_path(families(:one)), count: 1
   end
 
-  test "admin index shows New, Edit everywhere and Delete for others but not themselves" do
+  test "admin index shows New and Edit everywhere, and no Delete" do
     sign_in_as "adminfamily"
     get families_path
 
     assert_select "a", text: "New family", count: 1
     assert_select "a[href=?]", edit_family_path(families(:one)), count: 1
     assert_select "a[href=?]", edit_family_path(families(:admin)), count: 1
-    assert_select "form[action=?] button", family_path(families(:one)), text: "Delete"
-    assert_select "form[action=?]", family_path(families(:admin)), count: 0
+    assert_select "button", text: "Delete", count: 0
   end
 
   # --- new / create ---
@@ -277,49 +276,17 @@ class FamiliesTest < ActionDispatch::IntegrationTest
     assert_select "input[type=checkbox][name=?]", "family[admin]", count: 1
   end
 
-  # --- destroy ---
+  # --- no destroy ---
 
-  test "admin deletes another family" do
+  test "families can't be deleted, not even by an admin" do
     sign_in_as "adminfamily"
-
-    assert_difference "Family.count", -1 do
-      delete family_path(families(:two))
-    end
-    assert_redirected_to families_path
-    assert_response :see_other
-  end
-
-  test "admin can't delete a family that has account activity" do
-    transact from: :outside, to: families(:two), dollars: 25
-    sign_in_as "adminfamily"
+    get family_path(families(:two))
+    assert_select "form[action=?]", family_path(families(:two)), count: 0
 
     assert_no_difference [ "Family.count", "Person.count" ] do
       delete family_path(families(:two))
     end
-    assert_redirected_to family_path(families(:two))
-    follow_redirect!
-    assert_match "has Scout Account activity and can&#39;t be deleted", response.body
-    assert_equal Money.new(25_00), families(:two).reload.balance
-  end
-
-  test "admin cannot delete themselves" do
-    sign_in_as "adminfamily"
-
-    assert_no_difference "Family.count" do
-      delete family_path(families(:admin))
-    end
-    assert_denied
-  end
-
-  test "non-admin cannot delete any family, even themselves" do
-    sign_in_as "examplefamily"
-
-    assert_no_difference "Family.count" do
-      delete family_path(families(:two))
-      assert_denied
-      delete family_path(families(:one))
-      assert_denied
-    end
+    assert_response :not_found
   end
 
   # --- Devise only signs in and out, under /account ---

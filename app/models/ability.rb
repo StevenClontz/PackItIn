@@ -15,7 +15,8 @@ class Ability
 
     if family.admin?
       can :manage, :all
-      cannot :destroy, Family, id: family.id
+      # Families are never deleted: one with no active scout or leader is simply inactive.
+      cannot :destroy, Family
       # Archived funds are read-only until unarchived; only a fund with a $0 balance can be archived.
       # Funds are never deleted, only archived.
       cannot :destroy, Fund

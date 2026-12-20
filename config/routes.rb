@@ -9,7 +9,8 @@ Rails.application.routes.draw do
     get "account/sign_in/email/:token", to: "families/email_logins#link", as: :email_login_link
     post "account/sign_in/email/:token", to: "families/email_logins#use_link"
   end
-  resources :families do
+  # Families are never deleted: one with no active scout or leader is simply inactive.
+  resources :families, except: :destroy do
     resources :people, shallow: true, except: :index do
       resources :leaderships, only: %i[create destroy]
     end

@@ -186,14 +186,6 @@ class PeopleTest < ActionDispatch::IntegrationTest
     assert_equal "Smith", people(:smith_dad).reload.last_name
   end
 
-  test "deleting a family through the app removes its people" do
-    sign_in_as "adminfamily"
-
-    assert_difference "Person.count", -2 do
-      delete family_path(families(:one))
-    end
-  end
-
   # --- den badges ---
 
   test "the person page heading shows their den" do

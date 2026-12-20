@@ -42,14 +42,14 @@ class AbilityTest < ActiveSupport::TestCase
     assert ability.can?(:read, families(:one))
     assert ability.can?(:update, families(:one))
     assert ability.can?(:update, families(:two))
-    assert ability.can?(:destroy, families(:one))
-    assert ability.can?(:destroy, families(:two))
     assert ability.can?(:create, Family)
   end
 
-  test "admin family cannot destroy itself" do
+  test "no family can be destroyed, not even by an admin" do
     ability = Ability.new(families(:admin))
+    assert ability.cannot?(:destroy, families(:one))
     assert ability.cannot?(:destroy, families(:admin))
+    assert ability.cannot?(:destroy, Family)
     assert ability.can?(:update, families(:admin))
     assert ability.can?(:read, families(:admin))
   end
