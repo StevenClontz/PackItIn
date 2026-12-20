@@ -8,8 +8,12 @@ module PeopleHelper
   # The pills shown next to a person's name: their den (Adult, Lion, ... AOL, Other Youth), then
   # Unregistered, Inactive, and Registration/SYT renewal pills when they apply. An adult's den pill
   # also gets their family's regular dens appended, e.g. "(Lion)" or "(Tiger/Wolf)" (see Person#family_dens).
+  # Only admins see the status pills; everyone else sees just the den.
   def person_badges(person)
-    pills = [ pill(den_pill_text(person), GRAY, "badge-den") ]
+    den = pill(den_pill_text(person), GRAY, "badge-den")
+    return den unless family_signed_in? && current_family.admin?
+
+    pills = [ den ]
     pills << pill(I18n.t("people.unregistered"), GRAY, "badge-unregistered") if person.scouting_america_id.blank?
     pills << pill(I18n.t("people.inactive"), GRAY, "badge-inactive") unless person.active?
     pills << expiry_badge(person.registration_expires_on, "Registration")

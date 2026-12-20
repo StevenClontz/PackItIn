@@ -3,6 +3,12 @@ require "test_helper"
 class PeopleHelperTest < ActionView::TestCase
   GRAY_CLASSES = "rounded-full px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-700".freeze
 
+  attr_accessor :current_family
+
+  setup { self.current_family = families(:admin) }
+
+  def family_signed_in? = current_family.present?
+
   Person.dens.each_key do |den|
     test "the badge for #{den} shows its label and a separate unregistered pill" do
       assert_dom_equal %(<span class="badge-den #{GRAY_CLASSES}">#{I18n.t("people.dens.#{den}")}</span> ) +
@@ -63,5 +69,16 @@ class PeopleHelperTest < ActionView::TestCase
       assert_not_includes html, "badge-renewal"
       assert_not_includes html, "badge-expired"
     end
+  end
+
+  test "a non-admin sees only the den pill" do
+    self.current_family = families(:one)
+    person = Person.new(den: :lion, active: false, registration_expires_on: Date.current - 1)
+    assert_dom_equal %(<span class="badge-den #{GRAY_CLASSES}">Lion</span>), person_badges(person)
+  end
+
+  test "a signed-out visitor sees only the den pill" do
+    self.current_family = nil
+    assert_dom_equal %(<span class="badge-den #{GRAY_CLASSES}">Lion</span>), person_badges(Person.new(den: :lion))
   end
 end
