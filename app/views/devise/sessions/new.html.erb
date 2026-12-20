@@ -7,7 +7,7 @@
     <%= form_with(url: email_login_path) do |f| %>
       <div class="mb-4">
         <%= f.label :family_id, "Your family", class: "mb-1 block font-medium" %>
-        <%= f.select :family_id, email_login_family_options, { prompt: "Select your family" }, autofocus: true, required: true, class: input_class, data: { controller: "combobox" } %>
+        <%= f.select :family_id, email_login_family_options, { prompt: "Select your family" }, required: true, class: input_class, data: { controller: "combobox" } %>
       </div>
       <%= f.submit "Email me a code", class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>
     <% end %>
