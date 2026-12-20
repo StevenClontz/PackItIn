@@ -65,9 +65,10 @@ class Receipt < ApplicationRecord
     end
   end
 
-  # A family (or an admin) may still change or withdraw it only while no one has decided on it.
+  # A receipt can be changed or deleted (by an admin; families only while pending) until it's reimbursed.
+  # Its ledger transfer points at it, so void that transfer first.
   def editable?
-    pending?
+    !reimbursed?
   end
 
   def accept(admin)

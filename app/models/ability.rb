@@ -22,7 +22,7 @@ class Ability
       cannot(:unarchive, Fund) { |fund| !fund.archived? }
       # The Online Payments fund is used by the app (see Fund.online_payments).
       cannot %i[archive destroy], Fund, &:system?
-      # Once decided, a receipt is a record of the decision: it can only be declined, accepted or reimbursed.
+      # A reimbursed receipt is tied to its ledger transfer: it can't be changed or deleted until that is voided.
       cannot(%i[update destroy], Receipt) { |receipt| !receipt.editable? }
     else
       # Not :manage: with an `id` condition CanCan would build `Family.new(id: family.id)`

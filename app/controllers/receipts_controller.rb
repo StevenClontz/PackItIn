@@ -57,7 +57,7 @@ class ReceiptsController < ApplicationController
 
   def destroy
     @receipt.destroy!
-    redirect_to receipts_path, notice: "Receipt withdrawn.", status: :see_other
+    redirect_to receipts_path, notice: "Receipt #{@receipt.pending? ? 'withdrawn' : 'deleted'}.", status: :see_other
   end
 
   def accept

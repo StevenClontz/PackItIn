@@ -288,14 +288,19 @@ class AbilityTest < ActiveSupport::TestCase
     assert ability.cannot?(:destroy, own)
   end
 
-  test "admins review every receipt but can't edit one once decided" do
+  test "admins review every receipt and can edit one until it's reimbursed" do
     ability = Ability.new(families(:admin))
     receipt = create_receipt(families(:one))
     %i[read file update destroy accept decline reimburse].each { |action| assert ability.can?(action, receipt), action.to_s }
 
     receipt.accept(families(:admin))
+    assert ability.can?(:update, receipt)
+    assert ability.can?(:destroy, receipt)
+    assert ability.can?(:reimburse, receipt)
+
+    transact from: :outside, to: funds(:general), dollars: 100
+    assert receipt.reimburse(admin: families(:admin), from: "fund:#{funds(:general).id}", method: "account")
     assert ability.cannot?(:update, receipt)
     assert ability.cannot?(:destroy, receipt)
-    assert ability.can?(:reimburse, receipt)
   end
 end

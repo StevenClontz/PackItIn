@@ -229,4 +229,71 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     assert_equal Money.new(0), families(:one).balance
     assert_equal Money.new(-42_50), funds(:general).balance
   end
+
+  # --- admins changing decided receipts ---
+
+  test "a family can't change its declined receipt" do
+    receipt = create_receipt(families(:one))
+    receipt.decline(families(:admin))
+    sign_in_as "examplefamily"
+
+    get edit_receipt_path(receipt)
+    assert_denied
+    delete receipt_path(receipt)
+    assert_denied
+    assert Receipt.exists?(receipt.id)
+  end
+
+  test "an admin edits and deletes a declined receipt" do
+    receipt = create_receipt(families(:one))
+    receipt.decline(families(:admin), note: "Wrong amount")
+    sign_in_as "adminfamily"
+
+    get receipt_path(receipt)
+    assert_select "button", text: "Delete"
+    get edit_receipt_path(receipt)
+    assert_response :success
+    patch receipt_path(receipt), params: { receipt: { purpose: "Corrected purpose" } }
+    assert_redirected_to receipt_path(receipt)
+    assert_equal "Corrected purpose", receipt.reload.purpose
+    assert receipt.declined?
+
+    assert_difference -> { Receipt.count }, -1 do
+      delete receipt_path(receipt)
+    end
+    assert_redirected_to receipts_path
+    follow_redirect!
+    assert_match "Receipt deleted.", response.body
+  end
+
+  test "an admin edits and deletes an accepted receipt not yet reimbursed" do
+    receipt = create_receipt(families(:one))
+    receipt.accept(families(:admin))
+    sign_in_as "adminfamily"
+
+    patch receipt_path(receipt), params: { receipt: { amount_dollars: "12.34" } }
+    assert_redirected_to receipt_path(receipt)
+    assert_equal Money.new(12_34), receipt.reload.amount
+    assert receipt.accepted?
+
+    assert_difference -> { Receipt.count }, -1 do
+      delete receipt_path(receipt)
+    end
+  end
+
+  test "an admin can't change a reimbursed receipt" do
+    transact from: :outside, to: funds(:general), dollars: 100
+    receipt = create_receipt(families(:one))
+    receipt.accept(families(:admin))
+    assert receipt.reimburse(admin: families(:admin), from: "fund:#{funds(:general).id}", method: "account")
+    sign_in_as "adminfamily"
+
+    get receipt_path(receipt)
+    assert_select "a", text: "Edit", count: 0
+    get edit_receipt_path(receipt)
+    assert_denied
+    delete receipt_path(receipt)
+    assert_denied
+    assert Receipt.exists?(receipt.id)
+  end
 end

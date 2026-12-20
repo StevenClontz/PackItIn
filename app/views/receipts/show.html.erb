@@ -61,7 +61,8 @@
         <%= link_to "Edit", edit_receipt_path(@receipt), class: "text-scout-blue hover:underline" %>
       <% end %>
       <% if can? :destroy, @receipt %>
-        <%= button_to "Withdraw", receipt_path(@receipt), method: :delete, data: { turbo_confirm: "Withdraw this receipt?" },
+        <% verb = @receipt.pending? ? "Withdraw" : "Delete" %>
+        <%= button_to verb, receipt_path(@receipt), method: :delete, data: { turbo_confirm: "#{verb} this receipt?" },
               class: "text-red-600 hover:underline cursor-pointer" %>
       <% end %>
     </div>
