@@ -59,7 +59,7 @@ Rails.application.configure do
   # config.action_mailer.raise_delivery_errors = false
 
   # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "example.com"), protocol: "https" }
+  config.action_mailer.default_url_options = { host: ENV["APP_HOST"].presence || "example.com", protocol: "https" }
 
   # Outgoing mail goes through any SMTP provider (Postmark, Resend, SES...). The address comes from
   # SMTP_ADDRESS and the login from SMTP_USERNAME / SMTP_PASSWORD, or else from credentials
@@ -92,7 +92,8 @@ Rails.application.configure do
   # Enable DNS rebinding protection and other `Host` header attacks. Only the app's own domains are
   # accepted: APP_HOST (also used for mailer links) plus any in APP_HOSTS, comma-separated, e.g. the
   # *.hatchboxapp.com address and other custom domains set up in Hatchbox.
-  config.hosts = [ ENV.fetch("APP_HOST", "example.com"), *ENV.fetch("APP_HOSTS", "").split(",") ].map(&:strip).compact_blank.uniq
+  # A blank APP_HOST counts as missing: Rails turns this protection off if the list is empty.
+  config.hosts = [ ENV["APP_HOST"].presence || "example.com", *ENV.fetch("APP_HOSTS", "").split(",") ].map(&:strip).compact_blank.uniq
 
   # Skip DNS rebinding protection for the default health check endpoint.
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
