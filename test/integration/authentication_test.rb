@@ -136,7 +136,7 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
 
     post family_session_path, params: { family: { login: "examplefamily", password: "password123" } }
     assert_response :unprocessable_content
-    assert_match "Too many failed password attempts", response.body
+    assert_select "p", I18n.t("devise.failure.invalid")
     assert_not_signed_in
 
     travel Devise.unlock_in + 1.minute do
@@ -144,6 +144,20 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
       assert_redirected_to root_path
       assert_equal 0, families(:one).reload.failed_attempts
     end
+  end
+
+  test "failed sign-ins look the same whether or not the identifier belongs to a family, even once locked" do
+    wrong_password("nobody@example.com")
+    assert_response :unprocessable_content
+    assert_select "p", I18n.t("devise.failure.invalid")
+
+    (Devise.maximum_attempts + 1).times do |i|
+      wrong_password("sam@example.com")
+      assert_response :unprocessable_content
+      assert_select "p", { text: I18n.t("devise.failure.invalid") }, "attempt #{i + 1}"
+      assert_no_match(/one more attempt|Too many failed/, response.body)
+    end
+    assert families(:one).reload.access_locked?
   end
 
   test "the lockout counts against the family whichever identifier is used" do

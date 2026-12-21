@@ -90,7 +90,9 @@ Devise.setup do |config|
   # It will change confirmation, password recovery and other workflows
   # to behave the same regardless if the e-mail provided was right or wrong.
   # Does not affect registerable.
-  # config.paranoid = true
+  # Here it keeps password sign-in from revealing whether an email or phone number belongs to a family: the
+  # "locked" and "last attempt" messages are never shown, only the same "Incorrect credentials, or ..." as for an unknown login.
+  config.paranoid = true
 
   # By default Devise will store the user in session. You can skip storage for
   # particular strategies by setting this option.
