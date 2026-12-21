@@ -192,7 +192,7 @@ class Family < ApplicationRecord
 
   # Usernames are public, so anyone can lock a family's password sign-in on purpose. The lock therefore
   # only blocks passwords (Lockable#valid_for_authentication? refuses those itself); emailed codes and
-  # links still sign a locked family in.
+  # links still sign a locked family in, and sessions already signed in (or remembered) stay signed in.
   def active_for_authentication?
     access_locked? || super
   end
