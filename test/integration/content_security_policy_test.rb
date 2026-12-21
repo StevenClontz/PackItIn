@@ -12,7 +12,8 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
     nonce = css_select("meta[name=csp-nonce]").first["content"]
     assert nonce.present?
     assert_equal "'self' 'nonce-#{nonce}'", policy["script-src"]
-    assert_includes policy["style-src"], "'nonce-#{nonce}'"
+    assert_equal "'self' 'nonce-#{nonce}'", policy["style-src"]
+    assert_equal "'self' data:", policy["font-src"]
     assert_equal "'none'", policy["object-src"]
     assert_equal "'self'", policy["frame-ancestors"]
     assert_not_includes response.headers["Content-Security-Policy"], "unsafe-inline"
@@ -21,6 +22,17 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
     scripts = css_select("script")
     assert scripts.any?
     scripts.each { |script| assert(script["nonce"] == nonce || script["src"], "inline script without the nonce: #{script}") }
+  end
+
+  test "the editor's icon font is served from our own origin" do
+    get new_family_session_path
+    stylesheet = css_select("link[rel=stylesheet]").map { |link| link["href"] }.grep(/font-awesome/).sole
+    get stylesheet
+    assert_response :success
+    font = response.body[/url\(["']?([^"')]+\.woff2)/, 1]
+    assert font.start_with?("/assets/"), font
+    get font
+    assert_response :success
   end
 
   test "stored files are served with a sandboxed policy" do

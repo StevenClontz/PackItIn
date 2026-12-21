@@ -11,6 +11,7 @@ export default class extends Controller {
   connect() {
     this.editor = new window.EasyMDE({
       element: this.element,
+      autoDownloadFontAwesome: false, // its toolbar icons are vendored (font-awesome.css), not loaded from a CDN
       forceSync: true,
       spellChecker: false,
       status: ["upload-image"],

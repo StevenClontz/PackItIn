@@ -7,15 +7,12 @@
 #
 # Responses that serve uploaded files get their own, stricter policy instead (SandboxedFiles).
 
-# EasyMDE (the event description editor) loads Font Awesome for its toolbar icons from this CDN.
-EASYMDE_FONT_AWESOME_HOST = "https://maxcdn.bootstrapcdn.com"
-
 Rails.application.configure do
   config.content_security_policy do |policy|
     policy.default_src :self
     policy.script_src  :self
-    policy.style_src   :self, EASYMDE_FONT_AWESOME_HOST
-    policy.font_src    :self, :data, EASYMDE_FONT_AWESOME_HOST
+    policy.style_src   :self
+    policy.font_src    :self, :data
     # Event descriptions may link images from anywhere; the editor previews pasted images as blobs.
     policy.img_src     :self, :https, :data, :blob
     policy.connect_src :self
