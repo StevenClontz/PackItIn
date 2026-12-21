@@ -165,6 +165,19 @@ class LedgerEntryTest < ActiveSupport::TestCase
     assert_equal [ "Fund: General", "Scout Account: #{families(:one).name}", "2.00", nil ], rows[2].values_at(1, 2, 3, 8)
   end
 
+  test "the CSV export escapes text a spreadsheet would run as a formula" do
+    [ "=1+1", "+1", "-1", "@SUM(A1)", "\t=1", "\r=1", "\n=1" ].each do |text|
+      assert_equal "'#{text}", LedgerEntry::CSV_ESCAPE_FORMULAS.call(text)
+    end
+    [ "Dues = $5", "a-b", "", nil, 12 ].each do |value|
+      value.nil? ? assert_nil(LedgerEntry::CSV_ESCAPE_FORMULAS.call(value)) : assert_equal(value, LedgerEntry::CSV_ESCAPE_FORMULAS.call(value))
+    end
+
+    entry = record(from: :outside, to: funds(:general), dollars: 10, memo: "=1+1", payee: "@SUM(A1)", check_number: "-5")
+    row = CSV.parse(LedgerEntry.to_csv([ entry ])).last
+    assert_equal [ "10.00", "'=1+1", "'@SUM(A1)", "'-5" ], row.values_at(3, 4, 5, 6)
+  end
+
   test "record returns its own transfer even if another one is written right after it" do
     # Simulate a concurrent writer (another database than SQLite won't serialise them) inserting lines
     # between the transfer and the lookup.

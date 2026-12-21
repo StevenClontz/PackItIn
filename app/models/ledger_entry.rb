@@ -62,8 +62,13 @@ class LedgerEntry
 
   CSV_HEADERS = [ "Date", "From", "To", "Amount", "Memo", "Payee", "Check number", "Tender type", "Reconciled", "Voided", "ID" ].freeze
 
+  # Spreadsheets run a cell starting with one of these as a formula. Families write some of the exported text
+  # (their name, a receipt's purpose), so such cells get a leading apostrophe, which makes them plain text.
+  CSV_FORMULA_START = /\A[=+\-@\t\r\n]/
+  CSV_ESCAPE_FORMULAS = ->(field) { field.is_a?(String) && field.match?(CSV_FORMULA_START) ? "'#{field}" : field }
+
   def self.to_csv(entries)
-    CSV.generate do |csv|
+    CSV.generate(write_converters: CSV_ESCAPE_FORMULAS) do |csv|
       csv << CSV_HEADERS
       entries.each do |entry|
         csv << [ entry.effective_date.iso8601, owner_name(entry.from_owner), owner_name(entry.to_owner), entry.amount,
