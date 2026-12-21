@@ -6,6 +6,7 @@ class Families::EmailLoginsController < ApplicationController
   SESSION_KEY = :email_login_family_id
 
   before_action :redirect_signed_in_family
+  helper_method :dev_login_backdoor?
 
   # Each limit needs its own name: unnamed limits in one controller share a single counter.
   rate_limit to: 5, within: 15.minutes, only: :create, name: "request-code",
@@ -83,9 +84,14 @@ class Families::EmailLoginsController < ApplicationController
 
   private
 
-  # Development-only backdoor: a blank code signs in without checking email. Never in test or production.
+  # Development-only backdoor: a blank code signs in without checking email. It also needs DEV_LOGIN_BACKDOOR
+  # set (e.g. to 1), so a server running in development mode by mistake doesn't let anyone in.
+  def dev_login_backdoor?
+    Rails.env.development? && ActiveModel::Type::Boolean.new.cast(ENV["DEV_LOGIN_BACKDOOR"].presence) == true
+  end
+
   def dev_blank_code?
-    Rails.env.development? && params[:code].blank?
+    dev_login_backdoor? && params[:code].blank?
   end
 
   def session_family

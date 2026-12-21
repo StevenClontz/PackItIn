@@ -14,9 +14,9 @@
   <%= form_with(url: email_login_code_path) do |f| %>
     <div class="mb-4">
       <%= f.label :code, "Sign-in code", class: "mb-1 block font-medium" %>
-      <%= f.text_field :code, autofocus: true, required: !Rails.env.development?, inputmode: "numeric", autocomplete: "one-time-code", class: "#{input_class} font-mono text-lg tracking-widest" %>
+      <%= f.text_field :code, autofocus: true, required: !dev_login_backdoor?, inputmode: "numeric", autocomplete: "one-time-code", class: "#{input_class} font-mono text-lg tracking-widest" %>
     </div>
-    <% if Rails.env.development? %>
+    <% if dev_login_backdoor? %>
       <p class="mb-4 text-sm text-gray-500">Development: leave the code blank to log in.</p>
     <% end %>
     <%= f.submit "Log in", class: "rounded-md bg-scout-blue px-4 py-2 font-medium text-white hover:bg-scout-blue-light cursor-pointer" %>

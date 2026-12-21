@@ -206,21 +206,55 @@ class EmailLoginTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  test "a blank code signs in only in development" do
+  def with_dev_login_backdoor(value, env: "development")
+    original_env = Rails.env.to_s
+    original_value = ENV["DEV_LOGIN_BACKDOOR"]
+    Rails.env = env
+    ENV["DEV_LOGIN_BACKDOOR"] = value
+    yield
+  ensure
+    Rails.env = original_env
+    ENV["DEV_LOGIN_BACKDOOR"] = original_value
+  end
+
+  test "a blank code signs in in development with DEV_LOGIN_BACKDOOR set" do
     request_code families(:one)
 
-    post email_login_code_path, params: { code: "" }
-    assert_response :unprocessable_content
-    assert_not_signed_in
+    with_dev_login_backdoor("1") do
+      get email_login_code_path
+      assert_select "input[name=code]:not([required])"
+      assert_select "p", /leave the code blank/
 
-    begin
-      Rails.env = "development"
       post email_login_code_path, params: { code: "" }
-    ensure
-      Rails.env = "test"
     end
     assert_redirected_to root_path
     assert_signed_in_as families(:one).username
+  end
+
+  test "a blank code is refused in development unless DEV_LOGIN_BACKDOOR is set to a true value" do
+    request_code families(:one)
+
+    [ nil, "", "0", "false" ].each do |value|
+      with_dev_login_backdoor(value) do
+        get email_login_code_path
+        assert_select "input[name=code][required]"
+        assert_select "p", text: /leave the code blank/, count: 0
+
+        post email_login_code_path, params: { code: "" }
+      end
+      assert_response :unprocessable_content, "DEV_LOGIN_BACKDOOR=#{value.inspect}"
+      assert_not_signed_in
+    end
+  end
+
+  test "a blank code is refused outside development even with DEV_LOGIN_BACKDOOR set" do
+    request_code families(:one)
+
+    %w[test production].each do |env|
+      with_dev_login_backdoor("1", env: env) { post email_login_code_path, params: { code: "" } }
+      assert_response :unprocessable_content, env
+      assert_not_signed_in
+    end
   end
 
   test "the code page needs a family chosen in this session" do
