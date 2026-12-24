@@ -93,6 +93,12 @@ class EventsController < ApplicationController
 
   private
 
+  # The embed has no scripts, and the services that check whether a page can be framed (e.g. Google Sites' embed
+  # dialog) may not identify as a modern browser; the unsupported-browser page that they'd get can't be framed.
+  def any_browser_allowed?
+    action_name == "embed"
+  end
+
   # The sections of the events list (index and embed), from the readable @events.
   def load_listing
     @upcoming = @events.upcoming
