@@ -5,6 +5,14 @@ class EventsEmbedTest < ActionDispatch::IntegrationTest
     response.headers["Content-Security-Policy"].split(/;\s*/).to_h { |directive| directive.split(" ", 2) }
   end
 
+  def with_env(vars)
+    saved = vars.keys.to_h { |key| [ key, ENV[key] ] }
+    vars.each { |key, value| ENV[key] = value }
+    yield
+  ensure
+    saved.each { |key, value| ENV[key] = value }
+  end
+
   test "guests get the events list without navigation, scripts or a session cookie" do
     get embed_events_path
 
@@ -18,16 +26,26 @@ class EventsEmbedTest < ActionDispatch::IntegrationTest
     assert_nil response.headers["Set-Cookie"]
   end
 
-  test "any site may frame it" do
-    get embed_events_path
-    assert_equal "*", policy["frame-ancestors"]
+  test "only this site may frame it when no domain is configured" do
+    with_env("APP_HOST" => nil, "EMBED_DOMAIN" => nil) { get embed_events_path }
+    assert_equal "'self'", policy["frame-ancestors"]
+  end
+
+  test "sites on APP_HOST's domain may frame it" do
+    with_env("APP_HOST" => "pack.example.org", "EMBED_DOMAIN" => nil) { get embed_events_path }
+    assert_equal "'self' https://example.org https://*.example.org", policy["frame-ancestors"]
+  end
+
+  test "EMBED_DOMAIN overrides the domain taken from APP_HOST" do
+    with_env("APP_HOST" => "pack.example.co.uk", "EMBED_DOMAIN" => "example.co.uk") { get embed_events_path }
+    assert_equal "'self' https://example.co.uk https://*.example.co.uk", policy["frame-ancestors"]
   end
 
   test "older browsers and embed checkers aren't turned away" do
     old_chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/100.0.0.0 Safari/537.36"
     get embed_events_path, headers: { "User-Agent" => old_chrome }
     assert_response :success
-    assert_equal "*", policy["frame-ancestors"]
+    assert_nil response.headers["X-Frame-Options"]
 
     get events_path, headers: { "User-Agent" => old_chrome }
     assert_response :not_acceptable
@@ -46,7 +64,7 @@ class EventsEmbedTest < ActionDispatch::IntegrationTest
   end
 
   test "the rest of the site still can't be framed by other sites" do
-    get events_path
+    with_env("APP_HOST" => "pack.example.org") { get events_path }
     assert_equal "'self'", policy["frame-ancestors"]
     assert_equal "SAMEORIGIN", response.headers["X-Frame-Options"]
   end
