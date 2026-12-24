@@ -1,8 +1,8 @@
 class EventsController < ApplicationController
   before_action :authenticate_family!, except: %i[index show embed]
   load_and_authorize_resource except: :embed
-  # The embed may be framed by sites on the pack's domain (see #embed_frame_ancestors), not only by this one.
-  content_security_policy(only: :embed) { |policy| policy.frame_ancestors(*embed_frame_ancestors) }
+  # Any site may frame the embed: it shows only public event information and has no actions to clickjack.
+  content_security_policy(only: :embed) { |policy| policy.frame_ancestors("*") }
 
   def index
     load_listing
@@ -13,7 +13,7 @@ class EventsController < ApplicationController
     authorize! :read, Event
     @events = Event.accessible_by(current_ability)
     load_listing
-    # X-Frame-Options can't name a domain's subdomains; the CSP's frame-ancestors decides instead.
+    # X-Frame-Options can't allow every site; the CSP's frame-ancestors decides instead.
     response.headers.delete("X-Frame-Options")
     render layout: "embed"
   end
@@ -110,15 +110,6 @@ class EventsController < ApplicationController
     @past = past.where(program_years: { start_year: this_year.. })
     @earlier_years = past.where(program_years: { start_year: ...this_year })
                          .group_by(&:program_year).sort_by { |year, _events| -year.start_year }
-  end
-
-  # Who may frame the embed: this site, plus the pack's domain and its subdomains. The domain is EMBED_DOMAIN,
-  # or else APP_HOST's last two labels (pack.example.org -> example.org); with neither, only this site.
-  def embed_frame_ancestors
-    domain = ENV["EMBED_DOMAIN"].presence || ENV["APP_HOST"].presence&.split(".")&.last(2)&.join(".")
-    return [ :self ] unless domain
-
-    [ :self, "https://#{domain}", "https://*.#{domain}" ]
   end
 
   EVENT_FIELDS = %i[title description starts_at ends_at location maps_link packing_list_url contact_id rsvp_ready rsvp_deadline_at adults_only featured program_year_id program_year_start_year].freeze
