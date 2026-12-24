@@ -5,14 +5,6 @@ class EventsEmbedTest < ActionDispatch::IntegrationTest
     response.headers["Content-Security-Policy"].split(/;\s*/).to_h { |directive| directive.split(" ", 2) }
   end
 
-  def with_env(vars)
-    saved = vars.keys.to_h { |key| [ key, ENV[key] ] }
-    vars.each { |key, value| ENV[key] = value }
-    yield
-  ensure
-    saved.each { |key, value| ENV[key] = value }
-  end
-
   test "guests get the events list without navigation, scripts or a session cookie" do
     get embed_events_path
 
@@ -26,19 +18,9 @@ class EventsEmbedTest < ActionDispatch::IntegrationTest
     assert_nil response.headers["Set-Cookie"]
   end
 
-  test "only this site and Google Sites may frame it when no domain is configured" do
-    with_env("APP_HOST" => nil, "EMBED_DOMAIN" => nil) { get embed_events_path }
-    assert_equal "'self' https://sites.google.com https://*.googleusercontent.com", policy["frame-ancestors"]
-  end
-
-  test "sites on APP_HOST's domain may frame it" do
-    with_env("APP_HOST" => "pack.example.org", "EMBED_DOMAIN" => nil) { get embed_events_path }
-    assert_equal "'self' https://example.org https://*.example.org https://sites.google.com https://*.googleusercontent.com", policy["frame-ancestors"]
-  end
-
-  test "EMBED_DOMAIN overrides the domain taken from APP_HOST" do
-    with_env("APP_HOST" => "pack.example.co.uk", "EMBED_DOMAIN" => "example.co.uk") { get embed_events_path }
-    assert_equal "'self' https://example.co.uk https://*.example.co.uk https://sites.google.com https://*.googleusercontent.com", policy["frame-ancestors"]
+  test "any site may frame it" do
+    get embed_events_path
+    assert_equal "*", policy["frame-ancestors"]
   end
 
   test "admins see no Edit or Delete controls in the embed" do
@@ -54,7 +36,7 @@ class EventsEmbedTest < ActionDispatch::IntegrationTest
   end
 
   test "the rest of the site still can't be framed by other sites" do
-    with_env("APP_HOST" => "pack.example.org") { get events_path }
+    get events_path
     assert_equal "'self'", policy["frame-ancestors"]
     assert_equal "SAMEORIGIN", response.headers["X-Frame-Options"]
   end
