@@ -26,19 +26,19 @@ class EventsEmbedTest < ActionDispatch::IntegrationTest
     assert_nil response.headers["Set-Cookie"]
   end
 
-  test "only this site may frame it when no domain is configured" do
+  test "only this site and Google Sites may frame it when no domain is configured" do
     with_env("APP_HOST" => nil, "EMBED_DOMAIN" => nil) { get embed_events_path }
-    assert_equal "'self'", policy["frame-ancestors"]
+    assert_equal "'self' https://sites.google.com https://*.googleusercontent.com", policy["frame-ancestors"]
   end
 
   test "sites on APP_HOST's domain may frame it" do
     with_env("APP_HOST" => "pack.example.org", "EMBED_DOMAIN" => nil) { get embed_events_path }
-    assert_equal "'self' https://example.org https://*.example.org", policy["frame-ancestors"]
+    assert_equal "'self' https://example.org https://*.example.org https://sites.google.com https://*.googleusercontent.com", policy["frame-ancestors"]
   end
 
   test "EMBED_DOMAIN overrides the domain taken from APP_HOST" do
     with_env("APP_HOST" => "pack.example.co.uk", "EMBED_DOMAIN" => "example.co.uk") { get embed_events_path }
-    assert_equal "'self' https://example.co.uk https://*.example.co.uk", policy["frame-ancestors"]
+    assert_equal "'self' https://example.co.uk https://*.example.co.uk https://sites.google.com https://*.googleusercontent.com", policy["frame-ancestors"]
   end
 
   test "admins see no Edit or Delete controls in the embed" do

@@ -106,13 +106,17 @@ class EventsController < ApplicationController
                          .group_by(&:program_year).sort_by { |year, _events| -year.start_year }
   end
 
-  # Who may frame the embed: this site, plus the pack's domain and its subdomains. The domain is EMBED_DOMAIN,
-  # or else APP_HOST's last two labels (pack.example.org -> example.org); with neither, only this site.
+  # Google Sites shows an embed inside its own sandbox frame on a googleusercontent.com subdomain, and
+  # frame-ancestors checks every frame up to the page, so both are needed. The embed has no actions to clickjack.
+  GOOGLE_SITES_ANCESTORS = %w[https://sites.google.com https://*.googleusercontent.com].freeze
+
+  # Who may frame the embed: this site, Google Sites, and the pack's domain and its subdomains. The domain is
+  # EMBED_DOMAIN, or else APP_HOST's last two labels (pack.example.org -> example.org).
   def embed_frame_ancestors
     domain = ENV["EMBED_DOMAIN"].presence || ENV["APP_HOST"].presence&.split(".")&.last(2)&.join(".")
-    return [ :self ] unless domain
+    pack_sites = domain ? [ "https://#{domain}", "https://*.#{domain}" ] : []
 
-    [ :self, "https://#{domain}", "https://*.#{domain}" ]
+    [ :self, *pack_sites, *GOOGLE_SITES_ANCESTORS ]
   end
 
   EVENT_FIELDS = %i[title description starts_at ends_at location maps_link packing_list_url contact_id rsvp_ready rsvp_deadline_at adults_only featured program_year_id program_year_start_year].freeze

@@ -49,7 +49,7 @@ Optional:
 
 ### Embedding the events list
 
-`/events/embed` is the events list without the site's navigation or admin controls, for showing on the pack's main website. Any site on `EMBED_DOMAIN` (the domain itself and its subdomains, over HTTPS) may frame it; other sites can't. Links in it open in a new tab.
+`/events/embed` is the events list without the site's navigation or admin controls, for showing on the pack's main website. Any site on `EMBED_DOMAIN` (the domain itself and its subdomains, over HTTPS) and any Google Sites page may frame it; other sites can't. In Google Sites, use **Insert → Embed → By URL** with the `/events/embed` address. Links in it open in a new tab.
 
 ```html
 <iframe src="https://pack.example.org/events/embed" title="Pack events" style="width: 100%; height: 800px; border: 0"></iframe>
