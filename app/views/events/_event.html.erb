@@ -4,5 +4,7 @@
     <%= render "events/badges", event: event %>
     <span class="block text-sm text-gray-500"><%= event_time_range(event) %></span>
   </span>
-  <%= render "events/controls", event: event %>
+  <% if local_assigns.fetch(:controls, true) %>
+    <%= render "events/controls", event: event %>
+  <% end %>
 </li>

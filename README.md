@@ -44,7 +44,16 @@ Optional:
 | `MAIL_REPLY_TO` | Where replies to the app's mail go. |
 | `SMTP_PORT` | Default `587`. |
 | `STRIPE_PRIVATE_KEY`, `STRIPE_PUBLIC_KEY`, `STRIPE_SIGNING_SECRET` | Online payments, which aren't offered without the private key. In Stripe, add a webhook to `https://<APP_HOST>/pay/webhooks/stripe` for `checkout.session.completed` and `checkout.session.async_payment_failed`; its signing secret is `STRIPE_SIGNING_SECRET`. |
+| `EMBED_DOMAIN` | The domain whose sites may show the events list in an iframe (see below). Default: the last two parts of `APP_HOST`, e.g. `example.org` for `pack.example.org`. Set it when that's wrong, e.g. `example.co.uk`. |
 | `SOLID_QUEUE_IN_PUMA` | Set to `1` to run background jobs inside the web server. Otherwise run `bin/jobs` as a separate process: **mail and event reminders are only sent while jobs are running**. |
+
+### Embedding the events list
+
+`/events/embed` is the events list without the site's navigation or admin controls, for showing on the pack's main website. Any site on `EMBED_DOMAIN` (the domain itself and its subdomains, over HTTPS) may frame it; other sites can't. Links in it open in a new tab.
+
+```html
+<iframe src="https://pack.example.org/events/embed" title="Pack events" style="width: 100%; height: 800px; border: 0"></iframe>
+```
 
 ### Data
 

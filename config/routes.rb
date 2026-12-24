@@ -37,6 +37,10 @@ Rails.application.routes.draw do
   # Charging or crediting many Scout Accounts at once, e.g. dues; destroying a batch voids its transactions.
   resources :mass_transactions, only: %i[index new create show destroy]
   resources :events do
+    # A chrome-less copy of the events list for other sites on the pack's domain to show in an iframe.
+    collection do
+      get :embed
+    end
     member do
       post :copy_extras_to_series
     end

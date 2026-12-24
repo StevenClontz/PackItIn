@@ -1,17 +1,21 @@
 class EventsController < ApplicationController
-  before_action :authenticate_family!, except: %i[index show]
-  load_and_authorize_resource
+  before_action :authenticate_family!, except: %i[index show embed]
+  load_and_authorize_resource except: :embed
+  # The embed may be framed by sites on the pack's domain (see #embed_frame_ancestors), not only by this one.
+  content_security_policy(only: :embed) { |policy| policy.frame_ancestors(*embed_frame_ancestors) }
 
   def index
-    @upcoming = @events.upcoming
-    @unscheduled = @events.unscheduled
-    # Past events from this program year are listed; earlier ones are grouped by program year ("2024-2025"),
-    # newest first. (Looked up by start year, so viewing the page never creates a ProgramYear.)
-    this_year = ProgramYear.start_year_for(Time.current)
-    past = @events.past.joins(:program_year).includes(:program_year)
-    @past = past.where(program_years: { start_year: this_year.. })
-    @earlier_years = past.where(program_years: { start_year: ...this_year })
-                         .group_by(&:program_year).sort_by { |year, _events| -year.start_year }
+    load_listing
+  end
+
+  # The events list without the site's navigation, scripts or admin controls, for an <iframe> on another site.
+  def embed
+    authorize! :read, Event
+    @events = Event.accessible_by(current_ability)
+    load_listing
+    # X-Frame-Options can't name a domain's subdomains; the CSP's frame-ancestors decides instead.
+    response.headers.delete("X-Frame-Options")
+    render layout: "embed"
   end
 
   def show
@@ -88,6 +92,28 @@ class EventsController < ApplicationController
   end
 
   private
+
+  # The sections of the events list (index and embed), from the readable @events.
+  def load_listing
+    @upcoming = @events.upcoming
+    @unscheduled = @events.unscheduled
+    # Past events from this program year are listed; earlier ones are grouped by program year ("2024-2025"),
+    # newest first. (Looked up by start year, so viewing the page never creates a ProgramYear.)
+    this_year = ProgramYear.start_year_for(Time.current)
+    past = @events.past.joins(:program_year).includes(:program_year)
+    @past = past.where(program_years: { start_year: this_year.. })
+    @earlier_years = past.where(program_years: { start_year: ...this_year })
+                         .group_by(&:program_year).sort_by { |year, _events| -year.start_year }
+  end
+
+  # Who may frame the embed: this site, plus the pack's domain and its subdomains. The domain is EMBED_DOMAIN,
+  # or else APP_HOST's last two labels (pack.example.org -> example.org); with neither, only this site.
+  def embed_frame_ancestors
+    domain = ENV["EMBED_DOMAIN"].presence || ENV["APP_HOST"].presence&.split(".")&.last(2)&.join(".")
+    return [ :self ] unless domain
+
+    [ :self, "https://#{domain}", "https://*.#{domain}" ]
+  end
 
   EVENT_FIELDS = %i[title description starts_at ends_at location maps_link packing_list_url contact_id rsvp_ready rsvp_deadline_at adults_only featured program_year_id program_year_start_year].freeze
 

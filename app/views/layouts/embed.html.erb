@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<%# For pages shown in an <iframe> on other sites: no navigation, flash, scripts or CSRF token (so no session
+    cookie is written), and every link opens in a new tab instead of inside the frame. %>
+<html>
+  <head>
+    <title><%= content_for(:title) || app_name %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <base target="_blank">
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%= stylesheet_link_tag :app %>
+  </head>
+
+  <body class="bg-white text-gray-900">
+    <main class="p-4">
+      <%= yield %>
+    </main>
+  </body>
+</html>

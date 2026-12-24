@@ -1,0 +1,7 @@
+<%# The events list for other sites to show in an <iframe> (layouts/embed opens every link in a new tab). %>
+<% content_for :title, "Events · #{app_name}" %>
+<h2 class="mb-4 text-2xl font-bold"><%= link_to "#{app_name} events", events_url, class: "text-scout-blue hover:underline" %></h2>
+
+<%= render "events/calendar_subscribe" %>
+
+<%= render "events/sections", controls: false %>

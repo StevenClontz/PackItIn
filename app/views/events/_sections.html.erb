@@ -1,0 +1,30 @@
+<%# The events list's sections (Upcoming, Not yet scheduled, Past, earlier program years), shared by the events
+    page and its embed. Pass controls: false to leave out the admin Edit/Delete links. %>
+<% controls = local_assigns.fetch(:controls, true) %>
+<% sections = { "Upcoming" => @upcoming }
+   sections["Not yet scheduled"] = @unscheduled if @unscheduled.any?
+   sections["Past"] = @past %>
+<% sections.each do |heading, events| %>
+  <h3 class="mb-2 mt-6 text-lg font-semibold"><%= heading %></h3>
+  <% if events.empty? %>
+    <p class="text-gray-700">No <%= heading.downcase %> events.</p>
+  <% elsif heading == "Past" %>
+    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+      <%= render partial: "events/event", collection: events, locals: { controls: controls } %>
+    </ul>
+  <% else %>
+    <%# Coming up: featured events as cards, the rest one line each. %>
+    <ul class="space-y-2">
+      <%= render partial: "events/listing", collection: events, as: :event, locals: { controls: controls } %>
+    </ul>
+  <% end %>
+<% end %>
+
+<% @earlier_years.each do |program_year, events| %>
+  <details class="program-year mt-4" id="program_year_<%= program_year.name %>">
+    <summary class="cursor-pointer text-lg font-semibold"><%= program_year.name %> (<%= pluralize(events.size, "event") %>)</summary>
+    <ul class="mt-2 divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
+      <%= render partial: "events/event", collection: events, locals: { controls: controls } %>
+    </ul>
+  </details>
+<% end %>
