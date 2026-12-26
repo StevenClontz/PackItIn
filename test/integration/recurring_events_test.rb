@@ -55,8 +55,8 @@ class RecurringEventsTest < ActionDispatch::IntegrationTest
     assert_select "li.event-line", text: /Den Meeting/ do |lines|
       lines.each { |line| assert_select line, ".date-tile", count: 1 }
     end
-    assert_select "li.event-line", text: /Hike/ do
-      assert_select ".date-tile", count: 0, message: "only recurring events get a date tile on one line"
+    assert_select "li.event-line", text: /Hike/ do |lines|
+      lines.each { |line| assert_select line, ".date-tile", count: 1 }
     end
 
     get event_series_path(events.first.event_series)

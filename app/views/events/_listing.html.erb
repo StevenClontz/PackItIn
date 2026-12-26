@@ -1,2 +1,2 @@
-<%# One event in an upcoming-events list: a full card if it's featured, otherwise a single line. %>
+<%# One event in an upcoming-events list: a large card if it's featured, otherwise a small one. %>
 <%= render (event.featured? ? "events/card" : "events/line"), event: event, controls: local_assigns.fetch(:controls, false) %>

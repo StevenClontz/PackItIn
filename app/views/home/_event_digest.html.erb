@@ -9,7 +9,7 @@
   <% if events.empty? && unscheduled.empty? %>
     <p class="rounded-md border border-gray-200 bg-white px-4 py-6 text-center text-gray-700">No upcoming events. Check back soon!</p>
   <% else %>
-    <%# Scheduled events first, then those with no date yet; featured ones as cards, the rest one line each. %>
+    <%# Scheduled events first, then those with no date yet; featured ones as large cards, the rest as small ones. %>
     <ul class="space-y-2">
       <%= render partial: "events/listing", collection: events.to_a + unscheduled.to_a, as: :event %>
     </ul>

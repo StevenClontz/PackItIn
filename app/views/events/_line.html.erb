@@ -1,23 +1,14 @@
-<%# A non-featured event on one line: short date, title and badges. A recurring event instead gets a small
-    date tile, then its title, badges and start time. %>
+<%# An event's small card: a small date tile, then its title, badges and start time. %>
 <li class="event-line flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md border border-gray-200 bg-white px-4 py-2">
   <span class="flex min-w-0 items-center gap-x-4">
-    <% if event.in_series? %>
-      <%= render "events/date_tile", event: event, small: true %>
-      <span class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <%= link_to event.title, event_path(event), class: "font-medium text-scout-blue hover:underline" %>
-        <%= render "events/badges", event: event %>
-        <% if event.scheduled? %>
-          <span class="text-sm text-gray-500"><%= event.starts_at.strftime("%a %-I:%M %p") %></span>
-        <% end %>
-      </span>
-    <% else %>
-      <span class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <span class="w-40 shrink-0 text-sm text-gray-500"><%= short_event_time(event) %></span>
-        <%= link_to event.title, event_path(event), class: "font-medium text-scout-blue hover:underline" %>
-        <%= render "events/badges", event: event %>
-      </span>
-    <% end %>
+    <%= render "events/date_tile", event: event, small: true %>
+    <span class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <%= link_to event.title, event_path(event), class: "font-medium text-scout-blue hover:underline" %>
+      <%= render "events/badges", event: event %>
+      <% if event.scheduled? %>
+        <span class="text-sm text-gray-500"><%= event.starts_at.strftime("%a %-I:%M %p") %></span>
+      <% end %>
+    </span>
   </span>
   <% if controls %>
     <%= render "events/controls", event: event %>

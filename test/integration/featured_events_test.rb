@@ -26,7 +26,7 @@ class FeaturedEventsTest < ActionDispatch::IntegrationTest
     assert_no_match "RSVPs not open yet", response.body
   end
 
-  test "the home page shows featured events as cards and the rest as single lines, in date order" do
+  test "the home page shows featured events as large cards and the rest as small ones, in date order" do
     get root_path
 
     assert_select "li.event-card", text: /Fall Campout/ do
@@ -34,7 +34,10 @@ class FeaturedEventsTest < ActionDispatch::IntegrationTest
       assert_select "p", text: /Weekend campout\. Bring a sleeping bag\./
     end
     assert_select "li.event-line", text: /Pack Meeting/ do
-      assert_select "span", text: events(:pack_meeting).starts_at.strftime("%a, %b %-d · %-I:%M %p")
+      starts_at = events(:pack_meeting).starts_at
+      assert_select ".date-tile span", text: starts_at.strftime("%b")
+      assert_select ".date-tile span", text: starts_at.strftime("%d")
+      assert_select "span", text: starts_at.strftime("%a %-I:%M %p")
       assert_select "p", count: 0, message: "no description or RSVP lines"
     end
     assert_select "li.event-card", text: /Spring Campout/
@@ -71,11 +74,13 @@ class FeaturedEventsTest < ActionDispatch::IntegrationTest
     assert_select "li.event-card", text: /Spring Campout/, count: 1, message: "not yet scheduled too"
   end
 
-  test "past events stay compact rows, featured or not" do
+  test "past events stay small cards, featured or not" do
     events(:past_hike).update!(featured: true)
     get events_path
     assert_select "li.event-card", text: /Trail Hike/, count: 0
-    assert_select "li", text: /Trail Hike/
+    assert_select "li.event-line", text: /Trail Hike/ do
+      assert_select ".date-tile", count: 1
+    end
   end
 
   test "admins can feature an event" do

@@ -9,11 +9,11 @@
   <% if events.empty? %>
     <p class="text-gray-700">No <%= heading.downcase %> events.</p>
   <% elsif heading == "Past" %>
-    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
-      <%= render partial: "events/event", collection: events, locals: { controls: controls } %>
+    <ul class="space-y-2">
+      <%= render partial: "events/line", collection: events, as: :event, locals: { controls: controls } %>
     </ul>
   <% else %>
-    <%# Coming up: featured events as cards, the rest one line each. %>
+    <%# Coming up: featured events as large cards, the rest as small ones. %>
     <ul class="space-y-2">
       <%= render partial: "events/listing", collection: events, as: :event, locals: { controls: controls } %>
     </ul>
@@ -23,8 +23,8 @@
 <% @earlier_years.each do |program_year, events| %>
   <details class="program-year mt-4" id="program_year_<%= program_year.name %>">
     <summary class="cursor-pointer text-lg font-semibold"><%= program_year.name %> (<%= pluralize(events.size, "event") %>)</summary>
-    <ul class="mt-2 divide-y divide-gray-200 rounded-md border border-gray-200 bg-white">
-      <%= render partial: "events/event", collection: events, locals: { controls: controls } %>
+    <ul class="mt-2 space-y-2">
+      <%= render partial: "events/line", collection: events, as: :event, locals: { controls: controls } %>
     </ul>
   </details>
 <% end %>
